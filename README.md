@@ -52,7 +52,13 @@ SERPAPI_KEY=... python -m fairstay sammeln --probe --gegenden canggu
 
 ## Ehrlich
 
-Das ist ein Prototyp. Das Antwortformat von SerpApi ist nach der Dokumentation umgesetzt und wird mit dem
-ersten Lauf im Modus *probe* geprüft. In echten Daten fehlt noch die Entfernung zum Strand (kommt später
-aus OpenStreetMap), und das Kennzeichen „Luxus“ ist vorläufig. Die Bewertung wird erst nach einigen Wochen
+Das ist ein Prototyp. Das Antwortformat von SerpApi ist am ersten echten Lauf (19.12.2026) geprüft.
+Was die echten Daten zeigen:
+
+- Je Suche kommen 18 Unterkünfte (eine Seite). Bei Ferienvillen nennt Google nur **eine** Buchungsseite
+  mit Preis; einen Vergleich mehrerer Plattformen gibt es erst mit einer Detail-Abfrage je Unterkunft
+  (kostet je eine Suche).
+- Googles Angaben sind oft falsch („Three-Bedroom Villa“ mit „1 bedroom“, ein Bungalow-Zimmer als „Entire
+  villa“). Der Sammler glaubt deshalb zuerst dem Namen der gebuchten Einheit.
+- Es fehlt die Entfernung zum Strand (kommt später aus OpenStreetMap), und das Kennzeichen „Luxus“ ist vorläufig. Die Bewertung wird erst nach einigen Wochen
 gesammelter Preise gut, weil der eigene Normalpreis eine Preisgeschichte braucht.

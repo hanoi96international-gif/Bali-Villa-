@@ -2,9 +2,13 @@
 
 A full run makes one search per area, arrival day and segment: 3 x 8 x 4 = 96 searches. The small run
 of the GitHub workflow (1 area x 2 arrival days x 4 segments = 8 searches a day) fits the free plan.
-The response format below follows SerpApi's documentation; it has not yet been checked against a
-real response (no key yet). Run `python -m fairstay sammeln --probe` once a key exists and adjust
-`unterkunft_aus` and `preise_aus` to what comes back.
+The parser was checked against a real response (villa search for Canggu, 19.12.2026, trimmed copy in
+tests/fixtures). What that response showed:
+- vacation rentals carry one price source each and no link per source; `link` of the property points to
+  one booking page (with Google's tracking parameters, removed here),
+- Google's essential_info is often wrong: "Three-Bedroom Villa" listed with "1 bedroom", a bungalow room
+  listed as "Entire villa". The unit after the last " - " of the name is trusted more,
+- 18 results per page, no distance to the beach.
 """
 
 from __future__ import annotations
@@ -34,7 +38,13 @@ SUCHEN = {
     "villa": {"vacation_rentals": "true", "min_price": 60, "max_price": 350, "rating": 8},
     "luxus": {"vacation_rentals": "true", "min_price": 250, "rating": 9},
 }
-PENSION_WOERTER = ("homestay", "guest house", "guesthouse", "losmen", "hostel", "bungalow")
+PENSION_WOERTER = ("homestay", "guest house", "guesthouse", "losmen", "hostel")
+ZAHLWOERTER = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8}
+# "3BR", "3 BDR", "Three-Bedroom", "2 Bed Villa"
+ZIMMER_IM_NAMEN = re.compile(r"\b(\d{1,2}|one|two|three|four|five|six|seven|eight)[\s-]*(?:bedrooms?|bdrms?|bdr|br|bed)\b", re.I)
+# a unit that is a room of a property, not a whole house
+NUR_ZIMMER = re.compile(r"\b(bungalow|room|studio|suite|double|twin|apartment|loft|cabin|dorm)s?\b", re.I)
+TRACKING = ("aid", "label")  # Google's affiliate and tracking parameters of booking links
 ROH_TAGE = 14  # raw responses are kept this many days, to re-read them after a parser fix
 
 Abruf = Callable[[dict], dict]
@@ -112,6 +122,27 @@ def _id(name: str, lat: float | None, lon: float | None) -> str:
     return hashlib.sha1(schluessel.encode()).hexdigest()[:12]
 
 
+def _einheit(name: str) -> str:
+    """Google names rentals "Property - Unit"; the unit is what is booked."""
+    teile = name.rsplit(" - ", 1)
+    return teile[1] if len(teile) == 2 else ""
+
+
+def _schlafzimmer(name: str, einheit: str, info: str) -> int:
+    for text in (einheit, name):
+        treffer = ZIMMER_IM_NAMEN.search(text)
+        if treffer:
+            wort = treffer.group(1).lower()
+            return max(1, min(10, ZAHLWOERTER.get(wort) or int(wort)))
+    treffer = re.search(r"(\d+)\s+bedroom", info)
+    zimmer = int(treffer.group(1)) if treffer else 1
+    gaeste = re.search(r"sleeps\s+(\d+)", info)
+    # "Sleeps 6" with "1 bedroom" is a listing error far more often than six people in one room
+    if gaeste and int(gaeste.group(1)) >= 2 * zimmer + 2:
+        zimmer = (int(gaeste.group(1)) + 1) // 2
+    return max(1, min(10, zimmer))
+
+
 def unterkunft_aus(prop: dict, gegend: str, segment_suche: str) -> Unterkunft | None:
     name = (prop.get("name") or "").strip()
     if not name:
@@ -122,27 +153,30 @@ def unterkunft_aus(prop: dict, gegend: str, segment_suche: str) -> Unterkunft | 
     ausstattung = " ".join(prop.get("amenities") or []).lower()
     typ = (prop.get("type") or "").lower()
     klasse = prop.get("extracted_hotel_class") or 0
+    einheit = _einheit(name)
+    gebucht = (einheit or name).lower()
+    nur_zimmer = "villa" not in gebucht and NUR_ZIMMER.search(gebucht) is not None
 
-    if typ == "vacation rental" or "villa" in info:
-        art = "villa"
-    elif any(w in name.lower() for w in PENSION_WOERTER) or (klasse and klasse <= 2):
+    if any(w in name.lower() for w in PENSION_WOERTER) or (klasse and klasse <= 2):
         art = "pension"
+    elif (typ == "vacation rental" or "villa" in info) and not nur_zimmer:
+        art = "villa"
     else:
         art = "hotel"
-    if "private pool" in ausstattung or (art == "villa" and "pool" in ausstattung):
+    alles = f"{ausstattung} {name.lower()}"
+    if "private pool" in alles or (art == "villa" and "pool" in alles):
         pool = "eigener"
-    elif "pool" in ausstattung:
+    elif "pool" in alles:
         pool = "gemeinsam"
     else:
         pool = "keiner"
-    zimmer = re.search(r"(\d+)\s+bedroom", info)
     note = prop.get("overall_rating")
     return Unterkunft(
         id=_id(name, lat, lon),
         name=name,
         gegend=gegend,
         art=art,
-        schlafzimmer=int(zimmer.group(1)) if zimmer else 1,
+        schlafzimmer=_schlafzimmer(name, einheit, info),
         pool=pool,
         bewertung=round(note * 2, 1) if isinstance(note, (int, float)) else None,
         anzahl_bewertungen=int(prop.get("reviews") or 0),
@@ -156,6 +190,21 @@ def unterkunft_aus(prop: dict, gegend: str, segment_suche: str) -> Unterkunft | 
     )
 
 
+def sauberer_link(link: str) -> str:
+    """Booking link without Google's affiliate and tracking parameters."""
+    teile = urllib.parse.urlsplit(link)
+    query = [(k, v) for k, v in urllib.parse.parse_qsl(teile.query, keep_blank_values=True)
+             if k not in TRACKING and not k.startswith("utm_")]
+    return urllib.parse.urlunsplit(teile._replace(query=urllib.parse.urlencode(query)))
+
+
+def _passt(quelle: str, link: str) -> bool:
+    """The property's link belongs to this price source (Bluepillow.co.uk -> www.bluepillow.com)."""
+    marke = quelle.lower().split(".")[0]
+    host = (urllib.parse.urlsplit(link).hostname or "").lower()
+    return bool(marke) and marke in host.split(".")
+
+
 def preise_aus(prop: dict, naechte: int) -> tuple[dict[str, float], dict[str, str]]:
     """Final price per night per platform; falls back to Google's lowest price."""
     preise: dict[str, float] = {}
@@ -166,7 +215,7 @@ def preise_aus(prop: dict, naechte: int) -> tuple[dict[str, float], dict[str, st
         if quelle and isinstance(wert, (int, float)) and wert > 0:
             preise[quelle] = float(wert)
             if eintrag.get("link"):
-                links[quelle] = eintrag["link"]
+                links[quelle] = sauberer_link(eintrag["link"])
     if not preise:
         gesamt = (prop.get("total_rate") or {}).get("extracted_lowest")
         nacht = (prop.get("rate_per_night") or {}).get("extracted_lowest")
@@ -175,7 +224,12 @@ def preise_aus(prop: dict, naechte: int) -> tuple[dict[str, float], dict[str, st
         elif isinstance(nacht, (int, float)) and nacht > 0:
             preise["Google"] = float(nacht)
         if prop.get("link") and preise:
-            links["Google"] = prop["link"]
+            links["Google"] = sauberer_link(prop["link"])
+    elif prop.get("link"):
+        # only where the link leads to the same platform: elsewhere the price would differ
+        for quelle in preise:
+            if quelle not in links and _passt(quelle, prop["link"]):
+                links[quelle] = sauberer_link(prop["link"])
     return preise, links
 
 

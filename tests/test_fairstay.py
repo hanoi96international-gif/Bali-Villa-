@@ -1,7 +1,9 @@
+import json
 from datetime import date, datetime, timedelta
+from pathlib import Path
 
 from fairstay import modell, serpapi
-from fairstay.modell import Angebot, Unterkunft
+from fairstay.modell import Angebot, Unterkunft, bewerte_markt
 from fairstay.speicher import Speicher
 
 JETZT = datetime(2026, 12, 19, 8, 0)
@@ -108,23 +110,60 @@ def test_bewerte_markt_und_speicher(tmp_path):
 
 
 def test_serpapi_antwort_lesen():
-    # assumed format from SerpApi's documentation; replace with a real response once a key exists
-    prop = {
-        "type": "vacation rental", "name": "Villa Beispiel", "gps_coordinates": {"latitude": -8.65, "longitude": 115.13},
-        "essential_info": ["Entire villa", "Sleeps 6", "3 bedrooms", "3 bathrooms"],
-        "amenities": ["Pool", "Free Wi-Fi", "Kitchen"], "overall_rating": 4.7, "reviews": 120,
-        "total_rate": {"extracted_lowest": 450}, "property_token": "abc",
-        "prices": [{"source": "Agoda", "link": "https://example.com/a", "rate_per_night": {"extracted_lowest": 150}},
-                   {"source": "Booking.com", "rate_per_night": {"extracted_lowest": 158}}],
-    }
-    u = serpapi.unterkunft_aus(prop, "canggu", "villa")
-    assert (u.art, u.pool, u.schlafzimmer, u.bewertung, u.segment) == ("villa", "eigener", 3, 9.4, "villa")
-    preise, links = serpapi.preise_aus(prop, 3)
-    assert preise == {"Agoda": 150.0, "Booking.com": 158.0} and links == {"Agoda": "https://example.com/a"}
+    # trimmed real response, villa search for Canggu on 19.12.2026
+    antwort = json.loads((Path(__file__).parent / "fixtures" / "serpapi-villa-canggu.json").read_text())
+    props = {p["name"]: p for p in antwort["properties"]}
+    assert len(props) == 18
+
+    def lesen(teil):
+        prop = next(p for n, p in props.items() if teil in n)
+        return serpapi.unterkunft_aus(prop, "canggu", "villa"), serpapi.preise_aus(prop, 3)
+
+    # the unit after " - " wins over Google's "1 bedroom"
+    u, (preise, links) = lesen("Casa Alma")
+    assert (u.art, u.schlafzimmer, u.pool, u.segment) == ("villa", 3, "eigener", "villa")
+    u, _ = lesen("Luxury 2 Bedroom Villa in Canggu - One-Bedroom")
+    assert u.schlafzimmer == 1
+    u, _ = lesen("Las Casas 2 : 3BR")
+    assert (u.schlafzimmer, u.pool) == (3, "eigener")
+    # a bungalow room listed as "Entire villa" is no villa
+    u, _ = lesen("Calmtree")
+    assert (u.art, u.pool, u.segment) == ("hotel", "gemeinsam", "komfort")
+    # "Sleeps 6" with "1 bedroom" and 350 sq m
+    u, _ = lesen("Keyla")
+    assert u.schlafzimmer == 3
+    # rating on Google's scale of 5, one price source, link only where it is the same platform
+    u, (preise, links) = lesen("Lalasa Villas Canggu - Two-Bedroom")
+    assert (u.bewertung, u.anzahl_bewertungen, u.schlafzimmer, u.pool) == (9.9, 8, 2, "eigener")
+    assert preise == {"Bluepillow.co.uk": 220.0} and list(links) == ["Bluepillow.co.uk"]
+    u, (preise, links) = lesen("Lalasa Villas Canggu")
+    assert preise == {"Booking.com": 200.0}
+    assert links["Booking.com"].startswith("https://www.booking.com/hotel/id/") and "aid=" not in links["Booking.com"]
+    _, (preise, links) = lesen("Villa Helene")
+    assert preise == {"Bluepillow.co.uk": 264.0} and links == {}
+
+    # Google's fallback when no source is listed
+    prop = dict(props["The Clifton Villas Canggu"])
     del prop["prices"]
-    assert serpapi.preise_aus(prop, 3)[0] == {"Google": 150.0}
+    assert serpapi.preise_aus(prop, 3)[0] == {"Google": 141.0}
     p = serpapi.such_parameter("ubud", ANREISE, 3, "luxus", "geheim")
     assert p["check_out_date"] == "2026-12-26" and p["vacation_rentals"] == "true" and p["min_price"] == 250
+
+
+def test_echte_antwort_bewerten():
+    antwort = json.loads((Path(__file__).parent / "fixtures" / "serpapi-villa-canggu.json").read_text())
+    unterkuenfte, angebote = {}, []
+    for prop in antwort["properties"]:
+        u = serpapi.unterkunft_aus(prop, "canggu", "villa")
+        preise, links = serpapi.preise_aus(prop, 3)
+        unterkuenfte[u.id] = u
+        angebote.append(Angebot(u.id, ANREISE, 3, preise, JETZT, links=links))
+    ergebnisse = {e.unterkunft.name: e.bewertung for e in bewerte_markt(unterkuenfte, angebote, {})}
+    assert len(ergebnisse) == 18
+    # the bungalow at 75 EUR is no longer compared with whole villas
+    assert ergebnisse["The Calmtree Bungalows - Deluxe Double Bungalow"].stufe == "keine"
+    # without price history there is no top deal
+    assert not any(b.stufe == "top" for b in ergebnisse.values())
 
 
 def test_sammeln_ueberspringt_fehler(tmp_path):

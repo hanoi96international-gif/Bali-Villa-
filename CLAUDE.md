@@ -21,5 +21,12 @@
   Deshalb laufen echte Abfragen nur in GitHub Actions.
 - Die Actions-API ist für Claude-Sessions gesperrt: Läufe startet und sieht nur der Nutzer. Ergebnisse liest man
   über `git fetch origin daten` (Rohantworten in `roh/<datum>/`).
-- Offen: Antwortformat am ersten Probelauf prüfen (`unterkunft_aus`, `preise_aus`), Strandentfernung aus
-  OpenStreetMap, Luxus-Kennzeichen von Hand, Preismodell Stufe 2 nach etwa 3 Monaten Daten, GitHub Pages für die Seite.
+- Die Actions-API ging am Abend doch (`gh api …/actions/workflows/<id>/dispatches`, `…/actions/runs`).
+  Probelauf am 19.12.2026 grün; die Antwort liegt gekürzt in `tests/fixtures/serpapi-villa-canggu.json`.
+  Befunde stehen im Kopf von `fairstay/serpapi.py` (Einheit nach „ - “ im Namen, eine Preisquelle je
+  Ferienvilla, Link nur zur selben Plattform, Googles Tracking-Parameter entfernt).
+- Täglicher Lauf im Modus „klein“ ab 19.12.2026 22:23 UTC (8 Suchen am Tag).
+- Offen: Antworten der Segmente einfach, komfort und luxus am ersten Lauf „klein“ prüfen; mehr als eine
+  Seite je Suche bzw. Detail-Abfragen für den Plattformvergleich (Budget von SerpApi); eigene Affiliate-IDs
+  in die Links; Strandentfernung aus OpenStreetMap; Luxus-Kennzeichen von Hand; Preismodell Stufe 2 nach
+  etwa 3 Monaten Daten; GitHub Pages für die Seite.

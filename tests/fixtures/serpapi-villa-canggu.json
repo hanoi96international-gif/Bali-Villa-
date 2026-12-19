@@ -1,0 +1,1083 @@
+{
+ "_hinweis": "Echte Antwort von SerpApi (Google Hotels), Villa-Suche Canggu, abgefragt am 19.12.2026, gekürzt",
+ "search_parameters": {
+  "engine": "google_hotels",
+  "q": "Canggu, Bali",
+  "gl": "de",
+  "hl": "en",
+  "currency": "EUR",
+  "check_in_date": "2026-12-22",
+  "check_out_date": "2026-12-25",
+  "adults": 2,
+  "children": 0,
+  "min_price": "60",
+  "max_price": "350",
+  "vacation_rentals": true,
+  "rating": "8"
+ },
+ "search_information": {
+  "total_results": 340
+ },
+ "properties": [
+  {
+   "type": "vacation rental",
+   "name": "Lalasa Villas Canggu",
+   "link": "https://www.booking.com/hotel/id/aberu-villas.en-gb.html?aid=2068758&utm_source=seogooglelocal&utm_medium=description&utm_term=hotel-267430&utm_campaign=en-gb&label=seogooglelocal-link-imagesaow-hotel-267430_grp-2_gendate-20261216",
+   "property_token": "ChkQib6aqZPHzNdNGg0vZy8xMXA3OW5iZGZjEAI",
+   "gps_coordinates": {
+    "latitude": -8.660154342651367,
+    "longitude": 115.13709259033203
+   },
+   "check_in_time": "2:00 PM",
+   "check_out_time": "12:00 PM",
+   "rate_per_night": {
+    "display_price": "€200",
+    "extracted_display_price": 200,
+    "lowest": "€200",
+    "extracted_lowest": 200
+   },
+   "total_rate": {
+    "display_price": "€601",
+    "extracted_display_price": 601,
+    "lowest": "€601",
+    "extracted_lowest": 601
+   },
+   "prices": [
+    {
+     "source": "Booking.com",
+     "num_guests": 2,
+     "rate_per_night": {
+      "display_price": "€200",
+      "extracted_display_price": 200,
+      "lowest": "€200",
+      "extracted_lowest": 200
+     }
+    }
+   ],
+   "overall_rating": 4.6,
+   "reviews": 712,
+   "amenities": [
+    "Air conditioning",
+    "Crib",
+    "Pet-friendly",
+    "Smoke-free"
+   ],
+   "essential_info": [
+    "Entire villa",
+    "Sleeps 2",
+    "1 bedroom",
+    "1 bathroom",
+    "1 bed",
+    "120 sq m"
+   ]
+  },
+  {
+   "type": "vacation rental",
+   "name": "The Clifton Villas Canggu",
+   "property_token": "ChkQ5urbg_Oh3fMnGg0vZy8xMXA3anptNmM2EAI",
+   "gps_coordinates": {
+    "latitude": -8.65892219543457,
+    "longitude": 115.13336944580078
+   },
+   "check_in_time": "2:00 PM",
+   "check_out_time": "11:00 AM",
+   "rate_per_night": {
+    "display_price": "€141",
+    "extracted_display_price": 141,
+    "lowest": "€141",
+    "extracted_lowest": 141
+   },
+   "total_rate": {
+    "display_price": "€423",
+    "extracted_display_price": 423,
+    "lowest": "€423",
+    "extracted_lowest": 423
+   },
+   "prices": [
+    {
+     "source": "Vio.com",
+     "num_guests": 2,
+     "rate_per_night": {
+      "display_price": "€141",
+      "extracted_display_price": 141,
+      "lowest": "€141",
+      "extracted_lowest": 141
+     }
+    }
+   ],
+   "overall_rating": 4.6,
+   "reviews": 66,
+   "amenities": [
+    "Air conditioning",
+    "Airport shuttle",
+    "Beach access",
+    "Kitchen",
+    "Outdoor pool",
+    "Patio",
+    "Smoke-free",
+    "Washer",
+    "Free parking",
+    "Free Wi-Fi"
+   ],
+   "essential_info": [
+    "Entire villa",
+    "Sleeps 3",
+    "1 bedroom",
+    "1 bathroom",
+    "1 bed"
+   ]
+  },
+  {
+   "type": "vacation rental",
+   "name": "Lalasa Villas Canggu - Two-Bedroom Pool Villa",
+   "link": "https://www.bluepillow.com/search/594391a67c00cb0e6439614d?dest=bkng&cat=Villa&p_id=589e00207c00cb10c8daf337&language=en",
+   "property_token": "ChkQxITZtJ_thI0vGg0vZy8xMV8xMXNoNTBzEAI",
+   "gps_coordinates": {
+    "latitude": -8.660149574279785,
+    "longitude": 115.13709259033203
+   },
+   "check_in_time": "2:00 PM",
+   "check_out_time": "12:00 PM",
+   "rate_per_night": {
+    "display_price": "€220",
+    "extracted_display_price": 220,
+    "lowest": "€220",
+    "extracted_lowest": 220
+   },
+   "total_rate": {
+    "display_price": "€659",
+    "extracted_display_price": 659,
+    "lowest": "€659",
+    "extracted_lowest": 659
+   },
+   "prices": [
+    {
+     "source": "Bluepillow.co.uk",
+     "num_guests": 2,
+     "rate_per_night": {
+      "display_price": "€220",
+      "extracted_display_price": 220,
+      "lowest": "€220",
+      "extracted_lowest": 220
+     }
+    }
+   ],
+   "overall_rating": 4.95,
+   "reviews": 8,
+   "amenities": [
+    "Air conditioning",
+    "Airport shuttle",
+    "Kid-friendly",
+    "Crib",
+    "Fitness center",
+    "Hot tub",
+    "Ironing board",
+    "Kitchen",
+    "Outdoor pool",
+    "Smoke-free",
+    "Cable TV",
+    "Washer",
+    "Wheelchair accessible",
+    "Free parking",
+    "Free Wi-Fi"
+   ],
+   "essential_info": [
+    "Entire villa",
+    "Sleeps 4",
+    "2 bedrooms",
+    "2 bathrooms",
+    "4 beds"
+   ]
+  },
+  {
+   "type": "vacation rental",
+   "name": "Luxury 2 Bedroom Villa in Canggu - One-Bedroom Villa",
+   "property_token": "ChkQ4OnZgrjsw78_Gg0vZy8xMWtyYnZqM3p2EAI",
+   "gps_coordinates": {
+    "latitude": -8.635700225830078,
+    "longitude": 115.14241027832031
+   },
+   "check_in_time": "3:00 PM",
+   "check_out_time": "11:00 AM",
+   "rate_per_night": {
+    "display_price": "€185",
+    "extracted_display_price": 185,
+    "lowest": "€185",
+    "extracted_lowest": 185
+   },
+   "total_rate": {
+    "display_price": "€555",
+    "extracted_display_price": 555,
+    "lowest": "€555",
+    "extracted_lowest": 555
+   },
+   "prices": [
+    {
+     "source": "freecancellations.com",
+     "num_guests": 2,
+     "rate_per_night": {
+      "display_price": "€185",
+      "extracted_display_price": 185,
+      "lowest": "€185",
+      "extracted_lowest": 185
+     }
+    }
+   ],
+   "overall_rating": 5,
+   "reviews": 8,
+   "location_rating": 3.4,
+   "amenities": [
+    "Air conditioning",
+    "Kid-friendly",
+    "Heating",
+    "Ironing board",
+    "Kitchen",
+    "Smoke-free",
+    "Cable TV",
+    "Washer",
+    "Free parking",
+    "Free Wi-Fi"
+   ],
+   "essential_info": [
+    "Entire villa",
+    "Sleeps 4",
+    "1 bedroom",
+    "1 bathroom",
+    "1 bed"
+   ]
+  },
+  {
+   "type": "vacation rental",
+   "name": "Villa Helene Canggu - Villa",
+   "property_token": "ChkQ1Zi8yJ3m6vhPGg0vZy8xMWtwbjlzNmtkEAI",
+   "gps_coordinates": {
+    "latitude": -8.650239944458008,
+    "longitude": 115.14613342285156
+   },
+   "check_in_time": "2:00 PM",
+   "check_out_time": "11:00 AM",
+   "rate_per_night": {
+    "display_price": "€264",
+    "extracted_display_price": 264,
+    "lowest": "€264",
+    "extracted_lowest": 264
+   },
+   "total_rate": {
+    "display_price": "€793",
+    "extracted_display_price": 793,
+    "lowest": "€793",
+    "extracted_lowest": 793
+   },
+   "prices": [
+    {
+     "source": "Bluepillow.co.uk",
+     "num_guests": 4,
+     "rate_per_night": {
+      "display_price": "€264",
+      "extracted_display_price": 264,
+      "lowest": "€264",
+      "extracted_lowest": 264
+     }
+    }
+   ],
+   "overall_rating": 4.8398113,
+   "reviews": 106,
+   "location_rating": 3.9,
+   "amenities": [
+    "Air conditioning",
+    "Balcony",
+    "Kid-friendly",
+    "Crib",
+    "Fireplace",
+    "Fitness center",
+    "Indoor pool",
+    "Ironing board",
+    "Kitchen",
+    "Microwave",
+    "Oven stove",
+    "Patio",
+    "Smoke-free",
+    "Cable TV",
+    "Free Wi-Fi"
+   ],
+   "essential_info": [
+    "Entire villa",
+    "Sleeps 6",
+    "3 bedrooms",
+    "3 bathrooms",
+    "3 beds",
+    "125 sq m"
+   ]
+  },
+  {
+   "type": "vacation rental",
+   "name": "NEW Design villa Casa Alma 3BDR with private pool, Canggu - Three-Bedroom Villa",
+   "link": "https://www.freecancellations.com/search/F2cjQQEEFiAHV1BVXlkEEggLDxloTV1B?lat=-8.64451&lng=115.13872&language=en",
+   "property_token": "ChoQgvD41fzd94WkARoNL2cvMTFscDcxZ3RraxAC",
+   "gps_coordinates": {
+    "latitude": -8.644510269165039,
+    "longitude": 115.13871765136719
+   },
+   "check_in_time": "3:00 PM",
+   "check_out_time": "11:00 AM",
+   "rate_per_night": {
+    "display_price": "€203",
+    "extracted_display_price": 203,
+    "lowest": "€203",
+    "extracted_lowest": 203
+   },
+   "total_rate": {
+    "display_price": "€610",
+    "extracted_display_price": 610,
+    "lowest": "€610",
+    "extracted_lowest": 610
+   },
+   "prices": [
+    {
+     "source": "freecancellations.com",
+     "num_guests": 2,
+     "rate_per_night": {
+      "display_price": "€203",
+      "extracted_display_price": 203,
+      "lowest": "€203",
+      "extracted_lowest": 203
+     }
+    }
+   ],
+   "overall_rating": 4.85,
+   "reviews": 3,
+   "location_rating": 4.0,
+   "amenities": [
+    "Air conditioning",
+    "Kitchen",
+    "Smoke-free",
+    "Cable TV",
+    "Free parking"
+   ],
+   "essential_info": [
+    "Entire villa",
+    "Sleeps 6",
+    "1 bedroom",
+    "1 bathroom",
+    "1 bed"
+   ]
+  },
+  {
+   "type": "vacation rental",
+   "name": "The Huntley Villas Canggu",
+   "property_token": "ChoQvIL6y_zpj_25ARoNL2cvMTFtbTZyc2JodBAC",
+   "gps_coordinates": {
+    "latitude": -8.660293579101562,
+    "longitude": 115.13722229003906
+   },
+   "check_in_time": "2:00 PM",
+   "check_out_time": "11:00 AM",
+   "rate_per_night": {
+    "display_price": "€196",
+    "extracted_display_price": 196,
+    "lowest": "€196",
+    "extracted_lowest": 196
+   },
+   "total_rate": {
+    "display_price": "€587",
+    "extracted_display_price": 587,
+    "lowest": "€587",
+    "extracted_lowest": 587
+   },
+   "prices": [
+    {
+     "source": "Expedia.co.uk",
+     "num_guests": 2,
+     "rate_per_night": {
+      "display_price": "€196",
+      "extracted_display_price": 196,
+      "lowest": "€196",
+      "extracted_lowest": 196
+     }
+    }
+   ],
+   "overall_rating": 4.95,
+   "reviews": 4,
+   "location_rating": 4.3,
+   "amenities": [
+    "Air conditioning",
+    "Airport shuttle",
+    "Crib",
+    "Fitness center",
+    "Ironing board",
+    "Kitchen",
+    "Outdoor pool",
+    "Oven stove",
+    "Smoke-free",
+    "Washer",
+    "Wheelchair accessible",
+    "Free parking",
+    "Free Wi-Fi"
+   ],
+   "essential_info": [
+    "Entire villa",
+    "Sleeps 3",
+    "1 bedroom",
+    "12 bathrooms",
+    "1 bed"
+   ]
+  },
+  {
+   "type": "vacation rental",
+   "name": "Las Casas 2 : 3BR Villa w/ Private Pool in Canggu",
+   "link": "https://balisuperhost.guestybookings.com/properties/65b2333037d27c001c551324",
+   "property_token": "ChoQ2-LAudSsoculARoNL2cvMTF2ejJmX2wychAC",
+   "gps_coordinates": {
+    "latitude": -8.642361640930176,
+    "longitude": 115.14309692382812
+   },
+   "check_in_time": "2:00 PM",
+   "check_out_time": "11:00 AM",
+   "rate_per_night": {
+    "display_price": "€184",
+    "extracted_display_price": 184,
+    "lowest": "€184",
+    "extracted_lowest": 184
+   },
+   "total_rate": {
+    "display_price": "€551",
+    "extracted_display_price": 551,
+    "lowest": "€551",
+    "extracted_lowest": 551
+   },
+   "prices": [
+    {
+     "source": "Booking.com",
+     "num_guests": 6,
+     "rate_per_night": {
+      "display_price": "€184",
+      "extracted_display_price": 184,
+      "lowest": "€184",
+      "extracted_lowest": 184
+     }
+    }
+   ],
+   "overall_rating": 4.7277775,
+   "reviews": 9,
+   "location_rating": 3.7,
+   "amenities": [
+    "Air conditioning",
+    "Balcony",
+    "Kid-friendly",
+    "Indoor pool",
+    "Ironing board",
+    "Kitchen",
+    "Microwave",
+    "Outdoor pool",
+    "Oven stove",
+    "Patio",
+    "Smoke-free",
+    "Cable TV",
+    "Free parking",
+    "Free Wi-Fi"
+   ],
+   "essential_info": [
+    "Entire villa",
+    "Sleeps 6",
+    "3 bedrooms",
+    "3 bathrooms",
+    "3 beds",
+    "1 sq m"
+   ]
+  },
+  {
+   "type": "vacation rental",
+   "name": "Tropical Mediterranean Villas in Canggu",
+   "property_token": "ChoQ1cb33rKd2rn-ARoNL2cvMTF6ejc5OTlwMxAC",
+   "gps_coordinates": {
+    "latitude": -8.653257369995117,
+    "longitude": 115.13334655761719
+   },
+   "check_in_time": "2:00 PM",
+   "check_out_time": "11:00 AM",
+   "rate_per_night": {
+    "display_price": "€168",
+    "extracted_display_price": 168,
+    "lowest": "€168",
+    "extracted_lowest": 168
+   },
+   "total_rate": {
+    "display_price": "€505",
+    "extracted_display_price": 505,
+    "lowest": "€505",
+    "extracted_lowest": 505
+   },
+   "prices": [
+    {
+     "source": "Expedia.co.uk",
+     "num_guests": 2,
+     "rate_per_night": {
+      "display_price": "€168",
+      "extracted_display_price": 168,
+      "lowest": "€168",
+      "extracted_lowest": 168
+     }
+    }
+   ],
+   "overall_rating": 5,
+   "reviews": 6,
+   "location_rating": 4.4,
+   "amenities": [
+    "Air conditioning",
+    "Kitchen",
+    "Outdoor pool",
+    "Oven stove",
+    "Smoke-free",
+    "Free Wi-Fi"
+   ],
+   "essential_info": [
+    "Entire villa",
+    "Sleeps 2",
+    "1 bedroom",
+    "1 bed"
+   ]
+  },
+  {
+   "type": "vacation rental",
+   "name": "The Calmtree Bungalows - Deluxe Double Bungalow",
+   "link": "https://www.bluepillow.com/search/5943960e7c00cb0e643b7d2a?dest=bkng&cat=Villa&p_id=589e00207c00cb10c8daf337&language=en",
+   "property_token": "ChkQjaaAqPuXzOd5Gg0vZy8xMXgyZDQzXzcwEAI",
+   "gps_coordinates": {
+    "latitude": -8.652359962463379,
+    "longitude": 115.13394927978516
+   },
+   "check_in_time": "2:00 PM",
+   "rate_per_night": {
+    "display_price": "€75",
+    "extracted_display_price": 75,
+    "lowest": "€75",
+    "extracted_lowest": 75
+   },
+   "total_rate": {
+    "display_price": "€224",
+    "extracted_display_price": 224,
+    "lowest": "€224",
+    "extracted_lowest": 224
+   },
+   "prices": [
+    {
+     "source": "Bluepillow.co.uk",
+     "num_guests": 2,
+     "rate_per_night": {
+      "display_price": "€75",
+      "extracted_display_price": 75,
+      "lowest": "€75",
+      "extracted_lowest": 75
+     }
+    }
+   ],
+   "overall_rating": 5,
+   "reviews": 8,
+   "location_rating": 4.4,
+   "amenities": [
+    "Air conditioning",
+    "Airport shuttle",
+    "Kid-friendly",
+    "Crib",
+    "Hot tub",
+    "Ironing board",
+    "Outdoor pool",
+    "Smoke-free",
+    "Cable TV",
+    "Washer",
+    "Wheelchair accessible",
+    "Free parking",
+    "Free Wi-Fi"
+   ],
+   "essential_info": [
+    "Entire villa",
+    "Sleeps 6",
+    "2 bedrooms",
+    "2 bathrooms",
+    "2 beds"
+   ]
+  },
+  {
+   "type": "vacation rental",
+   "name": "Amani Villa 4 New, Luxury, Mediterranean, Private Pool, Canggu",
+   "link": "https://www.booking.com/hotel/id/amani-villa-3-new-luxury-mediterranean-private-pool-canggu.en-gb.html?aid=2068758&utm_source=seogooglelocal&utm_medium=description&utm_term=hotel-12192327&utm_campaign=en-gb&label=seogooglelocal-link-imagesaow-hotel-12192327_grp-3_gendate-20261216",
+   "property_token": "ChoQksG-3LSM8MDXARoNL2cvMTF6eHJsdHk1ahAC",
+   "gps_coordinates": {
+    "latitude": -8.642020225524902,
+    "longitude": 115.13404846191406
+   },
+   "check_in_time": "3:00 PM",
+   "check_out_time": "11:00 AM",
+   "rate_per_night": {
+    "display_price": "€157",
+    "extracted_display_price": 157,
+    "lowest": "€157",
+    "extracted_lowest": 157
+   },
+   "total_rate": {
+    "display_price": "€471",
+    "extracted_display_price": 471,
+    "lowest": "€471",
+    "extracted_lowest": 471
+   },
+   "prices": [
+    {
+     "source": "Bluepillow.co.uk",
+     "num_guests": 2,
+     "rate_per_night": {
+      "display_price": "€157",
+      "extracted_display_price": 157,
+      "lowest": "€157",
+      "extracted_lowest": 157
+     }
+    }
+   ],
+   "overall_rating": 4.65,
+   "reviews": 30,
+   "location_rating": 3.0,
+   "amenities": [
+    "Air conditioning",
+    "Airport shuttle",
+    "Beach access",
+    "Kid-friendly",
+    "Heating",
+    "Hot tub",
+    "Ironing board",
+    "Kitchen",
+    "Outdoor pool",
+    "Oven stove",
+    "Patio",
+    "Pet-friendly",
+    "Smoke-free",
+    "Cable TV",
+    "Washer",
+    "Free parking"
+   ],
+   "essential_info": [
+    "Entire villa",
+    "Sleeps 4",
+    "2 bedrooms",
+    "2 bathrooms",
+    "2 beds",
+    "125 sq m"
+   ]
+  },
+  {
+   "type": "vacation rental",
+   "name": "Villa Alba Canggu with Private Pool and Rice Field View",
+   "link": "https://book.orivista.com/listings/148160?googleVR=1&utm_source=google&utm_medium=vacation_rentals",
+   "property_token": "ChkQ5-nJwq678P5_Gg0vZy8xMXZ5bHM0NXFzEAI",
+   "gps_coordinates": {
+    "latitude": -8.644095420837402,
+    "longitude": 115.14775085449219
+   },
+   "check_in_time": "3:00 PM",
+   "check_out_time": "11:00 AM",
+   "rate_per_night": {
+    "display_price": "€165",
+    "extracted_display_price": 165,
+    "lowest": "€165",
+    "extracted_lowest": 165
+   },
+   "total_rate": {
+    "display_price": "€494",
+    "extracted_display_price": 494,
+    "lowest": "€494",
+    "extracted_lowest": 494
+   },
+   "prices": [
+    {
+     "source": "Booking.com",
+     "num_guests": 4,
+     "rate_per_night": {
+      "display_price": "€165",
+      "extracted_display_price": 165,
+      "lowest": "€165",
+      "extracted_lowest": 165
+     }
+    }
+   ],
+   "overall_rating": 4.925,
+   "reviews": 50,
+   "location_rating": 3.6,
+   "amenities": [
+    "Air conditioning",
+    "Balcony",
+    "Kid-friendly",
+    "Crib",
+    "Indoor pool",
+    "Ironing board",
+    "Kitchen",
+    "Microwave",
+    "Outdoor pool",
+    "Oven stove",
+    "Pet-friendly",
+    "Smoke-free",
+    "Cable TV",
+    "Washer",
+    "Wheelchair accessible",
+    "Free parking",
+    "Free Wi-Fi"
+   ],
+   "essential_info": [
+    "Entire villa",
+    "Sleeps 4",
+    "2 bedrooms",
+    "2 bathrooms",
+    "2 beds",
+    "200 sq m"
+   ]
+  },
+  {
+   "type": "vacation rental",
+   "name": "Amazing Villa Prime Location in Canggu - 15 Minutes Walk to the Beach",
+   "property_token": "ChoQroPs9--oyamRARoNL2cvMTF6NHpneXE5ahAC",
+   "gps_coordinates": {
+    "latitude": -8.656996726989746,
+    "longitude": 115.14128875732422
+   },
+   "check_in_time": "2:00 PM",
+   "check_out_time": "11:00 AM",
+   "rate_per_night": {
+    "display_price": "€133",
+    "extracted_display_price": 133,
+    "lowest": "€133",
+    "extracted_lowest": 133
+   },
+   "total_rate": {
+    "display_price": "€399",
+    "extracted_display_price": 399,
+    "lowest": "€399",
+    "extracted_lowest": 399
+   },
+   "prices": [
+    {
+     "source": "Booking.com",
+     "num_guests": 4,
+     "rate_per_night": {
+      "display_price": "€133",
+      "extracted_display_price": 133,
+      "lowest": "€133",
+      "extracted_lowest": 133
+     }
+    }
+   ],
+   "overall_rating": 4.75,
+   "reviews": 31,
+   "location_rating": 4.3,
+   "amenities": [
+    "Air conditioning",
+    "Airport shuttle",
+    "Beach access",
+    "Kid-friendly",
+    "Crib",
+    "Heating",
+    "Ironing board",
+    "Kitchen",
+    "Microwave",
+    "Outdoor pool",
+    "Oven stove",
+    "Smoke-free",
+    "Free parking",
+    "Free Wi-Fi"
+   ],
+   "essential_info": [
+    "Entire villa",
+    "Sleeps 4",
+    "2 bedrooms",
+    "2 bathrooms",
+    "2 beds",
+    "300 sq m"
+   ]
+  },
+  {
+   "type": "vacation rental",
+   "name": "Keyla Canggu Villa",
+   "property_token": "ChoQrrW7-eXll7OzARoNL2cvMTF2bDN5aHc5MBAC",
+   "gps_coordinates": {
+    "latitude": -8.647703170776367,
+    "longitude": 115.13824462890625
+   },
+   "rate_per_night": {
+    "display_price": "€162",
+    "extracted_display_price": 162,
+    "lowest": "€162",
+    "extracted_lowest": 162
+   },
+   "total_rate": {
+    "display_price": "€486",
+    "extracted_display_price": 486,
+    "lowest": "€486",
+    "extracted_lowest": 486
+   },
+   "prices": [
+    {
+     "source": "Agoda",
+     "num_guests": 4,
+     "rate_per_night": {
+      "display_price": "€162",
+      "extracted_display_price": 162,
+      "lowest": "€162",
+      "extracted_lowest": 162
+     },
+     "free_cancellation": true,
+     "free_cancellation_until_date": "Dec 20",
+     "free_cancellation_until_time": "11:59 PM"
+    }
+   ],
+   "overall_rating": 4.405319,
+   "reviews": 47,
+   "location_rating": 4.2,
+   "amenities": [
+    "Air conditioning",
+    "Kitchen",
+    "Smoke-free",
+    "Cable TV",
+    "Free parking"
+   ],
+   "essential_info": [
+    "Entire villa",
+    "Sleeps 6",
+    "1 bedroom",
+    "1 bathroom",
+    "2 beds",
+    "350 sq m"
+   ]
+  },
+  {
+   "type": "vacation rental",
+   "name": "The Menuai Bali Villas Canggu - Two-Bedroom Villa",
+   "property_token": "ChoQmLuZh7zCtYL0ARoNL2cvMTF6eHJtY3hwZxAC",
+   "gps_coordinates": {
+    "latitude": -8.643580436706543,
+    "longitude": 115.14502716064453
+   },
+   "check_in_time": "3:00 PM",
+   "check_out_time": "12:00 PM",
+   "rate_per_night": {
+    "display_price": "€195",
+    "extracted_display_price": 195,
+    "lowest": "€195",
+    "extracted_lowest": 195
+   },
+   "total_rate": {
+    "display_price": "€585",
+    "extracted_display_price": 585,
+    "lowest": "€585",
+    "extracted_lowest": 585
+   },
+   "prices": [
+    {
+     "source": "Bluepillow.co.uk",
+     "num_guests": 4,
+     "rate_per_night": {
+      "display_price": "€195",
+      "extracted_display_price": 195,
+      "lowest": "€195",
+      "extracted_lowest": 195
+     }
+    }
+   ],
+   "overall_rating": 4.725,
+   "reviews": 11,
+   "location_rating": 3.7,
+   "amenities": [
+    "Air conditioning",
+    "Beach access",
+    "Crib",
+    "Heating",
+    "Ironing board",
+    "Kitchen",
+    "Outdoor pool",
+    "Smoke-free",
+    "Cable TV",
+    "Washer",
+    "Free parking",
+    "Free Wi-Fi"
+   ],
+   "essential_info": [
+    "Entire villa",
+    "Sleeps 2",
+    "2 bedrooms",
+    "2 bathrooms",
+    "1 bed"
+   ]
+  },
+  {
+   "type": "vacation rental",
+   "name": "Suave Villa Canggu",
+   "property_token": "ChoQkbDLxo2Ozb-FARoNL2cvMTFuOWM5Nm1kMhAC",
+   "gps_coordinates": {
+    "latitude": -8.659185409545898,
+    "longitude": 115.14083862304688
+   },
+   "check_in_time": "3:00 PM",
+   "check_out_time": "11:00 AM",
+   "rate_per_night": {
+    "display_price": "€184",
+    "extracted_display_price": 184,
+    "lowest": "€184",
+    "extracted_lowest": 184
+   },
+   "total_rate": {
+    "display_price": "€551",
+    "extracted_display_price": 551,
+    "lowest": "€551",
+    "extracted_lowest": 551
+   },
+   "prices": [
+    {
+     "source": "Hotels.com",
+     "num_guests": 2,
+     "rate_per_night": {
+      "display_price": "€184",
+      "extracted_display_price": 184,
+      "lowest": "€184",
+      "extracted_lowest": 184
+     }
+    }
+   ],
+   "overall_rating": 5,
+   "reviews": 8,
+   "location_rating": 4.3,
+   "amenities": [
+    "Air conditioning",
+    "Airport shuttle",
+    "Crib",
+    "Ironing board",
+    "Kitchen",
+    "Microwave",
+    "Outdoor pool",
+    "Oven stove",
+    "Smoke-free",
+    "Cable TV",
+    "Free parking",
+    "Free Wi-Fi"
+   ],
+   "essential_info": [
+    "Entire villa",
+    "Sleeps 4",
+    "2 bedrooms",
+    "1 bathroom",
+    "2 beds"
+   ]
+  },
+  {
+   "type": "vacation rental",
+   "name": "Brand New, 1 bedroom private pool villa in Canggu",
+   "property_token": "ChoQr8jTgrHlhoHeARoNL2cvMTF6ODBxNHNjaxAC",
+   "gps_coordinates": {
+    "latitude": -8.641478538513184,
+    "longitude": 115.14488220214844
+   },
+   "check_in_time": "3:00 PM",
+   "check_out_time": "12:00 PM",
+   "rate_per_night": {
+    "display_price": "€154",
+    "extracted_display_price": 154,
+    "lowest": "€154",
+    "extracted_lowest": 154
+   },
+   "total_rate": {
+    "display_price": "€463",
+    "extracted_display_price": 463,
+    "lowest": "€463",
+    "extracted_lowest": 463
+   },
+   "prices": [
+    {
+     "source": "Vrbo.com",
+     "num_guests": 2,
+     "rate_per_night": {
+      "display_price": "€154",
+      "extracted_display_price": 154,
+      "lowest": "€154",
+      "extracted_lowest": 154
+     }
+    }
+   ],
+   "overall_rating": 5,
+   "reviews": 7,
+   "location_rating": 3.6,
+   "amenities": [
+    "Air conditioning",
+    "Kid-friendly",
+    "Elevator",
+    "Fitness center",
+    "Indoor pool",
+    "Kitchen",
+    "Microwave",
+    "Outdoor pool",
+    "Oven stove",
+    "Smoke-free",
+    "Cable TV",
+    "Wheelchair accessible",
+    "Free parking"
+   ],
+   "essential_info": [
+    "Entire villa",
+    "Sleeps 2",
+    "1 bedroom",
+    "1 bathroom",
+    "1 bed",
+    "130 sq m"
+   ]
+  },
+  {
+   "type": "vacation rental",
+   "name": "Limón Cello Villa - Villa, 1 Bedroom, Non Smoking, Pool View",
+   "property_token": "ChkQqs_K4d7njZwcGg0vZy8xMV8wNWc4ZHJ2EAI",
+   "gps_coordinates": {
+    "latitude": -8.643710136413574,
+    "longitude": 115.14327239990234
+   },
+   "check_in_time": "3:00 PM",
+   "check_out_time": "11:00 AM",
+   "rate_per_night": {
+    "display_price": "€172",
+    "extracted_display_price": 172,
+    "lowest": "€172",
+    "extracted_lowest": 172
+   },
+   "total_rate": {
+    "display_price": "€515",
+    "extracted_display_price": 515,
+    "lowest": "€515",
+    "extracted_lowest": 515
+   },
+   "prices": [
+    {
+     "source": "Vrbo.com",
+     "num_guests": 2,
+     "rate_per_night": {
+      "display_price": "€172",
+      "extracted_display_price": 172,
+      "lowest": "€172",
+      "extracted_lowest": 172
+     }
+    }
+   ],
+   "overall_rating": 4.6666665,
+   "reviews": 6,
+   "amenities": [
+    "Air conditioning",
+    "Airport shuttle",
+    "Crib",
+    "Kitchen",
+    "Outdoor pool",
+    "Oven stove",
+    "Patio",
+    "Smoke-free",
+    "Wheelchair accessible",
+    "Free Wi-Fi"
+   ],
+   "essential_info": [
+    "Entire villa",
+    "Sleeps 2",
+    "1 bedroom",
+    "3 bathrooms",
+    "1 bed"
+   ]
+  }
+ ]
+}
