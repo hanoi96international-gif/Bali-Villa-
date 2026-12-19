@@ -15,13 +15,13 @@
 
 ## Stand (19.12.2026)
 
-- Prototyp aus dem Repo „Test“ (Branch `claude/epic-knuth-66tt7j`) hierher umgezogen; 11 Tests grün.
+- Prototyp aus dem Repo „Test“ (Branch `claude/epic-knuth-66tt7j`) hierher umgezogen; 12 Tests grün.
 - Der Schlüssel über die Netzwerk-Secrets der Cloud-Umgebung geht nicht: SerpApi antwortete zweimal mit 401,
   vermutlich weil es den Schlüssel nur als Parameter `api_key` liest, die Umgebung ihn aber als Kopfzeile schickt.
   Deshalb laufen echte Abfragen nur in GitHub Actions.
-- Die Actions-API ist für Claude-Sessions gesperrt: Läufe startet und sieht nur der Nutzer. Ergebnisse liest man
-  über `git fetch origin daten` (Rohantworten in `roh/<datum>/`).
-- Die Actions-API ging am Abend doch (`gh api …/actions/workflows/<id>/dispatches`, `…/actions/runs`).
+- Läufe starten und prüfen geht über `gh api …/actions/workflows/<id>/dispatches` und `…/actions/runs` (in einer
+  früheren Session war die Actions-API gesperrt). Ergebnisse liest man über `git fetch origin daten`
+  (Rohantworten in `roh/<datum>/`).
   Probelauf am 19.12.2026 grün; die Antwort liegt gekürzt in `tests/fixtures/serpapi-villa-canggu.json`.
   Befunde stehen im Kopf von `fairstay/serpapi.py` (Einheit nach „ - “ im Namen, eine Preisquelle je
   Ferienvilla, Link nur zur selben Plattform, Googles Tracking-Parameter entfernt).
