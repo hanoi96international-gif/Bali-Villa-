@@ -38,11 +38,16 @@ und optimieren / Alles allgemein optimieren, damit wir uns abheben“. Umgesetzt
   „Ähnliche Villen bei Airbnb“ je Villa (`seite.airbnb_vergleich`, im Browser nicht geöffnet: airbnb.de ist aus
   der Sandbox gesperrt). Bezahlte Scraper (Apify u. a.) nur auf ausdrückliche Entscheidung des Nutzers.
 - Koordinaten mehr als 15 km von der Gegend werden verworfen (`modell.lage_plausibel`, `GEGEND_MITTE`).
-- Danach hat der Nutzer GitHub Pages eingeschaltet (Source „GitHub Actions“, sonst nichts auszuwählen): die
-  Seite ist seit 20.12.2026 15:20 UTC unter https://hanoi96international-gif.github.io/Bali-Villa-/ online.
-- Geprüft: Tests, Seite mit echten Daten in Chromium (iPhone 13 und 1280 px), keine JS-Fehler. **Offen:** am
-  echten Handy ansehen (Nutzer), Karte beim nächsten Lauf mit der neuen `straende.json` (der nächste Lauf holt
-  die Strände neu, weil `kueste` fehlt).
+- Danach (Fragen „Und dann?“, „Was muss ich bei Pages auswählen?“, „Alles sichern“) hat der Nutzer GitHub Pages
+  eingeschaltet (Source „GitHub Actions“, sonst nichts auszuwählen, die Vorschläge wie Jekyll nicht nötig). Lauf
+  `seite` von Hand (50642942408): die Seite ist seit 20.12.2026 15:20 UTC öffentlich unter
+  https://hanoi96international-gif.github.io/Bali-Villa-/ (aus der Sandbox gesperrt; Stand über
+  `gh api repos/…/deployments?environment=github-pages`, `environment_url`).
+- Geprüft: Tests, Seite mit echten Daten in Chromium (iPhone 13 und 1280 px), keine JS-Fehler; der Lauf 50639910503
+  hat die Strände mit Küste neu geholt (Overture 159 Strände, 166 Klippen; `kueste` 2 Ringe, 679 Punkte) und die
+  Seite mit Karte gebaut. **Offen:** die Punkte unten, zuerst A2 (erster täglicher Lauf mit dem neuen Code),
+  E35 (Nutzer am Handy) und F29 (Impressum und Datenschutz, jetzt dringender, weil die Seite öffentlich ist).
+  Ein Push nur von `CLAUDE.md` startet keinen Lauf (Pfadfilter des Workflows).
 - Vorher in dieser Session: B10 (Schnäppchen über 50 % mit 3 Seiten bestätigt → „gut“ mit Hinweis), F30
   (Schritt „Lauf prüfen“, `python -m fairstay lauf`), Zusammenführung mit der anderen Session.
 
@@ -111,10 +116,11 @@ einige tägliche Läufe mit dem neuen Code. Nummern wie im ersten Stand; erledig
 ### A. Inbetriebnahme
 
 1. ~~Auf den Standard-Branch bringen~~ (erledigt, beide Sessions).
-2. ~~Modus `xotelo` und `fluege` prüfen~~ (erledigt). **[Session]** Im nächsten Lauf prüfen: „Strände holen“ über
-   Overture (Log „Overture …: 159 Strände“, `straende.json` auf `daten` mit `klippen`), Gegend und Klasse der
-   Hotelsuche, wie viele Xotelo-Hotels dadurch Sterne bekommen (Zählzeile), Laufzeit. Bleibt MUC–DPS leer,
-   München aus `ABFLUG` nehmen oder den Kalender mit `date_range_end` fragen.
+2. ~~Modus `xotelo` und `fluege` prüfen~~, ~~Strände über Overture im Lauf~~ (erledigt, siehe oben).
+   **[Session]** Im ersten täglichen Lauf mit dem neuen Code (Modus `klein`, 20.12.2026 22:23 UTC) prüfen:
+   Zusammenfassung „Lauf prüfen“ (F30), Gegend und Klasse der Hotelsuche, wie viele Xotelo-Hotels dadurch Sterne
+   bekommen (Zählzeile), Laufzeit, ob die Seite veröffentlicht wurde. Bleibt MUC–DPS leer, München aus `ABFLUG`
+   nehmen oder den Kalender mit `date_range_end` fragen.
 3. ~~GitHub Pages einschalten~~ (erledigt vom Nutzer am 20.12.2026, Source „GitHub Actions“; erste
    Veröffentlichung 15:20 UTC, Lauf 50642942408). Die Seite: https://hanoi96international-gif.github.io/Bali-Villa-/
    (aus der Sandbox gesperrt; Stand über `gh api repos/…/deployments?environment=github-pages`).
@@ -163,12 +169,17 @@ einige tägliche Läufe mit dem neuen Code. Nummern wie im ersten Stand; erledig
 
 ### E. Website
 
-23.–25. **[Session]** Englische Fassung, Preis-Alarm als RSS, Prüfung am Handy und für Suchmaschinen (offen).
+23.–25. **[Session]** Englische Fassung, Preis-Alarm als RSS, Prüfung für Suchmaschinen (offen).
 26. **[Nutzer]** Fotos nur mit geklärten Rechten.
+35. **[Nutzer]** Die neue Seite am echten Handy ansehen (Karte, Barometer, Filter), einen Airbnb-Link und einen
+    Link zu Google Flights (C18) antippen und sagen, ob sie das Richtige zeigen. Rückmeldung zum Design abwarten,
+    bevor die Seite grundlegend umgebaut wird.
 
 ### F. Betrieb und Recht
 
-27.–29. **[Nutzer]** Xotelo fragen, Partnerprogramme, Impressum und Datenschutz (offen).
+27.–29. **[Nutzer]** Xotelo fragen, Partnerprogramme, Impressum und Datenschutz (offen). Seit die Seite öffentlich
+    ist, ist das Impressum (Angaben des Betreibers) dringender; eine Session kann den Text vorbereiten, die Angaben
+    kommen vom Nutzer und gehören wegen des öffentlichen Repos nur auf ausdrücklichen Wunsch hinein.
 30. ~~Zählzeile und Meldung bei gescheitertem Lauf~~ (`zaehlen`; Schritt „Lauf prüfen“ mit `python -m fairstay
     lauf`: fehlt Google Hotels oder Xotelo, wird der Lauf rot und GitHub mailt; Flüge nur Warnung). **[Session]**
     im nächsten täglichen Lauf ansehen, ob die Zusammenfassung stimmt.
