@@ -478,3 +478,32 @@ def test_hotelsuche_wechselt_die_gegend():
                     hotel_gegenden=gegenden, protokoll=lambda _: None, heute=bali)
     assert gefragt[0][0] == f"{serpapi.klassen_gegend(gegenden, bali).title()}, Bali"
     assert serpapi.such_parameter("seminyak", ANREISE, 3, "villen", "k")["q"] == "Seminyak, Bali"
+
+
+def test_fotos_nur_von_den_bildservern_der_quellen(tmp_path):
+    # TripAdvisor's list and Google's answer name a photo; only https on their own image servers is kept
+    hotel = next(e for e in _xotelo()["liste"]["result"]["list"] if e["accommodation_type"] == "Hotel")
+    assert xotelo.unterkunft_aus(hotel, "canggu").bild.startswith("https://dynamic-media-cdn.tripadvisor.com/")
+    for falsch in ("http://dynamic-media-cdn.tripadvisor.com/a.jpg", "https://googleusercontent.com.evil.org/a.jpg",
+                   "javascript:alert(1)", "https://example.com/a.jpg", None, 7):
+        assert modell.bild_link(falsch) == ""
+    prop = {"name": "Villa Foto 2BR", "type": "vacation rental", "property_token": "T1",
+            "images": [{"thumbnail": "https://example.com/x.jpg"},
+                       {"thumbnail": "https://lh3.googleusercontent.com/p/abc=s287-w287-h192-n-k-no-v1"}]}
+    u = serpapi.unterkunft_aus(prop, "canggu")
+    assert u.bild == "https://lh3.googleusercontent.com/p/abc=s287-w287-h192-n-k-no-v1"
+    # an answer without a photo keeps the one known; the stored list of TripAdvisor is read again
+    speicher = Speicher(str(tmp_path / "s.sqlite"))
+    speicher.unterkunft(u)
+    speicher.unterkunft(replace(u, bild=""))
+    assert speicher.unterkuenfte()[u.id].bild == u.bild
+    ohne = xotelo.unterkunft_aus({**hotel, "image": ""}, "canggu")
+    speicher.unterkunft(ohne)
+    ordner = tmp_path / "roh" / "2026-12-20"
+    ordner.mkdir(parents=True)
+    (ordner / "xotelo-canggu-2026-12-23.json").write_text(json.dumps({"liste": [hotel], "preise": {}}))
+    (ordner / "xotelo-kaputt.json").write_text("nicht json")
+    assert xotelo.einlesen(tmp_path / "roh", speicher) == 1
+    assert speicher.unterkuenfte()[ohne.id].bild.endswith("aston-canggu-beach-resort.jpg")
+    k = seite.katalog(speicher.unterkuenfte(), [], {})
+    assert {o["id"]: o["bild"] for o in k.orte}[ohne.id].endswith("aston-canggu-beach-resort.jpg")

@@ -145,36 +145,58 @@ zu kurz), × 2 ohne Zugang 2,4 Minuten, × 1,3 mit den 2 Minuten 2,1 Minuten.
 `fairstay/seite.html`, dazu `fairstay/bewertung.js` und `fairstay/links.js`). Sie ist vorerst mit `noindex` vor
 Suchmaschinen verborgen.
 
-Aufbau seit dem zweiten Umbau am 20.12.2026 (Rückmeldung: unübersichtlich, keine Auswahl von Zeitraum und
-Personen, Preise nicht aktuell):
-- **Suche wie bei einem Buchungsportal**, zwei Reiter:
-  - *Unterkünfte*: Gegend, Anreise, Abreise, Gäste und Zimmer (Erwachsene, Kinder mit Alter, Zimmer, in einem
-    Fenster mit Plus und Minus).
-  - *Flüge*: Abflughafen, Hin- und Rückflug (oder nur Hinflug), Reisende (Erwachsene, Kinder 2–11 mit Alter,
-    Babys), Klasse.
+Aufbau seit dem dritten Umbau am 20.12.2026 (Rückmeldung: „So wie es jetzt ist kann man das niemanden als
+Prototyp zeigen“): eine App-artige Seite, die sich wie ein Buchungsportal bedient, mit Fotos, Detailansicht,
+eigenem Kalender und Karte.
+- **Einstieg**: Kopf mit Sonnenuntergang, Suchleiste (am Rechner eine Zeile, am Handy eine Karte), darunter vier
+  Zahlen (Unterkünfte, verglichene Buchungsseiten, Stand, geprüfte Schnäppchen). Beim Scrollen bleibt oben eine
+  schmale Leiste mit der Suche.
+- **Suche**, zwei Reiter:
+  - *Unterkünfte*: Gegend, Reisedaten (eigener Kalender mit Anreise und Abreise in einem Fenster, 12 Monate),
+    Gäste und Zimmer (Erwachsene, Kinder mit Alter, Zimmer, mit Plus und Minus).
+  - *Flüge*: Hin und zurück oder nur Hinflug, Abflughafen, Flugdaten (derselbe Kalender, mit dem günstigsten
+    gesehenen Preis je Tag), Reisende (Erwachsene, Kinder 2–11 mit Alter, Babys) und Klasse.
 
   Die Suche steht in der Adresse (`?gegend=canggu&an=…&ab=…&erw=2&kinder=7,12&zimmer=1`), man kann sie also
-  teilen und mit Zurück wiederholen.
-- **Preise für genau diese Suche**: mit dem Live-Vermittler (unten) fragt die Seite die Buchungsseiten in diesem
-  Moment nach den Daten und Gästen des Besuchers und bewertet die Antworten im Browser mit demselben Modell
-  (`bewertung.js`, ein Test prüft es gegen `modell.py`). Ohne Vermittler zeigt sie die gespeicherten Preise
-  (Xotelo viermal am Tag, siehe unten) und sagt bei jeder Karte, wie alt der Preis ist; für andere Daten steht
-  ein Richtwert da.
-- **Jede Karte**: Gesamtpreis für alle Nächte und Zimmer (Tripadvisor-Preise mit 21 % Steuern gerechnet), Preis
-  pro Nacht, Stufe, Preis-Barometer (Vergleiche als Striche, fairer Preis als Linie), Ersparnis in Euro, die drei
-  günstigsten Seiten, ein Hauptknopf (zum günstigsten Angebot, wenn dessen Link zu diesen Nächten passt, sonst
-  Booking.com mit Daten, Gästen, Kinderalter und Zimmern; bei Villen, die nur Google kennt, Google Hotels),
-  Nebenlinks (Tripadvisor, Google Hotels, Website, ähnliche Villen bei Airbnb mit denselben Daten und Gästen,
-  Lage auf der Karte), aufklappbar die Rechnung.
+  teilen und mit Zurück wiederholen; Zurück schließt auch die Detailansicht.
+- **Die besten Preise** zum Wischen (deutlich unter dem fairen Preis), dann die **Gegenden** als Kacheln.
+- **Ergebnisse** als Raster aus Karten: Foto, Stufe, Art, Note, Name, bis zu drei Merkmale (eigener Pool,
+  Strand, Frühstück), ein Satz zum Preis („49 % günstiger als ähnliche Villen“), eine schmale Skala, der
+  Gesamtpreis (Preis pro Nacht × Nächte), wo er gesehen wurde, und **ein** Knopf. Der Knopf führt immer zu einer
+  Seite, die diesen Preis zeigt: zum günstigsten Angebot selbst, wenn dessen Link zu den Nächten passt, sonst zu
+  Google Hotels (Preise von Google) oder Tripadvisor (Preise von Xotelo), nur ohne beides zu Booking.com mit
+  Daten und Gästen.
+- **Detailansicht** (Tippen auf den Namen; am Handy ein Blatt von unten): großes Foto, Fakten, Urteil mit dem
+  Preis-Barometer (jede vergleichbare Unterkunft als Strich, fairer Preis als Linie), Ersparnis für den
+  Aufenthalt, alle Preise der Buchungsseiten, weitere Links (Tripadvisor, Google Hotels, Booking.com, Website,
+  ähnliche Villen bei Airbnb), Lage auf einer kleinen Karte, aufklappbar die Rechnung; unten fest der
+  Gesamtpreis und der Knopf.
+- **Filter** in einem Fenster (Budget pro Nacht, Weg zum Strand, nur gute Preise, Bewertung ab 4,5, Frühstück,
+  eigener Pool; der Knopf zeigt die Zahl der Treffer), Art als Reiter mit Anzahl, Sortierung.
+- **Karte** (am Rechner neben der Liste, am Handy statt der Liste): für ganz Bali eine Blase je Gegend mit dem
+  günstigsten Preis (antippen wählt die Gegend), in einer Gegend Preisschilder für die besten Angebote und
+  Punkte für die übrigen; antippen zeigt eine Vorschau. Küste aus `straende.json`, keine fremden Kacheln.
+- **Fotos** nur nach Zustimmung (Hinweis über den Ergebnissen, später im Fuß abschaltbar; gespeichert im
+  Browser): Die Seite speichert nur die Adresse des Fotos bei Google (`lh3.googleusercontent.com`) oder
+  Tripadvisor (`dynamic-media-cdn.tripadvisor.com`, nur diese beiden, `modell.bild_link`), der Browser des
+  Besuchers lädt es dort, ohne Referrer. Ohne Zustimmung, oder wenn ein Foto nicht lädt, zeigt die Karte ein
+  gezeichnetes Bild der Gegend (Strand, Klippe, Reisfelder). Ob das Einbinden fremder Fotos so erlaubt ist,
+  entscheidet der Betreiber (siehe „Ehrlich“); ohne Zustimmung lädt die Seite nichts von fremden Servern.
 - **Villen** erscheinen nur, wenn genug Schlafzimmer da sind (höchstens 2 Personen je Schlafzimmer; Babys
-  zählen nicht); Hotels werden mit der gewählten Zahl Zimmer gefragt.
-- **Filter**: Art (Villen, Hotels, Pensionen, Luxus), Sortierung, Budget, Weg zum Strand, nur gute Preise,
-  Bewertung ab 4,5, Frühstück, Karte (am Rechner neben der Liste).
+  zählen nicht); Hotels werden mit der gewählten Zahl Zimmer gerechnet.
+- **Preise**: Mit dem Live-Vermittler (unten) fragt die Seite die Buchungsseiten in diesem Moment nach den
+  Daten und Gästen des Besuchers und bewertet die Antworten im Browser mit demselben Modell (`bewertung.js`, ein
+  Test prüft es gegen `modell.py`). Ohne Vermittler zeigt sie die gespeicherten Preise (Xotelo viermal am Tag)
+  und sagt, wie alt sie sind; für andere Daten steht „ca.“ und „Richtwert“ da. Tripadvisor-Preise werden überall
+  mit 21 % Steuern gerechnet.
 - **Flüge**: Knöpfe zu Google Flights, Skyscanner und Aviasales mit Strecke, Daten, Reisenden und Klasse (die
-  Preise dort sind live; Aviasales übernimmt die Klasse nicht aus der Adresse), darunter bewertete Reisen aus
-  der Preisgeschichte (Abflug ±3 Tage, ähnlich lang; nur Economy) und ein **Preiskalender** (günstig, mittel,
-  teuer; Tippen setzt den Hinflug). Mit Vermittler und Travelpayouts-Token auch Tarife für genau die gewählten
-  Tage.
+  Preise dort sind live; Aviasales übernimmt die Klasse nicht aus der Adresse), ein **Preiskalender** (günstig,
+  mittel, teuer; Tippen setzt den Hinflug) und bewertete Reisen aus der Preisgeschichte (Abflug ±3 Tage,
+  ähnlich lang; nur Economy) als Karten mit Strecke, Stufe, Skala und Preis für alle Reisenden. Mit Vermittler
+  und Travelpayouts-Token auch Tarife für genau die gewählten Tage.
+
+Die Fotos kommen aus den Antworten, die ohnehin gespeichert werden (`images[].thumbnail` bei Google,
+`image` in Xotelos Liste); `python -m fairstay einlesen` liest sie für schon bekannte Unterkünfte nach.
 
 Die Formate der Links stehen in `fairstay/links.js`; Google Flights ist Byte für Byte wie `seite.google_flights`
 (Test), die Reisenden als wiederholtes Feld 8 (1 Erwachsener, 2 Kind, 4 Baby auf dem Schoß), die Klasse als
@@ -295,3 +317,7 @@ Was die echten Daten zeigen:
 - Die Entfernung zum Strand ist bei den meisten Unterkünften eine Schätzung aus OpenStreetMap, das Kennzeichen
   „Luxus“ ist vorläufig. Die Bewertung wird erst nach einigen Wochen gesammelter Preise gut, weil der eigene
   Normalpreis eine Preisgeschichte braucht.
+- Fotos: Die Seite kopiert keine Fotos, sie bindet die Vorschaubilder von Google und Tripadvisor erst nach
+  Zustimmung des Besuchers ein. Ob die Anbieter das erlauben (Nutzungsbedingungen, Urheberrecht der Gastgeber),
+  ist nicht geklärt; im Zweifel bleibt es bei den gezeichneten Bildern (ohne Zustimmung lädt die Seite keine
+  fremden Inhalte).

@@ -523,7 +523,7 @@ def test_seite_mit_karte_und_barometer():
     assert orte["v99"]["lat"] == -8.6431 and orte["v98"]["lat"] is None  # outside the map: not drawn
     assert orte["v99"]["strand"] == 8 and orte["v99"]["fr"] is False
     # the page draws the search, the barometer and the map from these fields
-    for teil in ("function barometer(", "function lagekarte(", 'id="h-budget"', 'id="h-strand"', 'id="h-an"',
+    for teil in ("function barometer(", "function lagekarte(", 'id="h-budget"', 'id="h-strand"', 'id="dlg-datum"', 'id="dlg-detail"', 'id="dlg-filter"',
                  'id="dlg-gaeste"', 'id="dlg-reisende"', 'id="f-klasse"'):
         assert teil in html
     # a stay far outside its area loses its coordinates before the beach and the match

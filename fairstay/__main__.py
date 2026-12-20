@@ -349,7 +349,8 @@ def main(argv: list[str] | None = None) -> None:
         if not Path(args.db).exists():
             sys.exit(f"{args.db} gibt es nicht. Erst 'sammeln' ausführen.")
         speicher = Speicher(args.db)
-        print(f"{serpapi.einlesen(Path(args.roh), speicher)} Beschreibungen neu eingelesen")
+        print(f"{serpapi.einlesen(Path(args.roh), speicher)} Beschreibungen von Google neu eingelesen, "
+              f"{xotelo.einlesen(Path(args.roh), speicher)} von Tripadvisor")
         speicher.close()
         return
 

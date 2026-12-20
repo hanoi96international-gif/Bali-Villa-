@@ -122,10 +122,28 @@ class Unterkunft:
     lat: float | None = None
     lon: float | None = None
     quelle: str = ""  # token or id at the data source
+    bild: str = ""  # address of a photo at the source (Google's or TripAdvisor's image server), never copied
 
     @property
     def segment(self) -> str:
         return segment_von(self)
+
+
+# image servers a photo may come from: Google's (Google Hotels) and TripAdvisor's. The page loads a photo only
+# after the visitor agrees (the server sees the visitor's address); nothing is copied.
+BILD_SERVER = ("googleusercontent.com", "tripadvisor.com")
+
+
+def bild_link(link) -> str:
+    """A photo's address if it is https on one of BILD_SERVER, else empty."""
+    from urllib.parse import urlsplit
+    if not isinstance(link, str) or len(link) > 600:
+        return ""
+    teile = urlsplit(link.strip())
+    host = (teile.hostname or "").lower()
+    if teile.scheme != "https" or not any(host == s or host.endswith("." + s) for s in BILD_SERVER):
+        return ""
+    return link.strip()
 
 
 def segment_von(u: Unterkunft) -> str:

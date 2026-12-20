@@ -103,6 +103,7 @@ def katalog(unterkuenfte: dict[str, Unterkunft], ergebnisse: list[Ergebnis], paa
             "lon": round(u.lon, 5) if _auf_der_karte(u) else None,
             "ta": _ta_schluessel(u), "g": token, "tal": ta_link.get(u.id, ""),
             "normal": round(n, 2) if n else None,
+            "bild": u.bild or (partner.bild if partner else ""),
         })
     return k
 

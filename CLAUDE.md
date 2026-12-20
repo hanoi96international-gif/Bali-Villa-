@@ -26,7 +26,33 @@
   Seite, 0 Suchen; läuft auch bei jedem Push von Code, `live/` oder `kuratiert.json` auf den Standard-Branch).
   Zeitpläne: 22:23 UTC `klein`, 03:53/09:53/15:53 UTC `xotelo` (MODUS hängt an `github.event.schedule`).
 
-## Übergabe (20.12.2026 nachts, fünfter Stand): hier anfangen
+## Übergabe (20.12.2026 nachts, sechster Stand): hier anfangen
+
+**Letzter Auftrag des Nutzers:** „Weiter / Das Projekt muss endlich Form annehmen / So wie es jetzt ist kann man
+das niemanden als Prototyp zeigen“. Umgesetzt auf dem Branch `claude/hopeful-gates-6w8ti8` (README „Website“):
+- **Seite neu gestaltet** (`fairstay/seite.html` komplett neu, Daten und Logik wie im fünften Stand): Kopf mit
+  Suchleiste, vier Zahlen, Fotohinweis, beste Preise zum Wischen, Gegenden als Kacheln, Raster aus Karten (Foto,
+  Stufe, Note, Merkmale, ein Satz zum Preis, Skala, Gesamtpreis, ein Knopf), **Detailansicht** als Blatt
+  (Barometer in HTML, alle Preise, Links, kleine Karte, Rechnung; Zurück schließt sie), **eigener Kalender**
+  (`dlg-datum`, auch für Flüge mit Preisen je Tag), Fenster für Gäste, Reisende und **Filter** (`dlg-filter`),
+  Karte mit Blasen je Gegend (`lagekarte`, Ansicht bleibt im Rahmen der Küste `D.rahmen`, Blasen weichen
+  einander aus) und Preisschildern in einer Gegend, Flugkarten. Am Handy sind alle Fenster Blätter von unten.
+- Hauptknopf (`hauptziel`): direkter Link nur, wenn er zum gezeigten Preis passt; sonst Google Hotels (Preise von
+  Google) bzw. Tripadvisor (Preise von Xotelo, `info.q`), Booking.com nur ohne beides.
+- **Fotos**: `Unterkunft.bild` (nur https auf `googleusercontent.com` oder `tripadvisor.com`, `modell.bild_link`),
+  aus `images[].thumbnail` (Google) und `image` (Xotelo-Liste); `xotelo.einlesen` liest sie aus den Rohantworten
+  nach (`python -m fairstay einlesen`; mit den Daten vom 20.12.: 493 von 495 Unterkünften mit Foto). Die Seite
+  lädt Fotos **nur nach Zustimmung** (localStorage `fairstay-fotos`), ohne Referrer, sonst gezeichnete Bilder
+  je Gegend. Rechtsfrage offen (E26).
+- Behoben dabei: Kalendertage standen unter dem falschen Wochentag (Klasse `leer` doppelt belegt, jetzt `luecke`).
+- Geprüft: `python -m pytest -q tests` 65, 1 übersprungen; Seite aus den Daten vom Branch `daten` (759 KB) in
+  Chromium (iPhone 13, 360 px, 820 px, 1366 px): keine JS-Fehler, nichts ragt seitlich heraus; Abläufe mit
+  Playwright (Fotos an, Detail, Zurück, Kalender, Gäste, Filter, Karte, Gegend, Vorschau, Flüge, Flugkalender,
+  Reisende). Die echten Fotos ließen sich aus der Sandbox nicht laden (Hosts gesperrt), getestet mit Ersatzbildern.
+- **Offen, zuerst:** Zustimmung des Nutzers, den Stand auf den Standard-Branch zu bringen (veröffentlicht die
+  Seite), dann L1, E35 (am Handy prüfen), E26 (Fotos: Rechte), A2, F29.
+
+## Übergabe (20.12.2026 nachts, fünfter Stand)
 
 **Letzter Auftrag des Nutzers:** „Weiter / Das Design ist Schrott / Für Kunde total unübersichtlich / Preise
 müssen immer aktuell gehalten werden die Preise können sich jederzeit ändern / Man kann keine Anzahl Personen
@@ -217,7 +243,9 @@ L3. **[Session]** Last: eine Suche fragt bis 160 Unterkünfte bei Xotelo (8 para
 ### E. Website
 
 23.–25. **[Session]** Englische Fassung, Preis-Alarm als RSS, Prüfung für Suchmaschinen (offen).
-26. **[Nutzer]** Fotos nur mit geklärten Rechten.
+26. **[Nutzer]** Fotos: eingebaut mit Zustimmung des Besuchers (sechster Stand), aber die Rechte sind nicht
+    geklärt (Bedingungen von Google und Tripadvisor, Urheber der Gastgeber). Bis dahin notfalls die Fotos im
+    Katalog leer lassen (`seite.py`, Feld `bild`), dann zeigt die Seite nur die gezeichneten Bilder.
 35. **[Nutzer]** Die neue Seite (fünfter Stand) am echten Handy ansehen: Suche mit Daten und Gästen, Flugsuche mit
     Reisenden und Klasse, und je einmal Booking.com, Airbnb, Google Flights, Skyscanner und Aviasales antippen:
     stehen dort die richtigen Daten und Personen? (Aus der Sandbox sind alle diese Seiten gesperrt.)

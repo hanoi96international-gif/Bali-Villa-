@@ -47,7 +47,7 @@ CREATE INDEX IF NOT EXISTS flug_zeit ON flug (abgefragt);
 
 
 # details that some answers leave out; missing is not the same as changed
-LUECKEN = ("bewertung", "anzahl_bewertungen", "sterne", "lat", "lon", "strand_minuten")
+LUECKEN = ("bewertung", "anzahl_bewertungen", "sterne", "lat", "lon", "strand_minuten", "bild")
 
 
 class Speicher:
@@ -73,7 +73,7 @@ class Speicher:
         if alt:
             frueher = json.loads(alt[0])
             for feld in LUECKEN:
-                if daten.get(feld) in (None, 0) and frueher.get(feld) not in (None, 0):
+                if daten.get(feld) in (None, 0, "") and frueher.get(feld) not in (None, 0, ""):
                     daten[feld] = frueher[feld]
         self.db.execute("INSERT OR REPLACE INTO unterkunft VALUES (?, ?)", (u.id, json.dumps(daten)))
 

@@ -33,7 +33,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Callable
 
-from .modell import Angebot, Unterkunft
+from .modell import Angebot, Unterkunft, bild_link
 
 URL = "https://serpapi.com/search.json"
 GEGENDEN = {"canggu": "Canggu, Bali", "seminyak": "Seminyak, Bali", "uluwatu": "Uluwatu, Bali", "ubud": "Ubud, Bali"}
@@ -235,6 +235,8 @@ def unterkunft_aus(prop: dict, gegend: str) -> Unterkunft | None:
         lat=lat,
         lon=lon,
         quelle=prop.get("property_token") or "",
+        bild=next((b for b in (bild_link(i.get("thumbnail")) for i in prop.get("images") or [] if isinstance(i, dict))
+                   if b), ""),
     )
 
 

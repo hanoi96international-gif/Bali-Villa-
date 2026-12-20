@@ -29,7 +29,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Callable
 
-from .modell import Angebot, Unterkunft
+from .modell import Angebot, Unterkunft, bild_link
 from .serpapi import NAECHTE, PENSION_WOERTER, ZAHLWOERTER, ZIMMER_IM_NAMEN, roh_aufraeumen
 from .strand import meter
 
@@ -109,6 +109,7 @@ def unterkunft_aus(eintrag: dict, gegend: str) -> Unterkunft | None:
         lat=geo.get("latitude"),
         lon=geo.get("longitude"),
         quelle=f"ta:{key}",
+        bild=bild_link(eintrag.get("image")),
     )
 
 
@@ -203,6 +204,31 @@ def sammeln(speicher, gegenden: list[str], anreise_tage: tuple[int, ...], jetzt:
     if roh is not None:
         roh_aufraeumen(roh, jetzt.date())
     return gezaehlt
+
+
+XOTELO_ROH = re.compile(r"^xotelo-([a-z]+)-\d{4}-\d{2}-\d{2}$")
+
+
+def einlesen(ordner: Path, speicher) -> int:
+    """Read the stored lists of TripAdvisor again with the current parser (descriptions only, no prices) and
+    update the properties stored before; costs no request. Returns the number of updates."""
+    bekannt = set(speicher.unterkuenfte())
+    geaendert = 0
+    for datei in sorted(ordner.glob("*/xotelo-*.json")):  # day folders in order: the newest list wins
+        treffer = XOTELO_ROH.match(datei.stem)
+        if not treffer:
+            continue
+        try:
+            liste = json.loads(datei.read_text(encoding="utf-8")).get("liste") or []
+        except (OSError, ValueError, AttributeError):
+            continue
+        for e in liste:
+            u = unterkunft_aus(e, treffer.group(1)) if isinstance(e, dict) else None
+            if u is not None and u.id in bekannt:
+                speicher.unterkunft(u)
+                geaendert += 1
+    speicher.commit()
+    return geaendert
 
 
 # --- the same property at Google Hotels -------------------------------------------------------------------
