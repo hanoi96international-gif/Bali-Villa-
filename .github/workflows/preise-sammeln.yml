@@ -30,7 +30,9 @@ permissions:
   id-token: write
 
 concurrency:
-  group: preise-sammeln
+  # one run at a time writes the branch "daten". GitHub keeps only one waiting run per group: pushes to other
+  # branches (they publish nothing) get their own group, else they push a waiting run out of the queue.
+  group: ${{ github.event_name == 'push' && github.ref_name != github.event.repository.default_branch && format('ohne-daten-{0}', github.ref_name) || 'preise-sammeln' }}
   cancel-in-progress: false
 
 jobs:
@@ -76,14 +78,18 @@ jobs:
           fi
 
       - name: Strände holen
-        # beaches of OpenStreetMap for the walk to the beach, once a month (free): from Overture Maps (needs
-        # pyarrow, installed only when the file is due), else from the Overpass API
-        if: env.MODUS != 'probe' && env.MODUS != 'seite'
+        # beaches and cliffs of OpenStreetMap for the walk to the beach, once a month (free, so also when only the
+        # page is rebuilt; a new file is then saved too): from Overture Maps (needs pyarrow, installed only when
+        # the file is due), else from the Overpass API or ohsome
+        id: straende
+        if: env.MODUS != 'probe'
         continue-on-error: true
         run: |
           if python -m fairstay straende --ausgabe daten/straende.json --alter 30 --nur-pruefen; then exit 0; fi
-          pip install -q pyarrow || echo "pyarrow nicht installiert: nur Overpass"
+          pip install -q pyarrow || echo "pyarrow nicht installiert: nur Overpass und ohsome"
+          vorher=$(sha1sum daten/straende.json 2>/dev/null || true)
           python -m fairstay straende --ausgabe daten/straende.json
+          if [ "$vorher" != "$(sha1sum daten/straende.json 2>/dev/null || true)" ]; then echo "neu=true" >> "$GITHUB_OUTPUT"; fi
 
       - name: Preise sammeln (SerpApi)
         if: env.MODUS == 'probe' || env.MODUS == 'klein' || env.MODUS == 'voll' || env.MODUS == 'pruefen'
@@ -151,7 +157,7 @@ jobs:
         run: echo "seite=${{ steps.seite.outcome == 'success' }}" >> "$GITHUB_OUTPUT"
 
       - name: Daten speichern
-        if: env.MODUS != 'seite'
+        if: env.MODUS != 'seite' || steps.straende.outputs.neu == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

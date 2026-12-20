@@ -14,15 +14,16 @@ Seit 20.12.2026 genauso für **Flüge nach Bali** (Abflug in Deutschland, Wien, 
 | SerpApi (Google Hotels) | Ferienvillen (bei Tripadvisor selten), Hotelsterne, Prüfung der besten Angebote | 250 Suchen im Monat gratis | Secret `SERPAPI_KEY` (da) |
 | SerpApi (Google Flights) | Preiskalender: 1 Suche = Preis für jeden Abflugtag bis Ende nächsten Monats | aus denselben 250 Suchen, 2 am Tag | Secret `SERPAPI_KEY` (da) |
 | Travelpayouts (Aviasales) | Flüge: günstigste Preise der letzten 48 Stunden, mit Airline, Umstiegen, Reisezeit | kostenlos für Partner, ohne Suchlimit; Partnerlinks bringen Provision | Anmeldung (siehe unten) |
-| OpenStreetMap (über [Overture Maps](https://overturemaps.org), sonst Overpass) | Gehminuten zum Strand für jede Unterkunft | kostenlos, einmal im Monat, © OpenStreetMap-Mitwirkende (ODbL) | nichts (im Lauf wird dafür `pyarrow` installiert) |
+| OpenStreetMap (über [Overture Maps](https://overturemaps.org), sonst Overpass oder ohsome) | Gehminuten zum Strand für jede Unterkunft | kostenlos, einmal im Monat, © OpenStreetMap-Mitwirkende (ODbL) | nichts (im Lauf wird dafür `pyarrow` installiert) |
 
 **Geprüft am 20.12.2026:** Xotelo live (Canggu: 1.237 Unterkünfte, Preise für 38 von 40 gefragten;
 Uluwatu, Seminyak, Ubud über ihre Tripadvisor-Orte), das Format des Google-Flights-Kalenders an der Doku von
 SerpApi, eine echte Antwort des Kalenders (FRA, 42 Abflugtage; MUC am selben Tag leer, „Fully empty“), die
 Strände über Overture Maps (159 Strände, 108 MB in 55 s). **Noch nicht geprüft:** eine echte Antwort von
 Travelpayouts (braucht einen Token; der Leser folgt den öffentlichen Client-Bibliotheken und nimmt nur, was da
-ist). Overpass war vom GitHub-Runner aus nicht erreichbar (overpass-api.de ohne Netz, die Spiegel ohne JSON) und
-ist nur noch der Ausweg.
+ist). Overpass war vom GitHub-Runner aus zweimal nicht erreichbar (overpass-api.de ohne Netz oder 502, die
+Spiegel mit HTML statt JSON) und antwortete einmal (14:02 UTC); es ist deshalb nur der Ausweg, mit allen Servern
+je per POST und GET, danach ohsome (Uni Heidelberg, nur Strände).
 
 **Steuern:** Tripadvisor zeigt Preise oft ohne Steuern und Service (auf Bali 21 %), Google Hotels mit. Beispiel
 23.12.2026: ZIN Canggu 72 € bei Agoda über Xotelo, 89 € bei Google. Deshalb vergleicht die Bewertung einen
@@ -174,7 +175,8 @@ letzten 14 Tage, ohne Schlüssel) und `seite/index.html` (die bewertete Seite).
 4. Mit einem bezahlten Paket die Variable `FAIRSTAY_MODUS` auf `voll` setzen
    (4 Gegenden × 8 Anreisetage × 2 Suchen × 2 Seiten = 128 Suchen am Tag, dazu die Prüfungen).
 5. Von Hand: Modus **pruefen** prüft nur die besten Angebote des letzten Laufs, **xotelo** holt nur die
-   Preise von Xotelo (keine Suche), **fluege** nur die Flüge, **seite** baut nur die Seite neu (keine Suche).
+   Preise von Xotelo (keine Suche), **fluege** nur die Flüge, **seite** baut nur die Seite neu (keine Suche;
+   fehlen die Strände oder sind sie älter als 30 Tage, holt er sie dazu, kostenlos).
 
 Die Suchen haben bewusst **keine Obergrenze beim Preis**. Im ersten Lauf gab es vier Suchen mit sich
 überlappenden Preisbändern; die Luxus-Suche ab 250 € brachte 18 von 60 teuren Villen, die Villen-Suche 18 von

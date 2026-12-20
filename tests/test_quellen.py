@@ -199,7 +199,7 @@ def test_straende_von_openstreetmap(tmp_path):
     assert neu["b"].strand_minuten == 3 and not neu["b"].strand_geschaetzt and neu["c"].strand_minuten is None
     assert any("ca. " in g for g in modell.gruende(neu["a"]))
     datei = tmp_path / "s.json"
-    datei.write_text(json.dumps({"stand": "2026-12-01", "punkte": punkte}))
+    datei.write_text(json.dumps({"stand": "2026-12-01", "punkte": punkte, "klippen": []}))
     assert strand.laden(datei) == [tuple(p) for p in punkte]
     assert strand.aktuell(datei, 30, date(2026, 12, 20)) and not strand.aktuell(datei, 10, date(2026, 12, 20))
     assert not strand.aktuell(tmp_path / "fehlt.json", 30, date(2026, 12, 20))
@@ -387,3 +387,50 @@ def test_ganzer_ablauf_mit_fixtures(tmp_path):
     assert len(seite_daten["fluege"]) == 5 and "Lage der Strände" in html
     aston = next(k for k in karten if k["name"] == "Aston Canggu Beach Resort")
     assert aston["steuer_text"] and aston["stufe"] == "keine"  # a hotel without known class
+
+
+def test_straende_ausweichen_und_geojson(tmp_path):
+    geojson = {"type": "FeatureCollection", "features": [
+        {"type": "Feature", "geometry": {"type": "Polygon", "coordinates": [[[115.131, -8.656], [115.132, -8.657],
+                                                                              [115.131, -8.656]]]}},
+        {"type": "Feature", "geometry": {"type": "MultiPolygon",
+                                         "coordinates": [[[[115.0861, -8.8150], [115.0862, -8.8151]]]]}},
+        {"type": "Feature", "geometry": {"type": "Point", "coordinates": [115.2625, -8.7]}},
+        {"type": "Feature", "geometry": None}]}
+    assert strand.geojson_umrisse(geojson) == [[(-8.656, 115.131), (-8.657, 115.132), (-8.656, 115.131)],
+                                               [(-8.815, 115.0861), (-8.8151, 115.0862)], [(-8.7, 115.2625)]]
+    # the edges of 145 m get points in between, like every other source
+    assert len(strand.punkte_aus_geojson(geojson)) > 5
+    gefragt = []
+
+    def anfragen(url, daten, methode="POST"):
+        gefragt.append((url, methode))
+        if "ohsome" in url:
+            assert daten["bboxes"] == "114.4,-8.9,115.75,-8.05" and daten["filter"] == "natural=beach"
+            return geojson
+        if "private.coffee" in url:
+            return {"elements": []}  # an answer without beaches: the next server
+        raise RuntimeError("HTTP 429 text/html: rate limited")
+
+    def ohne_pyarrow(bbox, protokoll):
+        raise ImportError("No module named 'pyarrow'")
+
+    ziel = tmp_path / "s.json"
+    meldungen = []
+    quellen = (("Overture", ohne_pyarrow),
+               ("Overpass", lambda bbox, protokoll: strand.overpass_umrisse(bbox, protokoll, anfragen)),
+               ("ohsome", lambda bbox, protokoll: strand.ohsome_umrisse(bbox, protokoll, anfragen)))
+    assert strand.holen(ziel, heute=date(2026, 12, 20), quellen=quellen, protokoll=meldungen.append) > 5
+    # POST and GET at every Overpass server (private.coffee: twice without beaches), then ohsome by POST
+    assert len(gefragt) == 2 * len(strand.OVERPASS_URLS) + 1 and gefragt[:2] == [
+        (strand.OVERPASS_URLS[0], "POST"), (strand.OVERPASS_URLS[0], "GET")]
+    assert any("rate limited" in m for m in meldungen)
+    gespeichert = json.loads(ziel.read_text())
+    assert gespeichert["herkunft"] == "ohsome" and gespeichert["stand"] == "2026-12-20"
+    assert gespeichert["klippen"] == [] and "OpenStreetMap" in gespeichert["quelle"]
+    html = b'<html><head><title>Error: rate limited</title><style>p{}</style></head><body><p>Too many</p></body>'
+    assert strand._text(html) == "„Error: rate limited“ Error: rate limited Too many"
+    # a file of before the cliffs counts as old
+    alt = tmp_path / "alt.json"
+    alt.write_text(json.dumps({"stand": "2026-12-20", "server": "overpass-api.de", "punkte": [[-8.6, 115.1]]}))
+    assert not strand.aktuell(alt, 30, date(2026, 12, 20)) and strand.aktuell(ziel, 30, date(2026, 12, 20))

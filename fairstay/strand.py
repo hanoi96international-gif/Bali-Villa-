@@ -14,8 +14,11 @@ Two sources, both with the beaches of OpenStreetMap:
    with HTTP range requests, so only the footers and the row groups around Bali are downloaded (20.12.2026,
    release 2026-12-16.0: 64 files, 2 with Bali, 158 beaches, 54 s and 109 MB). Needs pyarrow; the workflow
    installs it only when the file is due.
-2. The Overpass API (no extra package). On the GitHub runner of 20.12.2026 overpass-api.de was unreachable
-   and both mirrors answered without JSON within 3 seconds, so it is only the second choice.
+2. The Overpass API (no extra package): the main server and public mirrors, each by POST and by GET. On the
+   GitHub runner of 20.12.2026 it failed twice (overpass-api.de "Network is unreachable" or 502, the mirrors
+   HTML instead of JSON) and worked once (14:02 UTC, 5233 points), so it is only the second choice.
+3. ohsome (api.ohsome.org, Heidelberg University): the same OpenStreetMap data as GeoJSON, a few weeks old;
+   beaches only.
 
 Data: © OpenStreetMap contributors, ODbL (named on the page), through Overture Maps Foundation.
 """
@@ -39,10 +42,12 @@ from typing import Callable
 
 from .modell import Unterkunft
 
-AGENT = "FairStay-Bali (github.com/hanoi96international-gif)"
-# the main Overpass server, then two public mirrors (a busy server answers 429 or 504)
-OVERPASS_URLS = ("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter",
-                 "https://overpass.private.coffee/api/interpreter")
+AGENT = "FairStay-Bali/1.0 (+https://github.com/hanoi96international-gif/Bali-Villa-)"
+# Overpass: the main server and public mirrors (wiki.openstreetmap.org/wiki/Overpass_API)
+OVERPASS_URLS = ("https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter",
+                 "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+                 "https://overpass.kumi.systems/api/interpreter")
+OHSOME_URL = "https://api.ohsome.org/v1/elements/geometry"
 OVERTURE_URL = "https://overturemaps-us-west-2.s3.us-west-2.amazonaws.com/"
 OVERTURE_TYP = "theme=base/type=land/"
 # all of Bali; Nusa Penida and the Gilis are outside or far from every stay
@@ -76,12 +81,14 @@ def abfrage(bbox: tuple[float, float, float, float] = BALI) -> str:
 
 
 def aktuell(pfad: Path, tage: int, heute: date) -> bool:
-    """The file exists and was fetched at most `tage` days ago."""
+    """The file exists, has the cliffs (files before them are fetched again) and was fetched at most `tage`
+    days ago."""
     try:
-        stand = date.fromisoformat(json.loads(pfad.read_text(encoding="utf-8")).get("stand", ""))
+        daten = json.loads(pfad.read_text(encoding="utf-8"))
+        stand = date.fromisoformat(daten.get("stand", ""))
     except (OSError, ValueError, AttributeError):
         return False
-    return (heute - stand).days <= tage
+    return "klippen" in daten and (heute - stand).days <= tage
 
 
 # ---------------------------------------------------------------- HTTP
@@ -275,37 +282,98 @@ def overpass_umrisse_aus(antwort: dict, klippen: bool = False) -> list[Umriss]:
     return [u for u in umrisse if u]
 
 
-def overpass_umrisse(bbox: tuple[float, float, float, float] = BALI, protokoll: Callable[[str], None] = print
-                     ) -> Fund:
-    daten = urllib.parse.urlencode({"data": abfrage(bbox)}).encode()
+def _text(roh: bytes) -> str:
+    """Title and the start of the visible text of an HTML answer, for the log."""
+    html = roh[:20000].decode("utf-8", "replace")
+    titel = re.search(r"<title[^>]*>(.*?)</title>", html, re.S | re.I)
+    text = re.sub(r"<(script|style)[^>]*>.*?</\1>|<[^>]+>", " ", html, flags=re.S | re.I)
+    text = " ".join(text.split())
+    return (f"„{' '.join(titel.group(1).split())}“ " if titel else "") + text[:200]
+
+
+def _anfragen(url: str, daten: dict, methode: str = "POST") -> dict:
+    """Ask by POST (form) or GET (query), return the JSON answer; anything else raises with status, type, the
+    address after redirects (urllib turns a redirected POST into a GET without the form) and the text."""
+    kopf = {"User-Agent": AGENT, "Accept": "application/json"}
+    form = urllib.parse.urlencode(daten)
+    if methode == "GET":
+        anfrage = urllib.request.Request(url + "?" + form, headers=kopf)
+    else:
+        anfrage = urllib.request.Request(url, data=form.encode(), headers=kopf)
+    try:
+        with urllib.request.urlopen(anfrage, timeout=180) as antwort:
+            status, typ, roh, ziel = antwort.status, antwort.headers.get("Content-Type", ""), antwort.read(), \
+                antwort.geturl()
+    except urllib.error.HTTPError as e:
+        status, typ, roh, ziel = e.code, e.headers.get("Content-Type", "") if e.headers else "", e.read() or b"", url
+    try:
+        if status == 200:
+            return json.loads(roh)
+    except ValueError:
+        pass
+    weiter = f" nach {ziel.split('?')[0]}" if ziel.split("?")[0] != url else ""
+    raise RuntimeError(f"{methode} HTTP {status} {typ.split(';')[0]}{weiter}: {_text(roh)}")
+
+
+def overpass_umrisse(bbox: tuple[float, float, float, float] = BALI, protokoll: Callable[[str], None] = print,
+                     anfragen: Callable = _anfragen) -> Fund:
+    """Every Overpass server by POST, then by GET (some redirect a POST and lose the query)."""
     fehler: list[str] = []
     for url in OVERPASS_URLS:
         host = urllib.parse.urlsplit(url).hostname
-        try:
-            with urllib.request.urlopen(urllib.request.Request(url, data=daten, headers={"User-Agent": AGENT}),
-                                        timeout=180) as antwort:
-                text = antwort.read()
-                status = antwort.status
-        except urllib.error.HTTPError as e:
-            fehler.append(f"{host}: HTTP {e.code}")
-            continue
-        except Exception as e:  # try the next server
-            fehler.append(f"{host}: {type(e).__name__} {e}")
-            continue
-        try:
-            daten_json = json.loads(text)
-            umrisse = overpass_umrisse_aus(daten_json)
-        except ValueError:
-            anfang = " ".join(text[:80].decode("utf-8", "replace").split())
-            fehler.append(f"{host}: HTTP {status}, keine JSON-Antwort ({anfang!r})")
-            continue
-        if umrisse:
-            return Fund(umrisse, "Overpass " + str(host), overpass_umrisse_aus(daten_json, klippen=True))
-        fehler.append(f"{host}: keine Strände")
-    raise RuntimeError("; ".join(fehler))
+        for methode in ("POST", "GET"):
+            try:
+                antwort = anfragen(url, {"data": abfrage(bbox)}, methode)
+                umrisse = overpass_umrisse_aus(antwort)
+            except Exception as e:  # the other method, then the next server
+                fehler.append(f"{host}: {type(e).__name__} {e}")
+                protokoll(f"Strände: {fehler[-1]}")
+                continue
+            if umrisse:
+                return Fund(umrisse, "Overpass " + str(host), overpass_umrisse_aus(antwort, klippen=True))
+            fehler.append(f"{host}: {methode} keine Strände")
+    raise RuntimeError(f"kein Overpass-Server ({len(fehler)} Versuche)")
 
 
-QUELLEN: tuple[tuple[str, Callable], ...] = (("Overture", overture_umrisse), ("Overpass", overpass_umrisse))
+def geojson_umrisse(antwort: dict) -> list[Umriss]:
+    """Rings, lines and points of a GeoJSON answer (ohsome), as (lat, lon); GeoJSON stores [lon, lat]."""
+    umrisse: list[Umriss] = []
+
+    def punkt(k) -> bool:
+        return (isinstance(k, list) and len(k) >= 2
+                and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in k[:2]))
+
+    def durch(k):
+        if punkt(k):
+            umrisse.append([(k[1], k[0])])
+        elif isinstance(k, list) and k and all(punkt(x) for x in k):
+            umrisse.append([(x[1], x[0]) for x in k])
+        elif isinstance(k, list):
+            for teil in k:
+                durch(teil)
+
+    for f in antwort.get("features") or []:
+        g = (f or {}).get("geometry") or {}
+        for teil in (g.get("geometries") or []) if g.get("type") == "GeometryCollection" else [g]:
+            durch((teil or {}).get("coordinates"))
+    return umrisse
+
+
+def punkte_aus_geojson(antwort: dict) -> list[list[float]]:
+    """The points of a GeoJSON answer."""
+    return punkte_aus_umrissen(geojson_umrisse(antwort))
+
+
+def ohsome_umrisse(bbox: tuple[float, float, float, float] = BALI, protokoll: Callable[[str], None] = print,
+                   anfragen: Callable = _anfragen) -> Fund:
+    sued, west, nord, ost = bbox
+    antwort = anfragen(OHSOME_URL, {"bboxes": f"{west:g},{sued:g},{ost:g},{nord:g}", "filter": "natural=beach"},
+                       "POST")
+    return Fund(geojson_umrisse(antwort), "ohsome")
+
+
+QUELLEN: tuple[tuple[str, Callable], ...] = (("Overture", overture_umrisse), ("Overpass", overpass_umrisse),
+                                              ("ohsome", ohsome_umrisse))
 
 
 # ---------------------------------------------------------------- points
