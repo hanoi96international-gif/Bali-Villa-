@@ -96,7 +96,7 @@ Preis gesehen wurde, und verlinkt Google Flights mit denselben Daten zum Verglei
 | Guter Preis | 5 % unter dem fairen Preis bis zur Schwelle |
 | Fairer Preis | bis 5 % darunter oder darüber |
 | Teuer | mehr als 5 % über dem fairen Preis |
-| Keine Bewertung | weniger als 8 Vergleiche, oder mehr als 50 % unter dem fairen Preis (in echten Daten war das fast immer ein Zimmer, das als ganze Villa gelistet war); nach einer Prüfung von Hand zählt der Preis |
+| Keine Bewertung | weniger als 8 Vergleiche, oder mehr als 50 % unter dem fairen Preis (in echten Daten war das fast immer ein Zimmer, das als ganze Villa gelistet war, ein Schlafsaal oder ein alter Preis); nach einer Prüfung von Hand zählt der Preis. Nennen mindestens 3 Buchungsseiten den Preis (bis 15 % auseinander) und ist die Unterkunft gut bewertet, gilt er als „Guter Preis“ mit Hinweis, nie als Deal. Solche Google-Angebote prüft der Lauf nach den Deals einzeln, die Prüfung nennt die Preise aller Seiten. Am 20.12.2026 erfüllte keins der zehn die Regel (sieben nur von einer Seite, drei mit 1–2 Bewertungen oder einem einzelnen Billigpreis) |
 
 | Segment | Was dazu gehört | Schwelle |
 |---|---|---|

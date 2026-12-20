@@ -13,9 +13,9 @@ from datetime import date, datetime, timedelta
 from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
 
 from . import fluege as fl
-from .modell import (EIGENABSCHLAG_TOP, FAIR_BAND, GEGEND_NAMEN, KORREKTUR_GRENZE, MAX_BILLIGER, MAX_VERGLEICHE,
-                     MIN_BEWERTUNGEN, MIN_HISTORIE, MIN_VERGLEICHE, SCHWELLEN, SEGMENT_NAMEN, STUFEN, ZU_GUT,
-                     Ergebnis, gruende)
+from .modell import (BESTAETIGT, EIGENABSCHLAG_TOP, FAIR_BAND, GEGEND_NAMEN, KORREKTUR_GRENZE, MAX_BILLIGER,
+                     MAX_VERGLEICHE, MIN_BEWERTUNGEN, MIN_HISTORIE, MIN_VERGLEICHE, SCHWELLEN, SEGMENT_NAMEN, STUFEN,
+                     ZU_GUT, Ergebnis, gruende)
 
 STEUER = 0.21  # Bali's hotel tax and service, often missing in TripAdvisor's rates
 RANG = {"top": 0, "sehr_gut": 1, "gut": 2, "fair": 3, "teuer": 4, "keine": 5}
@@ -385,7 +385,9 @@ def _methode() -> str:
       fairen Preis</dd></div>
     <div><dt><span class="stufe keine">{STUFEN['keine']}</span></dt><dd>weniger als {MIN_VERGLEICHE} ähnliche
       Unterkünfte, oder mehr als {_prozent(ZU_GUT)} unter dem fairen Preis: Das war in unseren Daten fast immer ein
-      einzelnes Zimmer, das als ganze Villa angeboten wurde</dd></div>
+      einzelnes Zimmer, das als ganze Villa angeboten wurde, ein Schlafsaal oder ein alter Preis. Nennen
+      mindestens {BESTAETIGT} Buchungsseiten den Preis und ist die Unterkunft gut bewertet, zeigen wir ihn als
+      „{STUFEN['gut']}“ mit einem Hinweis, nie als Deal</dd></div>
   </dl>
   <h3>Die Klassen und ihre Schwellen</h3>
   <div class="tabelle"><table>
@@ -837,7 +839,7 @@ function abschlag(c, k) {
     if (k.eigen_text) a.append(document.createTextNode(` · ${k.eigen_text}`));
     c.append(a);
   }
-  if (k.hinweis) c.append(el('div', 'hinweis', `Keine Bewertung: ${k.hinweis}`));
+  if (k.hinweis) c.append(el('div', 'hinweis', k.stufe === 'keine' ? `Keine Bewertung: ${k.hinweis}` : k.hinweis));
 }
 
 function linkleiste(k) {

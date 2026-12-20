@@ -109,9 +109,10 @@ einige tägliche Läufe mit dem neuen Code. Nummern wie im ersten Stand; erledig
    Sterne kennt (`xotelo.anreichern`, an echten Daten noch nicht gesehen).
 8. ~~Abgleich prüfen~~ (Canggu: 21 Paare, alle richtig). Für die anderen Gegenden nach der Rotation wieder.
 9. ~~Noten mit wenigen Bewertungen~~ (erledigt: `_note`).
-10. **[Session]** Schnäppchen über 50 % (`ZU_GUT`): am 20.12. zehn, davon drei Xotelo-Pensionen mit 1–2
-    Bewertungen und ein Ausreißer (jetzt `ausreisser`), sieben Google-Angebote (4-Sterne-Hotels für 18–30 €,
-    vermutlich Schlafsaal oder Zimmer ohne Fenster). Offen: gegenprüfen statt verwerfen.
+10. ~~Schnäppchen über 50 % gegenprüfen~~ (gebaut: ab `BESTAETIGT` = 3 Seiten innerhalb 15 % und guter
+    Bewertung „gut“ mit Hinweis; Google-Angebote dieser Art prüft `pruefen` nach den Deals, `_pruefen_rang`).
+    **[Daten]** ansehen, was die Prüfung bei den vier Google-Hotels von 18–30 € zeigt (Rhythm & Rumble, The Lebak,
+    Leafy Home, My Villa and Resort, alle laut Google 4 Sterne).
 11. ~~Steuern~~ (Karte nennt den Preis mit 21 %; `tax` immer leer).
 12. **[Session]** Xotelo-Karten ohne Buchungslinks je Plattform (nur Tripadvisor und Google-Suche).
 13. **[Daten]** Xotelos `/heatmap` als Ersatz für die fehlende Preisgeschichte prüfen.

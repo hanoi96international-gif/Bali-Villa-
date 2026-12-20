@@ -36,8 +36,14 @@ MAX_VERGLEICHE = 20
 MIN_BEWERTUNGEN = 10  # ratings count from this many reviews on (or after a scout visit)
 MIN_HISTORIE = 5  # observations needed for an own usual price
 # Further below comparables than this is rarely a deal: in real data it was a room listed as a whole villa,
-# or a guesthouse listed as a resort. Such offers get no rating until a scout has checked them.
+# or a guesthouse listed as a resort. Such offers get no rating until a scout has checked them, or until
+# BESTAETIGT booking sites name the price (within BESTAETIGT_BAND) for a well reviewed stay: then the price is
+# real, if perhaps for the smallest room, and the offer counts as a good price with a warning, never as a deal.
+# On 20.12.2026 none of the ten such offers met it: seven came from a single site (Google's list), three had one
+# or two reviews or one cheap site far below the others.
 ZU_GUT = 0.50
+BESTAETIGT = 3
+BESTAETIGT_BAND = 0.15
 # A "very good price" must also beat nearly all of its comparables (after the corrections). Prices on Bali
 # spread widely: of 22 "very good prices" of 20.12.2026, 15 had a fifth to two fifths of their comparables
 # cheaper still; with this rule 7 of 95 rated offers stay (about the 5 % the concept aims at).
@@ -145,6 +151,12 @@ class Angebot:
         """The price the offer is rated by: the cheapest site, unless it stands far below all others."""
         reihe = sorted(self.preise.items(), key=lambda kv: kv[1])
         return reihe[1] if self.ausreisser else reihe[0]
+
+    @property
+    def seiten_beim_preis(self) -> int:
+        """How many booking sites name about the price the offer is rated by."""
+        preis = self.bester[1]
+        return sum(abs(p - preis) <= BESTAETIGT_BAND * preis for p in self.preise.values())
 
 
 @dataclass
@@ -310,9 +322,17 @@ def bewerten(u: Unterkunft, angebot: Angebot, fair: FairerPreis | None, normal: 
         return Bewertung("keine", plattform, preis, None, normal, None, eigen, "zu wenige Vergleiche")
     markt = 1 - preis / fair.wert
     if markt >= ZU_GUT and not u.geprueft:
+        seiten = angebot.seiten_beim_preis
+        if seiten >= BESTAETIGT and qualitaet_ok(u):
+            return Bewertung("gut", plattform, preis, fair, normal, markt, eigen,
+                             f"Ungewöhnlich günstig ({markt * 100:.0f} % unter ähnlichen Unterkünften), aber "
+                             f"{seiten} Buchungsseiten nennen diesen Preis. Vor dem Buchen Zimmer und Größe "
+                             "ansehen: oft ist es das kleinste Zimmer.")
+        warum = (f"nur {'eine Buchungsseite nennt' if seiten == 1 else f'{seiten} Buchungsseiten nennen'} "
+                 "diesen Preis" if seiten < BESTAETIGT else "zu wenige oder zu schwache Bewertungen")
         return Bewertung("keine", plattform, preis, fair, normal, markt, eigen,
-                         f"mehr als {ZU_GUT * 100:.0f} % unter ähnlichen Unterkünften, Angaben unsicher "
-                         "(oft ein Zimmer statt der ganzen Unterkunft)")
+                         f"mehr als {ZU_GUT * 100:.0f} % unter ähnlichen Unterkünften und {warum}, Angaben "
+                         "unsicher (oft ein Zimmer statt der ganzen Unterkunft, ein Schlafsaal oder ein alter Preis)")
     s = SCHWELLEN[u.segment]
     stark = (markt >= s.marktabschlag and fair.wert - preis >= s.euro_pro_nacht
              and fair.billiger(preis) <= MAX_BILLIGER * len(fair.preise))

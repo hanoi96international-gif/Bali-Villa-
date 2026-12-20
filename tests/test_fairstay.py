@@ -163,6 +163,36 @@ def test_zu_gut_um_wahr_zu_sein():
     assert modell.bewerten(villa, _angebot("v99", 60), fair, None).stufe == "sehr_gut"
 
 
+def test_zu_gut_von_drei_seiten_bestaetigt():
+    villa, andere = _beispiel()
+    fair = modell.fairer_preis(villa, modell.vergleichsgruppe(villa, andere))
+    drei = Angebot("v99", ANREISE, 3, {"Agoda": 60, "Booking.com": 64, "Expedia": 66, "Klook": 140}, JETZT)
+    b = modell.bewerten(villa, drei, fair, None)
+    # real at three sites and well reviewed: a good price with a warning, never a deal
+    assert b.stufe == "gut" and "3 Buchungsseiten" in b.hinweis and "kleinste Zimmer" in b.hinweis
+    zwei = Angebot("v99", ANREISE, 3, {"Agoda": 60, "Booking.com": 64, "Expedia": 90}, JETZT)
+    b = modell.bewerten(villa, zwei, fair, None)
+    assert b.stufe == "keine" and "2 Buchungsseiten nennen" in b.hinweis
+    assert "nur eine Buchungsseite" in modell.bewerten(villa, _angebot("v99", 60), fair, None).hinweis
+    neu = _villa(98, strand_minuten=8, fruehstueck=False, anzahl_bewertungen=2)
+    b = modell.bewerten(neu, drei, fair, None)
+    assert b.stufe == "keine" and "Bewertungen" in b.hinweis
+
+
+def test_zu_gut_wird_geprueft(tmp_path):
+    from fairstay.__main__ import auswahl_pruefen
+    villa, andere = _beispiel()
+    for u, _ in andere:
+        u.quelle = f"tok{u.id}"
+    villa.quelle = "tok99"
+    unterkuenfte = {u.id: u for u, _ in andere} | {villa.id: villa}
+    ergebnisse = modell.bewerte_markt(unterkuenfte, [a for _, a in andere] + [_angebot("v99", 60)], {})
+    zu_gut = next(e for e in ergebnisse if e.unterkunft.id == "v99")
+    assert zu_gut.bewertung.stufe == "keine"
+    # a check names the prices of all sites: the offer too cheap to believe is chosen before good prices
+    assert [u.id for u, _ in auswahl_pruefen(ergebnisse, 1, ANREISE)] == ["v99"]
+
+
 def test_noten_erst_ab_zehn_bewertungen():
     preise = [130, 135, 138, 140, 142, 145, 148, 149, 151, 152]
     andere = [(_villa(i, bewertung=8.6), _angebot(f"v{i}", p)) for i, p in enumerate(preise)]

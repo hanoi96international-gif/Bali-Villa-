@@ -11,10 +11,10 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from . import demo, flugdaten, fluege, kuratiert, seite, serpapi, strand, xotelo
-from .modell import STUFEN, Angebot, Ergebnis, Unterkunft, bewerte_markt
+from .modell import STUFEN, ZU_GUT, Angebot, Ergebnis, Unterkunft, bewerte_markt, qualitaet_ok
 
 # offers worth a detail search, best first
-PRUEFEN_STUFEN = ("top", "sehr_gut", "gut")
+PRUEFEN_STUFEN = ("top", "sehr_gut")  # then too good to believe, then "gut"
 from .speicher import Speicher
 
 
@@ -71,13 +71,24 @@ def bali_heute() -> date:
     return (datetime.now(timezone.utc) + timedelta(hours=8)).date()
 
 
+def _pruefen_rang(e: Ergebnis) -> int | None:
+    """Order of the detail checks: deals first, then offers too cheap to believe (the check names the prices
+    of all sites, BESTAETIGT of them confirm the price), then good prices; None for the rest."""
+    b = e.bewertung
+    if b.stufe in ("top", "sehr_gut"):
+        return PRUEFEN_STUFEN.index(b.stufe)
+    if b.stufe == "keine" and (b.marktabschlag or 0) >= ZU_GUT and qualitaet_ok(e.unterkunft):
+        return 2
+    return 3 if b.stufe == "gut" else None
+
+
 def auswahl_pruefen(ergebnisse: list[Ergebnis], anzahl: int, heute: date) -> list[tuple[Unterkunft, Angebot]]:
     """The best offers that are not checked yet, one per accommodation, arrival from today on."""
     # only Google's offers: the detail search needs Google's property token
     kandidaten = [e for e in ergebnisse
-                  if e.bewertung.stufe in PRUEFEN_STUFEN and e.angebot.geprueft_um is None
+                  if _pruefen_rang(e) is not None and e.angebot.geprueft_um is None
                   and e.angebot.anreise >= heute and e.angebot.quelle == "google" and e.unterkunft.quelle]
-    kandidaten.sort(key=lambda e: (PRUEFEN_STUFEN.index(e.bewertung.stufe), -(e.bewertung.marktabschlag or 0)))
+    kandidaten.sort(key=lambda e: (_pruefen_rang(e), -(e.bewertung.marktabschlag or 0)))
     gewaehlt, gesehen = [], set()
     for e in kandidaten:
         if e.unterkunft.id not in gesehen and len(gewaehlt) < anzahl:
