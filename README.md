@@ -26,7 +26,12 @@ ist nur noch der Ausweg.
 
 **Steuern:** Tripadvisor zeigt Preise oft ohne Steuern und Service (auf Bali 21 %), Google Hotels mit. Beispiel
 23.12.2026: ZIN Canggu 72 € bei Agoda über Xotelo, 89 € bei Google. Deshalb vergleicht die Bewertung einen
-Preis nur mit Preisen derselben Quelle, und die Karten sagen es dazu.
+Preis nur mit Preisen derselben Quelle, und die Karten sagen es dazu, mit dem Preis samt 21 %. Xotelos Feld
+`tax` war im ersten Lauf (303 Preise) immer leer.
+
+**Einzelne Billigpreise:** Liegt die günstigste Buchungsseite mehr als 30 % unter der nächsten (13 von 298
+Xotelo-Angeboten, z. B. Vio.com 8 €, Trip.com 15 €, Agoda 21 €), ist das oft ein Tarif für Mitglieder, ein
+anderes Zimmer oder schon vergeben. Bewertet wird dann der nächste Preis; die Karte nennt den billigen.
 
 **Hotelsterne:** Tripadvisors Liste nennt keine Sterne (Xotelo auch nicht). Ein Hotel wird deshalb erst bewertet,
 wenn Google (dieselbe Unterkunft, erkannt an Name und Lage) oder `kuratiert.json` seine Klasse kennt; vorher

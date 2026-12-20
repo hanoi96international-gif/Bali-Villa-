@@ -16,6 +16,7 @@ from .modell import (EIGENABSCHLAG_TOP, FAIR_BAND, GEGEND_NAMEN, KORREKTUR_GRENZ
                      MIN_BEWERTUNGEN, MIN_HISTORIE, MIN_VERGLEICHE, SCHWELLEN, SEGMENT_NAMEN, STUFEN, ZU_GUT,
                      Ergebnis, gruende)
 
+STEUER = 0.21  # Bali's hotel tax and service, often missing in TripAdvisor's rates
 RANG = {"top": 0, "sehr_gut": 1, "gut": 2, "fair": 3, "teuer": 4, "keine": 5}
 WOCHENTAGE = ("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
 SEGMENT_TEXT = {
@@ -192,6 +193,10 @@ def _karte(e: Ergebnis, verlauf: list[tuple[str, float]], nummer: dict, preise: 
         "korrekturen": [f"{text}: {'+' if w > 0 else '−'}{abs(w) * 100:.0f} %" for text, w in
                         (b.fair.korrekturen if b.fair else [])],
         "billiger_text": _billiger_text(b),
+        "ausreisser_text": (f"{a.ausreisser[0]} zeigt {_euro(a.ausreisser[1])}, weit unter allen anderen Seiten: "
+                            "oft ein Tarif für Mitglieder, ein anderes Zimmer oder schon vergeben. Bewertet ist "
+                            "der nächste Preis." if a.ausreisser else ""),
+        "steuer_text": _euro(b.preis * (1 + STEUER)) if a.quelle == "xotelo" else "",
         "hinweis": b.hinweis,
         "gruende": gruende(u),
         "geprueft": u.geprueft,
@@ -776,9 +781,11 @@ function karte(k) {
   const status = el('div', 'status');
   if (k.verfuegbar) status.append(el('span', 'frei', `✓ Noch frei, geprüft ${k.geprueft_zeit}`));
   else if (k.quelle === 'xotelo') status.append(el('span', null,
-    `Preise von ${k.plattformen} Buchungsseiten laut Tripadvisor, ${k.preis_zeit}; oft ohne Steuern (auf Bali 21 %)`));
+    `Preise von ${k.plattformen} Buchungsseiten laut Tripadvisor, ${k.preis_zeit}; oft ohne Steuern (auf Bali 21 %, `
+    + `dann ca. ${k.steuer_text})`));
   else status.append(el('span', null, `Preis von ${k.preis_zeit}, Verfügbarkeit nicht geprüft`));
   c.append(status);
+  if (k.ausreisser_text) c.append(el('div', 'hinweis', k.ausreisser_text));
 
   const chips = el('div', 'chips');
   if (k.geprueft) chips.append(el('span', 'chip geprueft', 'Geprüft'));

@@ -42,6 +42,7 @@ ZU_GUT = 0.50
 # spread widely: of 22 "very good prices" of 20.12.2026, 15 had a fifth to two fifths of their comparables
 # cheaper still; with this rule 7 of 95 rated offers stay (about the 5 % the concept aims at).
 MAX_BILLIGER = 0.10
+AUSREISSER = 0.70  # a site's price below this share of the next cheapest is not taken as the offer's price
 HISTORIE_TAGE = 56
 KORREKTUR_GRENZE = 0.25  # corrections move the group median by at most 25 %
 
@@ -132,9 +133,18 @@ class Angebot:
     quelle: str = "google"
 
     @property
+    def ausreisser(self) -> tuple[str, float] | None:
+        """The cheapest site when it is far below every other one: at Xotelo on 20.12.2026 13 of 298 offers,
+        like Vio.com 8 EUR against Trip.com 15 and Agoda 21. Such a rate is often for members, for another room
+        or already gone; the offer is rated by the next price, and the card names the cheap one."""
+        reihe = sorted(self.preise.items(), key=lambda kv: kv[1])
+        return reihe[0] if len(reihe) >= 2 and reihe[0][1] < AUSREISSER * reihe[1][1] else None
+
+    @property
     def bester(self) -> tuple[str, float]:
-        plattform = min(self.preise, key=self.preise.get)
-        return plattform, self.preise[plattform]
+        """The price the offer is rated by: the cheapest site, unless it stands far below all others."""
+        reihe = sorted(self.preise.items(), key=lambda kv: kv[1])
+        return reihe[1] if self.ausreisser else reihe[0]
 
 
 @dataclass

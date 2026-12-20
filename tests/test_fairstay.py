@@ -75,6 +75,15 @@ def test_sehr_gut_nur_vor_fast_allen_vergleichen():
     assert modell.bewerten(villa, _angebot("v99", 95), fair, normal=None).stufe == "sehr_gut"
 
 
+def test_einzelner_billigpreis_zaehlt_nicht():
+    # real, Caroline Guest House on 23.12.2026: one site far below all others
+    a = Angebot("c", ANREISE, 3, {"Vio.com": 8.0, "Trip.com": 15.0, "Agoda.com": 21.0}, JETZT, quelle="xotelo")
+    assert a.ausreisser == ("Vio.com", 8.0) and a.bester == ("Trip.com", 15.0)
+    nah = Angebot("d", ANREISE, 3, {"Agoda.com": 17.0, "Booking.com": 20.0}, JETZT, quelle="xotelo")
+    assert nah.ausreisser is None and nah.bester == ("Agoda.com", 17.0)
+    assert _angebot("e", 50).ausreisser is None and _angebot("e", 50).bester == ("Agoda", 50)
+
+
 def test_qualitaet_und_euro_schwelle():
     villa, andere = _beispiel()
     schwach = _villa(98, strand_minuten=8, fruehstueck=False, anzahl_bewertungen=4)
