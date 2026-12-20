@@ -69,6 +69,10 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Beginn merken
+        # offers and fares are stored with the runner's time (UTC, minutes); the check at the end counts from here
+        run: echo "LAUF_START=$(date -u +%Y-%m-%dT%H:%M)" >> "$GITHUB_ENV"
+
       - name: Gespeicherte Daten holen
         run: |
           mkdir -p daten
@@ -169,9 +173,34 @@ jobs:
             commit -q -m "Preise vom $(date -u +%F) ($MODUS)"
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" daten
 
+      - name: Lauf prüfen
+        # every source of the mode must have brought prices, else the run turns red (after the data is saved) and
+        # GitHub mails the owner: SerpApi answers an empty quota with an error per search, and the free sources
+        # may fail without failing their step. Flights only warn: a calendar can be empty for a day (MUC, 20.12.).
+        if: always() && (env.MODUS == 'klein' || env.MODUS == 'voll' || env.MODUS == 'xotelo' || env.MODUS == 'fluege')
+        env:
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+          TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
+          STRAENDE: ${{ steps.straende.outcome }}
+          SEITE: ${{ steps.seite.outcome }}
+        run: |
+          if [ "$STRAENDE" = failure ]; then echo "::warning::Strände nicht geholt, die Seite rechnet mit der alten Datei"; fi
+          if [ "$SEITE" = failure ]; then echo "::error::Die Seite wurde nicht gebaut"; fehler=1; fi
+          if [ ! -f daten/fairstay.sqlite ]; then echo "::error::Keine Datenbank"; exit 1; fi
+          erwartet=""; warnen=""
+          case "$MODUS" in klein|voll) erwartet="google,xotelo" ;; xotelo) erwartet="xotelo" ;; esac
+          if [ "$MODUS" != xotelo ]; then
+            if [ -n "$SERPAPI_KEY" ] && [ "$FLUG_SUCHEN" -gt 0 ]; then warnen="fluege-google"; fi
+            if [ -n "$TRAVELPAYOUTS_TOKEN" ]; then warnen="${warnen:+$warnen,}fluege-aviasales"; fi
+          fi
+          python -m fairstay lauf --db daten/fairstay.sqlite --seit "$LAUF_START" --erwartet "$erwartet" \
+            --nur-warnen "$warnen" --zusammenfassung "$GITHUB_STEP_SUMMARY" || fehler=1
+          exit "${fehler:-0}"
+
   veroeffentlichen:
     needs: sammeln
-    if: needs.sammeln.outputs.seite == 'true'
+    # also after a red check at the end of sammeln: the page was built, the data saved
+    if: "!cancelled() && needs.sammeln.outputs.seite == 'true'"
     runs-on: ubuntu-latest
     environment:
       name: github-pages

@@ -145,7 +145,9 @@ einige tägliche Läufe mit dem neuen Code. Nummern wie im ersten Stand; erledig
 ### F. Betrieb und Recht
 
 27.–29. **[Nutzer]** Xotelo fragen, Partnerprogramme, Impressum und Datenschutz (offen).
-30. Zählzeile ist gebaut (`zaehlen`); offen: Benachrichtigung bei gescheitertem Lauf.
+30. ~~Zählzeile und Meldung bei gescheitertem Lauf~~ (`zaehlen`; Schritt „Lauf prüfen“ mit `python -m fairstay
+    lauf`: fehlt Google Hotels oder Xotelo, wird der Lauf rot und GitHub mailt; Flüge nur Warnung). **[Session]**
+    im nächsten täglichen Lauf ansehen, ob die Zusammenfassung stimmt.
 31. **[Session]** Größe von `daten` beobachten (heute gut 4 MB mit Rohantworten).
 
 ### G. Code und Tests

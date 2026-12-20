@@ -97,6 +97,27 @@ def auswahl_pruefen(ergebnisse: list[Ergebnis], anzahl: int, heute: date) -> lis
     return gewaehlt
 
 
+QUELLEN_DES_LAUFS = {"google": "Google Hotels", "xotelo": "Xotelo", "fluege-google": "Google Flights",
+                     "fluege-aviasales": "Aviasales"}
+
+
+def lauf_pruefen(speicher: Speicher, seit: datetime, erwartet: list[str]) -> tuple[list[str], list[str]]:
+    """What the run since `seit` stored per source, and the expected sources that brought nothing.
+
+    A source can fail without failing its step: SerpApi answers an empty quota with an error per search, Xotelo
+    and the flight step may fail on purpose (continue-on-error). The workflow turns red on a missing source, and
+    GitHub mails the owner of a scheduled run that failed."""
+    angebote = speicher.angebote(seit)
+    zahl = Counter(a.quelle for a in angebote)
+    for f in speicher.fluege(seit):
+        zahl[f"fluege-{f.quelle}"] += 1
+    geprueft = [a for a in angebote if a.geprueft_um and a.geprueft_um >= seit]
+    zeilen = [f"{name}: {zahl[q]} Preise" for q, name in QUELLEN_DES_LAUFS.items() if zahl[q]]
+    if geprueft:
+        zeilen.append(f"einzeln geprüft: {len(geprueft)}, davon {sum(bool(a.verfuegbar) for a in geprueft)} noch frei")
+    return zeilen, [q for q in erwartet if not zahl[q]]
+
+
 def _fluege_bewerten(speicher: Speicher) -> tuple[list[fluege.FlugErgebnis], datetime | None]:
     """Rate the fares of the last flight run against the earlier ones; nothing when none were collected."""
     stand = speicher.letzter_fluglauf()
@@ -188,6 +209,13 @@ def main(argv: list[str] | None = None) -> None:
     x.add_argument("--anzahl", type=int, default=xotelo.PRO_GEGEND, help="Unterkünfte je Gegend")
     x.add_argument("--roh", help="Ordner für die Rohantworten")
 
+    lp = unter.add_parser("lauf", help="Prüfen, ob jede erwartete Quelle im Lauf Preise gebracht hat")
+    lp.add_argument("--db", default="fairstay.sqlite")
+    lp.add_argument("--seit", required=True, help="Beginn des Laufs, z. B. 2026-12-20T22:23 (Zeit wie im Speicher)")
+    lp.add_argument("--erwartet", default="", help="Quellen, die Preise bringen müssen: " + ", ".join(QUELLEN_DES_LAUFS))
+    lp.add_argument("--nur-warnen", default="", help="Quellen, deren Fehlen nur eine Warnung ist")
+    lp.add_argument("--zusammenfassung", help="Datei, an die eine Zusammenfassung in Markdown angehängt wird")
+
     st = unter.add_parser("straende", help="Strände Balis von OpenStreetMap holen (kostenlos, einmal im Monat)")
     st.add_argument("--ausgabe", default="straende.json")
     st.add_argument("--alter", type=int, default=0, help="nur holen, wenn die Datei älter ist als so viele Tage")
@@ -228,6 +256,26 @@ def main(argv: list[str] | None = None) -> None:
         print(f"{anzahl} Angebote von Xotelo gespeichert in {args.db}")
         speicher.close()
         return
+
+    if args.befehl == "lauf":
+        erwartet = [q for q in args.erwartet.split(",") if q]
+        warnen = [q for q in args.nur_warnen.split(",") if q]
+        unbekannt = [q for q in erwartet + warnen if q not in QUELLEN_DES_LAUFS]
+        if unbekannt:
+            sys.exit(f"Unbekannte Quelle: {', '.join(unbekannt)}")
+        speicher = Speicher(args.db)
+        zeilen, fehlen = lauf_pruefen(speicher, datetime.fromisoformat(args.seit), erwartet + warnen)
+        speicher.close()
+        for z in zeilen:
+            print(z)
+        for q in fehlen:
+            art = "error" if q in erwartet else "warning"
+            print(f"::{art}::{QUELLEN_DES_LAUFS[q]} hat in diesem Lauf keine Preise gebracht (Meldungen im Schritt davor)")
+        if args.zusammenfassung:
+            with open(args.zusammenfassung, "a", encoding="utf-8") as datei:
+                datei.write("### Ergebnis des Laufs\n\n" + "".join(f"- {z}\n" for z in zeilen)
+                            + "".join(f"- **{QUELLEN_DES_LAUFS[q]}: nichts**\n" for q in fehlen))
+        sys.exit(1 if set(fehlen) & set(erwartet) else 0)
 
     if args.befehl == "straende":
         if args.alter and strand.aktuell(Path(args.ausgabe), args.alter, bali_heute()):

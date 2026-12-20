@@ -178,6 +178,12 @@ letzten 14 Tage, ohne Schlüssel) und `seite/index.html` (die bewertete Seite).
 5. Von Hand: Modus **pruefen** prüft nur die besten Angebote des letzten Laufs, **xotelo** holt nur die
    Preise von Xotelo (keine Suche), **fluege** nur die Flüge, **seite** baut nur die Seite neu (keine Suche;
    fehlen die Strände oder sind sie älter als 30 Tage, holt er sie dazu, kostenlos).
+6. Am Ende prüft jeder Lauf, ob jede Quelle Preise gebracht hat (`python -m fairstay lauf`, die Zahlen stehen
+   in der Zusammenfassung des Laufs). Fehlt Google Hotels oder Xotelo, wird der Lauf rot, nachdem Daten und
+   Seite gespeichert sind, und GitHub schickt eine E-Mail (bei Läufen nach Zeitplan an den, der den Zeitplan
+   zuletzt geändert hat; *Settings → Notifications → Actions*). Das trifft vor allem ein aufgebrauchtes
+   SerpApi-Kontingent: dann antwortet jede Suche mit einem Fehler, ohne dass der Schritt scheitert. Fehlende
+   Flüge sind nur eine Warnung (ein Kalender kann einen Tag leer sein).
 
 Die Suchen haben bewusst **keine Obergrenze beim Preis**. Im ersten Lauf gab es vier Suchen mit sich
 überlappenden Preisbändern; die Luxus-Suche ab 250 € brachte 18 von 60 teuren Villen, die Villen-Suche 18 von

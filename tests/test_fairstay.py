@@ -475,3 +475,29 @@ def test_links_aus_der_liste_nur_zur_unterkunft():
     assert seite.unterkunftslink("https://www.bluepillow.com/search/5943?dest=bali") == ""
     assert seite.unterkunftslink("https://www.booking.com/hotel/id/aberu-villas.en-gb.html").startswith("https://")
     assert seite.unterkunftslink("javascript:alert(1)") == ""
+
+
+def test_lauf_pruefen_meldet_fehlende_quellen(tmp_path, capsys):
+    from fairstay.__main__ import lauf_pruefen, main
+    pfad = tmp_path / "l.sqlite"
+    s = Speicher(str(pfad))
+    villa, andere = _beispiel()
+    for u, a in andere[:3]:
+        s.unterkunft(u)
+        s.angebot(a)
+    s.angebot(Angebot("v1", ANREISE, 3, {"Agoda": 90}, JETZT - timedelta(days=1)))  # an earlier run
+    s.commit()
+    zeilen, fehlen = lauf_pruefen(s, JETZT - timedelta(minutes=30), ["google", "xotelo"])
+    s.close()
+    assert zeilen == ["Google Hotels: 3 Preise"] and fehlen == ["xotelo"]
+    bericht = tmp_path / "summary.md"
+    seit = (JETZT - timedelta(minutes=30)).isoformat(timespec="minutes")
+    with pytest.raises(SystemExit) as ende:
+        main(["lauf", "--db", str(pfad), "--seit", seit, "--erwartet", "google,xotelo", "--zusammenfassung",
+              str(bericht)])
+    assert ende.value.code == 1 and "::error::Xotelo" in capsys.readouterr().out
+    assert "**Xotelo: nichts**" in bericht.read_text()
+    # a source that only warns does not fail the run
+    with pytest.raises(SystemExit) as ende:
+        main(["lauf", "--db", str(pfad), "--seit", seit, "--erwartet", "google", "--nur-warnen", "fluege-google"])
+    assert ende.value.code == 0 and "::warning::Google Flights" in capsys.readouterr().out
