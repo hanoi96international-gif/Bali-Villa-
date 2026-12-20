@@ -155,7 +155,8 @@ letzten 14 Tage, ohne Schlüssel) und `seite/index.html` (die bewertete Seite).
 4. Mit einem bezahlten Paket die Variable `FAIRSTAY_MODUS` auf `voll` setzen
    (3 Gegenden × 8 Anreisetage × 2 Suchen × 2 Seiten = 96 Suchen am Tag, dazu die Prüfungen).
 5. Von Hand: Modus **pruefen** prüft nur die besten Angebote des letzten Laufs, **xotelo** holt nur die
-   Preise von Xotelo (keine Suche), **fluege** nur die Flüge, **seite** baut nur die Seite neu (keine Suche).
+   Preise von Xotelo (keine Suche), **fluege** nur die Flüge, **seite** baut nur die Seite neu (keine Suche;
+   fehlen die Strände oder sind sie älter als 30 Tage, holt er sie dazu, kostenlos).
 
 Die Suchen haben bewusst **keine Obergrenze beim Preis**. Im ersten Lauf gab es vier Suchen mit sich
 überlappenden Preisbändern; die Luxus-Suche ab 250 € brachte 18 von 60 teuren Villen, die Villen-Suche 18 von
