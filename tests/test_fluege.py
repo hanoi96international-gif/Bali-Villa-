@@ -98,12 +98,22 @@ def test_speicher_fluege(tmp_path):
 
 
 def test_google_preiskalender_lesen():
-    antwort = json.loads((FIXTURES / "serpapi-flights-calendar.json").read_text())
+    antwort = json.loads((FIXTURES / "serpapi-flights-calendar.json").read_text())  # real, shortened
     fl = flugdaten.kalender_aus(antwort, "FRA", "DPS", JETZT)
     assert [(f.hin, f.zurueck, f.preis) for f in fl] == [
-        (date(2026, 12, 21), date(2027, 1, 4), 1182), (date(2026, 12, 22), date(2027, 1, 5), 1068),
-        (date(2026, 12, 23), date(2027, 1, 6), 964)]
+        (date(2026, 12, 21), date(2027, 1, 4), 1804), (date(2026, 12, 22), date(2027, 1, 5), 1818),
+        (date(2026, 12, 23), date(2027, 1, 6), 1971), (date(2027, 1, 13), date(2027, 1, 27), 713),
+        (date(2027, 1, 31), date(2027, 2, 14), 742)]
     assert all(f.quelle == "google" and f.umstiege is None for f in fl)
+    kaputt = {"prices": [{"outbound_date": "2027-01-02", "return_date": "2027-01-16"},  # no price
+                         {"outbound_date": "kein Datum", "price": 700},
+                         {"outbound_date": "2027-01-03", "return_date": "2027-01-17", "price": True},
+                         {"outbound_date": "2027-01-04", "return_date": "2027-01-18", "price": 0},
+                         {"outbound_date": "2027-01-05", "return_date": "2027-01-19", "price": 700,
+                          "has_no_flights": True}]}
+    assert flugdaten.kalender_aus(kaputt, "FRA", "DPS", JETZT) == []
+    leer = json.loads((FIXTURES / "serpapi-flights-calendar-leer.json").read_text())  # real: MUC, nothing
+    assert flugdaten.kalender_aus(leer, "MUC", "DPS", JETZT) == [] and "results" in leer["error"]
     p = flugdaten.kalender_parameter("FRA", date(2026, 12, 21), "geheim")
     assert p["engine"] == "google_flights_calendar" and p["round_trip_days"] == 14 and p["type"] == 1
 
@@ -121,20 +131,28 @@ def test_aviasales_lesen():
 
 def test_fluege_sammeln_ohne_schluessel_in_daten(tmp_path):
     kalender = json.loads((FIXTURES / "serpapi-flights-calendar.json").read_text())
+    leer = json.loads((FIXTURES / "serpapi-flights-calendar-leer.json").read_text())
     gefragt = []
 
     def abruf(url, params):
         gefragt.append((url, dict(params)))
         if params["departure_id"] == "MUC":
             raise RuntimeError("kaputt geheim123")
+        if params["departure_id"] == "HAM":
+            return dict(leer, search_parameters=dict(params))
         return dict(kalender, search_parameters=dict(params))
 
     s = Speicher(str(tmp_path / "f.sqlite"))
     meldungen = []
-    anzahl = flugdaten.sammeln(s, ["FRA", "MUC"], "google", "geheim123", jetzt=JETZT, abruf=abruf,
+    anzahl = flugdaten.sammeln(s, ["FRA", "MUC", "HAM"], "google", "geheim123", jetzt=JETZT, abruf=abruf,
                                protokoll=meldungen.append, roh=tmp_path / "roh")
-    assert anzahl == 3 and len(gefragt) == 2
+    assert anzahl == 5 and len(gefragt) == 3
     assert any("MUC" in m and "***" in m for m in meldungen)
+    assert any(m.startswith("flug-google-HAM-DPS") and "results" in m for m in meldungen)
+    tage = {p["departure_id"]: p["round_trip_days"] for _, p in gefragt}
+    assert tage["FRA"] == flugdaten.reiselaenge("FRA", JETZT.date()) and set(tage.values()) <= {14, 21}
+    # each airport gets every length within three days, 14 days twice
+    assert sorted(flugdaten.reiselaenge("FRA", JETZT.date() + timedelta(days=i)) for i in range(3)) == [14, 14, 21]
     for datei in (tmp_path / "roh").rglob("*.json"):
         assert "geheim123" not in datei.read_text()
     assert flugdaten.reihum(["A", "B", "C"], 2, date(2026, 12, 20)) != flugdaten.reihum(["A", "B", "C"], 2,

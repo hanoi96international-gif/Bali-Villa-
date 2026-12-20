@@ -5,7 +5,10 @@
    Checked against SerpApi's documentation (20.12.2026): `prices` is a list of {outbound_date, return_date,
    price}, parameters departure_id, arrival_id, type 1 (round trip), round_trip_days, date_range_start/_end,
    currency. Each search counts against the 250 free searches a month that the stays use too, so a run makes
-   one search per departure airport it was given, and the workflow rotates the airports.
+   one search per departure airport it was given, and the workflow rotates the airports. A real answer
+   (FRA, 20.12.2026) had 42 days with price and `low_price` (Google's own "cheap day") on 19 of them; another
+   (MUC, same day) was empty: `error` "hasn't returned any results", `search_information.flights_results_state`
+   "Fully empty". The trip length changes in turn (REISELAENGEN).
 2. Aviasales data API of Travelpayouts (free for partners, no search limit, token from the partner account):
    `aviasales/v3/prices_for_dates` returns the cheapest fares that Aviasales users found in the last 48 hours.
    Its fields (price, airline, transfers, return_transfers, duration_to, departure_at, return_at, link) follow
@@ -29,7 +32,12 @@ from .serpapi import SerpApiFehler, entschaerfen, roh_aufraeumen, roh_speichern
 SERPAPI_URL = "https://serpapi.com/search.json"
 AVIASALES_URL = "https://api.travelpayouts.com/aviasales/v3/prices_for_dates"
 AVIASALES_SEITE = "https://www.aviasales.com"
-REISETAGE = 14  # length of the trips in the price calendar
+REISETAGE = 14  # length of the trips in the price calendar, unless rotated
+# Lengths in turn, per airport and day. A fare is only compared with trips of about the same length (and its
+# usual price with the same trip), so every length needs its own history: 14 days, the usual Bali holiday from
+# here, comes twice as often, which still gives a route about 10 calendars of 14 days in 8 weeks (a top deal
+# needs 5), and 3 weeks about 5.
+REISELAENGEN = (14, 21, 14)
 MONATE = 3  # Aviasales: departure months from this one on
 NAECHTE_MIN, NAECHTE_MAX = 5, 35  # other round trips are not holidays on Bali
 
@@ -67,6 +75,11 @@ def kalender_parameter(von: str, start: date, schluessel: str, nach: str = ZIEL,
         "adults": 1,
         "api_key": schluessel,
     }
+
+
+def reiselaenge(von: str, heute: date) -> int:
+    """The trip length of today's calendar for this airport; airports of the same day differ."""
+    return REISELAENGEN[(heute.toordinal() + sum(map(ord, von))) % len(REISELAENGEN)]
 
 
 def kalender_aus(antwort: dict, von: str, nach: str, jetzt: datetime) -> list[Flug]:
@@ -171,8 +184,9 @@ def sammeln(speicher, abflug: list[str], quelle: str, schluessel: str, jetzt: da
     gezaehlt = 0
     for von in abflug:
         if quelle == "google":
-            anfragen = [(f"flug-google-{von}-{nach}", SERPAPI_URL,
-                         kalender_parameter(von, jetzt.date() + timedelta(days=1), schluessel, nach))]
+            tage = reiselaenge(von, jetzt.date())
+            anfragen = [(f"flug-google-{von}-{nach}-{tage}t", SERPAPI_URL,
+                         kalender_parameter(von, jetzt.date() + timedelta(days=1), schluessel, nach, tage))]
         else:
             anfragen = [(f"flug-aviasales-{von}-{nach}-{m}", AVIASALES_URL, aviasales_parameter(von, m, schluessel, nach))
                         for m in _monate(jetzt.date(), MONATE)]

@@ -14,13 +14,15 @@ Seit 20.12.2026 genauso für **Flüge nach Bali** (Abflug in Deutschland, Wien, 
 | SerpApi (Google Hotels) | Ferienvillen (bei Tripadvisor selten), Hotelsterne, Prüfung der besten Angebote | 250 Suchen im Monat gratis | Secret `SERPAPI_KEY` (da) |
 | SerpApi (Google Flights) | Preiskalender: 1 Suche = Preis für jeden Abflugtag bis Ende nächsten Monats | aus denselben 250 Suchen, 2 am Tag | Secret `SERPAPI_KEY` (da) |
 | Travelpayouts (Aviasales) | Flüge: günstigste Preise der letzten 48 Stunden, mit Airline, Umstiegen, Reisezeit | kostenlos für Partner, ohne Suchlimit; Partnerlinks bringen Provision | Anmeldung (siehe unten) |
-| OpenStreetMap | Gehminuten zum Strand für jede Unterkunft | kostenlos, einmal im Monat, © OpenStreetMap-Mitwirkende (ODbL) | nichts |
+| OpenStreetMap (über [Overture Maps](https://overturemaps.org), sonst Overpass) | Gehminuten zum Strand für jede Unterkunft | kostenlos, einmal im Monat, © OpenStreetMap-Mitwirkende (ODbL) | nichts (im Lauf wird dafür `pyarrow` installiert) |
 
 **Geprüft am 20.12.2026:** Xotelo live (Canggu: 1.237 Unterkünfte, Preise für 38 von 40 gefragten;
 Uluwatu, Seminyak, Ubud über ihre Tripadvisor-Orte), das Format des Google-Flights-Kalenders an der Doku von
-SerpApi. **Noch nicht geprüft:** eine echte Antwort von Travelpayouts (braucht einen Token; der Leser folgt den
-öffentlichen Client-Bibliotheken und nimmt nur, was da ist) und der Abruf der Strände (die Cloud-Umgebung dieser
-Sitzung kam nicht durch; im GitHub-Lauf ist das Netz offen).
+SerpApi, eine echte Antwort des Kalenders (FRA, 42 Abflugtage; MUC am selben Tag leer, „Fully empty“), die
+Strände über Overture Maps (159 Strände, 108 MB in 55 s). **Noch nicht geprüft:** eine echte Antwort von
+Travelpayouts (braucht einen Token; der Leser folgt den öffentlichen Client-Bibliotheken und nimmt nur, was da
+ist). Overpass war vom GitHub-Runner aus nicht erreichbar (overpass-api.de ohne Netz, die Spiegel ohne JSON) und
+ist nur noch der Ausweg.
 
 **Steuern:** Tripadvisor zeigt Preise oft ohne Steuern und Service (auf Bali 21 %), Google Hotels mit. Beispiel
 23.12.2026: ZIN Canggu 72 € bei Agoda über Xotelo, 89 € bei Google. Deshalb vergleicht die Bewertung einen
@@ -107,7 +109,9 @@ Bei Unterkünften aus Tripadvisor steht der Name wie dort (zum Beispiel „Aston
 
 Die Gehminuten zum Strand kommen, wenn nicht von Hand angegeben, aus Googles Antwort (Gehzeit zu einem Strand in
 der Nähe, gibt es selten) oder werden aus OpenStreetMap geschätzt: Luftlinie zum nächsten Strand × 1,3 bei
-75 m pro Minute, auf der Seite mit „ca.“.
+75 m pro Minute plus 2 Minuten vom Zimmer auf den Sand, auf der Seite mit „ca.“. Gegen Googles Gehzeiten von
+7 Unterkünften in Canggu lag die Luftlinie allein immer zu kurz; mit den 2 Minuten halbiert sich der Fehler
+(im Mittel 2,1 statt 3,6 Minuten).
 
 ## Website
 
@@ -144,7 +148,8 @@ letzten 14 Tage, ohne Schlüssel) und `seite/index.html` (die bewertete Seite).
      (etwa 25 Minuten, weil der Lauf den Gratis-Dienst schont).
    - **SerpApi** (8 Suchen am Tag, rund 250 im Monat, passt ins Gratis-Paket; jeder Lauf von Hand zählt mit):
      Canggu, Hotels einer Sterneklasse und Villen mit je 2 Seiten (4 Suchen), die 2 besten Angebote einzeln
-     prüfen (2 Suchen), Google-Flights-Preiskalender für 2 Abflughäfen, reihum (2 Suchen).
+     prüfen (2 Suchen), Google-Flights-Preiskalender für 2 Abflughäfen, reihum (2 Suchen; Reisen zu 14 Tagen,
+     jeder dritte Kalender zu 21 Tagen).
    - **Travelpayouts** (kostenlos, nur mit `TRAVELPAYOUTS_TOKEN`): Flüge von allen Abflughäfen, 3 Monate.
    - **OpenStreetMap**: Strände, wenn die Datei älter als 30 Tage ist.
 

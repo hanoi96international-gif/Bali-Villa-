@@ -1,0 +1,23 @@
+{
+ "_hinweis": "Echte Antwort von SerpApi (MUC-DPS) vom 20.12.2026: Google lieferte nichts; Kennungen entfernt.",
+ "search_metadata": {
+  "status": "Success",
+  "created_at": "2026-12-20 13:35:59 UTC"
+ },
+ "search_parameters": {
+  "engine": "google_flights_calendar",
+  "hl": "en",
+  "gl": "de",
+  "type": "1",
+  "departure_id": "MUC",
+  "arrival_id": "DPS",
+  "date_range_start": "2026-12-21",
+  "round_trip_days": 14,
+  "currency": "EUR",
+  "adults": 1
+ },
+ "search_information": {
+  "flights_results_state": "Fully empty"
+ },
+ "error": "Google Flights Calendar hasn't returned any results for this query."
+}
