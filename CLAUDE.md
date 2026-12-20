@@ -10,8 +10,11 @@
 
 - `fairstay/modell.py`: Segmente, Vergleichsgruppe, fairer Preis (Stufe 1), Preisbewertung, Schwellen.
 - `fairstay/speicher.py`: SQLite mit Preisgeschichte. `fairstay/serpapi.py`: Sammler (Google Hotels über SerpApi).
-- `fairstay/seite.py`: statische Seite. `fairstay/demo.py`: erfundene Beispieldaten.
-- `.github/workflows/preise-sammeln.yml`: täglicher Lauf, Daten auf dem Branch `daten` (ein einzelner Commit, per force-push).
+- `fairstay/seite.py`: die Website (eine statische Seite, Daten als JSON, Text nur per textContent; „<“ im JSON
+  als \u003c). `fairstay/kuratiert.py` + `kuratiert.json`: Angaben von Hand. `fairstay/demo.py`: Beispieldaten.
+- `.github/workflows/preise-sammeln.yml`: täglicher Lauf, Daten auf dem Branch `daten` (ein einzelner Commit, per
+  force-push), danach Seite auf GitHub Pages. Modi: probe, klein, voll, seite (nur Seite, 0 Suchen; läuft auch
+  bei jedem Push von Code oder `kuratiert.json` auf den Standard-Branch).
 
 ## Stand (19.12.2026)
 
@@ -37,7 +40,12 @@
     fairen Preis → „keine“ mit Hinweis (`ZU_GUT`), außer geprüft; Luxus nur 5 Sterne oder `kuratiert.json`
     (Angaben von Hand, beim Bewerten angewendet, Speicher hält nichts mehr fest); `einlesen` liest die
     Rohantworten mit dem aktuellen Leser neu ein (läuft im Workflow nach jedem Sammeln).
-- Offen: Hotel-Suche ohne Preisfilter am nächsten täglichen Lauf prüfen; Detail-Abfragen für den
+- 20.12.2026: erster Lauf mit dem neuen Aufbau (von Hand, 08:29 UTC): 134 Angebote, faire Preise realistisch
+  (2-SZ-Villa ≈ 93–121 €), aber noch 23 „sehr gute Preise“ (17 %, Ziel laut Konzept etwa 5 % Top-Deals:
+  Schwellen nach einigen Wochen nachstellen). Website gebaut (Prototyp).
+- GitHub Pages lässt sich über die API nicht einschalten (Proxy: 403); der Nutzer stellt Settings → Pages →
+  Source auf „GitHub Actions“. Bis dahin scheitert der Job „veroeffentlichen“.
+- Offen: Detail-Abfragen für den
   Plattformvergleich (Budget); eigene Affiliate-IDs in die Links; Strandentfernung aus OpenStreetMap;
   Luxusvillen in `kuratiert.json` (nur der Nutzer oder ein Scout); Preismodell Stufe 2 nach etwa 3 Monaten
   Daten; GitHub Pages für die Seite.

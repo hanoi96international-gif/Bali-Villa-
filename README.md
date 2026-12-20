@@ -39,6 +39,24 @@ Datenquelle verlässlich. Das kommt in `kuratiert.json`, mit dem Namen genau wie
 Erlaubt sind `luxus`, `geprueft`, `strand_minuten`, `blick`, `personal`, `fruehstueck`, `pool`,
 `schlafzimmer`, `art` und `sterne`. Die Angaben gelten beim nächsten Bauen der Seite, auch für ältere Preise.
 
+## Website
+
+`python -m fairstay seite` baut eine einzelne statische Seite (`index.html`, Daten als JSON darin): Einstieg mit
+den Zahlen des Tages, „Die besten Preise gerade“, alle Angebote mit Filtern (Klasse, Gegend, Anreise,
+Sortierung), auf jeder Karte die Rechnung des fairen Preises mit den Vergleichsunterkünften, dazu „So bewerten
+wir“ und Fragen. Sie ist vorerst mit `noindex` vor Suchmaschinen verborgen.
+
+Veröffentlicht wird sie mit **GitHub Pages**: einmal unter *Settings → Pages → Build and deployment → Source*
+„GitHub Actions“ wählen. Danach stellt jeder Lauf von „Preise sammeln“ die Seite neu online, ebenso jede
+Änderung am Code oder an `kuratiert.json` (Modus **seite**, kostet keine Suche). Adresse:
+https://hanoi96international-gif.github.io/Bali-Villa-/
+
+Links: Hat Google einen Link zur Buchungsseite, führt der Preis dorthin; sonst gibt es eine Suche bei
+Booking.com mit den Reisedaten. Mit einer Partner-ID von Booking.com als Repository-Variable
+`FAIRSTAY_BOOKING_AID` (*Settings → Secrets and variables → Actions → Variables*) werden diese Links zu
+Partnerlinks, und die Seite kennzeichnet sie. Vor einem echten Start fehlen noch ein Impressum und eine
+Datenschutzerklärung.
+
 ## Preise sammeln mit GitHub Actions
 
 Der Workflow **Preise sammeln** holt Preise aus Google Hotels über [SerpApi](https://serpapi.com)

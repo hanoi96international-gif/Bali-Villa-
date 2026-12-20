@@ -259,6 +259,39 @@ def test_demo_seite_baut(tmp_path):
     assert "erfundenen Beispieldaten" in html and "Top-Deal" in html and "</script>" in html
 
 
+def _seiten_daten(html):
+    teil = html.split('<script id="daten" type="application/json">', 1)[1].split("</script>", 1)[0]
+    return json.loads(teil)
+
+
+def test_webseite_links_und_daten():
+    from fairstay import seite
+    villa, andere = _beispiel()
+    villa.name = "Villa </script><img src=x onerror=alert(1)> - Two-Bedroom Villa"
+    angebote = [a for _, a in andere] + [
+        Angebot("v99", ANREISE, 3, {"Booking.com": 105.0, "Agoda": 110.0}, JETZT,
+                links={"Agoda": "javascript:alert(1)"})]
+    ergebnisse = modell.bewerte_markt({u.id: u for u, _ in andere} | {"v99": villa}, angebote, {})
+    html = seite.bauen(ergebnisse, {}, JETZT, demo=False, booking_aid="123456")
+    assert "<" not in html.split('<script id="daten" type="application/json">', 1)[1].split("</script>", 1)[0]
+    daten = _seiten_daten(html)
+    karte = next(k for k in daten["karten"] if k["id"] == "v99")
+    assert karte["name"] == villa.name and karte["stufe"] == "sehr_gut"
+    links = {l["text"]: l["link"] for l in karte["links"]}
+    # Booking.com without its own link: a search with the dates and the partner id
+    booking = links["Booking.com 105 €"]
+    assert booking.startswith("https://www.booking.com/searchresults.html?")
+    assert "checkin=2026-12-23" in booking and "checkout=2026-12-26" in booking and "aid=123456" in booking
+    assert "ss=Villa+%3C%2Fscript" in booking and "Two-Bedroom" not in booking  # the property, not the unit
+    assert links["Agoda 110 €"] == ""  # a javascript: link from the data source is dropped
+    # comparables are numbers into one name table, sorted by price
+    namen = [daten["namen"][nr][0] for nr, _ in karte["vergleiche"]]
+    assert len(namen) == 16 and namen[0] == "Villa 0"
+    assert "Partnerlinks" in html and 'sponsored noopener' in html
+    ohne = seite.bauen(ergebnisse, {}, JETZT, demo=False)
+    assert "aid=" not in ohne and "verdient an keinem Link" in ohne and "nofollow noopener" in ohne
+
+
 def test_schluessel_landet_nirgends(tmp_path):
     antwort = {"search_parameters": {"engine": "google_hotels", "api_key": "geheim123"},
                "search_metadata": {"json_endpoint": "https://serpapi.com/x.json?api_key=geheim123"},

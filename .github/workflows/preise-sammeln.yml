@@ -2,19 +2,27 @@ name: Preise sammeln
 
 # Collects prices through SerpApi (secret SERPAPI_KEY) and keeps them on the branch "daten":
 # fairstay.sqlite (price history), roh/ (raw answers of the last 14 days, without the key), seite/index.html.
+# The page is published with GitHub Pages (Settings -> Pages -> Source: GitHub Actions).
 on:
   schedule:
     - cron: "23 22 * * *" # daily 22:23 UTC = 06:23 on Bali; GitHub often starts schedules late
+  push: # a change to the code or to the hand-made facts rebuilds the page, without searches
+    paths:
+      - "fairstay/**"
+      - "kuratiert.json"
+      - ".github/workflows/preise-sammeln.yml"
   workflow_dispatch:
     inputs:
       modus:
-        description: "probe = 2 Suchen zum Prüfen · klein = 8 Suchen (passt ins Gratis-Paket) · voll = 96 Suchen"
+        description: "probe = 2 Suchen zum Prüfen · klein = 8 Suchen (passt ins Gratis-Paket) · voll = 96 Suchen · seite = nur Seite neu bauen (0 Suchen)"
         type: choice
-        options: [probe, klein, voll]
+        options: [probe, klein, voll, seite]
         default: probe
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 concurrency:
   group: preise-sammeln
@@ -22,10 +30,16 @@ concurrency:
 
 jobs:
   sammeln:
+    # pushes to other branches do not publish anything
+    if: github.event_name != 'push' || github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     env:
       # scheduled runs use the repository variable FAIRSTAY_MODUS, otherwise "klein"
-      MODUS: ${{ inputs.modus || vars.FAIRSTAY_MODUS || 'klein' }}
+      MODUS: ${{ github.event_name == 'push' && 'seite' || inputs.modus || vars.FAIRSTAY_MODUS || 'klein' }}
+      # Booking.com partner id (repository variable); without it the links earn nothing
+      FAIRSTAY_BOOKING_AID: ${{ vars.FAIRSTAY_BOOKING_AID }}
+    outputs:
+      seite: ${{ steps.fertig.outputs.seite }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -41,6 +55,7 @@ jobs:
           fi
 
       - name: Preise sammeln
+        if: env.MODUS != 'seite'
         env:
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
         run: |
@@ -51,15 +66,30 @@ jobs:
             voll)  python -m fairstay sammeln --db daten/fairstay.sqlite --roh daten/roh ;;
             *)     echo "Unbekannter Modus $MODUS"; exit 1 ;;
           esac
-          # descriptions of earlier days with the current parser (costs no searches)
-          if [ "$MODUS" != probe ]; then python -m fairstay einlesen --db daten/fairstay.sqlite --roh daten/roh; fi
+
+      - name: Beschreibungen neu einlesen
+        # descriptions of the last 14 days with the current parser (costs no searches)
+        if: env.MODUS != 'probe' && hashFiles('daten/fairstay.sqlite') != ''
+        run: python -m fairstay einlesen --db daten/fairstay.sqlite --roh daten/roh
 
       - name: Seite bauen
+        id: seite
         if: env.MODUS != 'probe'
         continue-on-error: true # without any price yet there is no page, the data is still saved
         run: python -m fairstay seite --db daten/fairstay.sqlite --ausgabe daten/seite
 
+      - name: Seite für GitHub Pages bereitstellen
+        if: steps.seite.outcome == 'success'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: daten/seite
+
+      - name: Ergebnis merken
+        id: fertig
+        run: echo "seite=${{ steps.seite.outcome == 'success' }}" >> "$GITHUB_OUTPUT"
+
       - name: Daten speichern
+        if: env.MODUS != 'seite'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -69,3 +99,14 @@ jobs:
           git -c user.name="FairStay-Bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -q -m "Preise vom $(date -u +%F) ($MODUS)"
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" daten
+
+  veroeffentlichen:
+    needs: sammeln
+    if: needs.sammeln.outputs.seite == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v4

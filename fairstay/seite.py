@@ -1,19 +1,42 @@
-"""Build the static page: one HTML file with the rated offers, filterable by segment and area."""
+"""Build the website: one static HTML file with the rated offers, the method and a FAQ.
+
+The file carries its data as JSON and renders it in the browser, so it can be served from any static host
+(GitHub Pages). All text from the data source goes in through textContent, never as HTML.
+"""
 
 from __future__ import annotations
 
 import html
 import json
-from datetime import datetime
+from datetime import date, datetime, timedelta
+from urllib.parse import urlencode, urlsplit
 
-from .modell import GEGEND_NAMEN, SEGMENT_NAMEN, Ergebnis, gruende
+from .modell import (EIGENABSCHLAG_TOP, FAIR_BAND, GEGEND_NAMEN, KORREKTUR_GRENZE, MAX_VERGLEICHE,
+                     MIN_BEWERTUNGEN, MIN_HISTORIE, MIN_VERGLEICHE, SCHWELLEN, SEGMENT_NAMEN, STUFEN, ZU_GUT,
+                     Ergebnis, gruende)
 
 RANG = {"top": 0, "sehr_gut": 1, "gut": 2, "fair": 3, "teuer": 4, "keine": 5}
 WOCHENTAGE = ("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
+SEGMENT_TEXT = {
+    "einfach": "Homestay, Gästehaus, Hotel bis 3 Sterne",
+    "komfort": "Hotel ab 4 Sterne, Villa ohne eigenen Pool",
+    "villa": "ganze Villa mit eigenem Pool",
+    "luxus": "5-Sterne-Hotel, geprüfte Luxusvilla",
+}
+SEGMENT_PLURAL = {"einfach": "ähnlichen Unterkünften", "komfort": "ähnlichen Unterkünften",
+                  "villa": "ähnlichen Villen", "luxus": "ähnlichen Luxus-Unterkünften"}
 
 
 def _euro(wert: float) -> str:
     return f"{wert:,.0f} €".replace(",", ".")
+
+
+def _prozent(wert: float) -> str:
+    return f"{wert * 100:.0f} %"
+
+
+def _tag(d: date) -> str:
+    return f"{WOCHENTAGE[d.weekday()]}, {d.day}.{d.month}."
 
 
 def _abstand(abschlag: float | None, wovon: str) -> str:
@@ -24,72 +47,231 @@ def _abstand(abschlag: float | None, wovon: str) -> str:
     return f"{abs(abschlag) * 100:.0f} % {richtung} {wovon}"
 
 
-def _beste_je_unterkunft(ergebnisse: list[Ergebnis]) -> list[Ergebnis]:
-    """Per accommodation the offer with the best rating, then the biggest saving."""
-    def rang(e: Ergebnis) -> tuple:
-        markt = e.bewertung.marktabschlag
-        return RANG[e.bewertung.stufe], -(markt if markt is not None else -9), e.angebot.anreise
-
-    beste: dict[str, Ergebnis] = {}
-    for e in ergebnisse:
-        alt = beste.get(e.unterkunft.id)
-        if alt is None or rang(e) < rang(alt):
-            beste[e.unterkunft.id] = e
-    return list(beste.values())
+def sicherer_link(link: str | None) -> str:
+    """Only web links; anything else from a data source becomes empty."""
+    if not link:
+        return ""
+    return link if urlsplit(link).scheme in ("http", "https") else ""
 
 
-def _karte(e: Ergebnis, verlauf: list[tuple[str, float]]) -> dict:
+def booking_suche(name: str, anreise: date, naechte: int, aid: str | None = None) -> str:
+    """Booking.com search for the property with the dates; with a partner id it is a partner link."""
+    haus = name.rsplit(" - ", 1)[0]  # Google writes rentals as "Property - Unit"
+    werte = {"ss": f"{haus}, Bali", "checkin": anreise.isoformat(),
+             "checkout": (anreise + timedelta(days=naechte)).isoformat(),
+             "group_adults": 2, "group_children": 0, "no_rooms": 1}
+    if aid:
+        werte["aid"] = aid
+    return "https://www.booking.com/searchresults.html?" + urlencode(werte)
+
+
+def google_suche(name: str) -> str:
+    return "https://www.google.com/search?" + urlencode({"q": f"{name.rsplit(' - ', 1)[0]} Bali"})
+
+
+def _links(e: Ergebnis, aid: str | None) -> list[dict]:
+    """Prices with their booking page where one is known (a price without a link is plain text), then searches."""
+    u, a = e.unterkunft, e.angebot
+    links = []
+    for plattform, preis in sorted(a.preise.items(), key=lambda kv: kv[1]):
+        if plattform == "Google":
+            # Google's lowest price over its partners: Google's search shows them; the stored link is the
+            # property's own page
+            links.append({"text": f"Google Hotels {_euro(preis)}", "link": google_suche(u.name), "preis": True})
+            eigene = sicherer_link(a.links.get("Google"))
+            if eigene:
+                links.append({"text": "Website", "link": eigene, "preis": False})
+            continue
+        link = sicherer_link(a.links.get(plattform))
+        if not link and plattform == "Booking.com":
+            link = booking_suche(u.name, a.anreise, a.naechte, aid)
+        links.append({"text": f"{plattform} {_euro(preis)}", "link": link, "preis": True})
+    if "Booking.com" not in a.preise:
+        links.append({"text": "Bei Booking.com suchen", "link": booking_suche(u.name, a.anreise, a.naechte, aid),
+                      "preis": False})
+    if not any(l["link"] for l in links if l["preis"]):
+        links.append({"text": "Bei Google suchen", "link": google_suche(u.name), "preis": False})
+    return links
+
+
+def _karte(e: Ergebnis, verlauf: list[tuple[str, float]], nummer: dict, preise: dict, aid: str | None) -> dict:
     u, a, b = e.unterkunft, e.angebot, e.bewertung
-    vergleich = ""
+    vergleiche = []  # [number in the name table, price]: names are stored once for the whole page
     if b.fair:
-        andere = "ähnlichen Unterkünften" if u.segment in ("einfach", "komfort") else "ähnlichen Villen"
-        vergleich = f"verglichen mit {len(b.fair.vergleiche)} {andere}"
+        for vid in b.fair.vergleiche:
+            preis = preise.get((vid, a.anreise, a.naechte))
+            if preis is not None and vid in nummer:
+                vergleiche.append([nummer[vid], round(preis)])
+        vergleiche.sort(key=lambda v: v[1])
+    note = ""
+    if u.bewertung is not None and u.anzahl_bewertungen:
+        note = f"{u.bewertung:.1f}".replace(".", ",") + f" ({u.anzahl_bewertungen} Bewertungen)"
     return {
         "id": u.id,
         "name": u.name,
         "segment": u.segment,
+        "segment_name": SEGMENT_NAMEN[u.segment],
         "gegend": u.gegend,
         "gegend_name": GEGEND_NAMEN.get(u.gegend, u.gegend.title()),
         "schlafzimmer": u.schlafzimmer,
+        "villa": u.art == "villa",
+        "note": note,
         "stufe": b.stufe,
         "stufe_name": b.stufe_name,
         "rang": RANG[b.stufe],
         "preis": round(b.preis),
         "preis_text": _euro(b.preis),
-        "plattform": b.plattform,
+        "fair": round(b.fair.wert) if b.fair else None,
         "fair_text": _euro(b.fair.wert) if b.fair else "",
+        "basis_text": _euro(b.fair.basis) if b.fair else "",
         "markt": round(b.marktabschlag, 3) if b.marktabschlag is not None else None,
         "markt_text": _abstand(b.marktabschlag, "dem fairen Preis"),
+        "ersparnis_text": (f"{_euro(b.fair.wert - b.preis)} pro Nacht günstiger"
+                           if b.fair and b.fair.wert - b.preis >= 1 else ""),
         "eigen_text": (_abstand(b.eigenabschlag, f"dem üblichen Preis ({_euro(b.normalpreis)})")
                        if b.normalpreis else ""),
-        "vergleich": vergleich,
-        "korrekturen": [f"{text} ({'+' if w > 0 else '−'}{abs(w) * 100:.0f} %)" for text, w in
+        "vergleich": f"{len(b.fair.vergleiche)} {SEGMENT_PLURAL[u.segment]}" if b.fair else "",
+        "vergleiche": vergleiche,
+        "korrekturen": [f"{text}: {'+' if w > 0 else '−'}{abs(w) * 100:.0f} %" for text, w in
                         (b.fair.korrekturen if b.fair else [])],
         "hinweis": b.hinweis,
         "gruende": gruende(u),
         "geprueft": u.geprueft,
-        "anreise": f"{WOCHENTAGE[a.anreise.weekday()]}, {a.anreise.day}.{a.anreise.month}.",
+        "anreise": a.anreise.isoformat(),
+        "anreise_text": _tag(a.anreise),
+        "abreise_text": _tag(a.anreise + timedelta(days=a.naechte)),
         "naechte": a.naechte,
-        "plattformen": [{"name": p, "preis": _euro(v), "link": a.links.get(p, "#")}
-                        for p, v in sorted(a.preise.items(), key=lambda kv: kv[1])],
+        "links": _links(e, aid),
         "verlauf": [round(v) for _, v in verlauf][-28:],
         "normal": round(b.normalpreis) if b.normalpreis else None,
     }
 
 
-def bauen(ergebnisse: list[Ergebnis], tagesverlauf: dict, stand: datetime, demo: bool) -> str:
-    karten = [_karte(e, tagesverlauf.get((e.unterkunft.id, e.angebot.naechte), []))
-              for e in _beste_je_unterkunft(ergebnisse)]
-    karten.sort(key=lambda k: (k["rang"], -(k["markt"] if k["markt"] is not None else -9)))
+def _methode() -> str:
+    zeilen = "".join(
+        f"<tr><th>{html.escape(SEGMENT_NAMEN[s])}</th><td>{html.escape(SEGMENT_TEXT[s])}</td>"
+        f"<td>ab {_prozent(w.marktabschlag)} und {_euro(w.euro_pro_nacht)} pro Nacht</td></tr>"
+        for s, w in SCHWELLEN.items())
+    return f"""
+<section id="methode" class="abschnitt">
+  <h2>So bewerten wir einen Preis</h2>
+  <ol class="schritte">
+    <li><b>Ähnliche Unterkünfte finden.</b> Für dieselben Nächte suchen wir {MIN_VERGLEICHE} bis {MAX_VERGLEICHE}
+      Unterkünfte derselben Klasse in derselben oder einer benachbarten Gegend: gleiche Art von Pool, höchstens ein
+      Schlafzimmer und bei Hotels höchstens ein Stern Unterschied.</li>
+    <li><b>Fairen Preis rechnen.</b> Der mittlere ihrer Preise (Median) ist der Ausgangspunkt. Unterschiede rechnen
+      wir heraus: mehr Schlafzimmer, näher am Strand, Frühstück, Personal, Blick, bessere Bewertung. Zusammen
+      ändern diese Korrekturen den Preis um höchstens {_prozent(KORREKTUR_GRENZE)}.</li>
+    <li><b>Mit dem eigenen Preis vergleichen.</b> Wir merken uns jeden Tag den Preis jeder Unterkunft. Aus
+      mindestens {MIN_HISTORIE} Beobachtungen der letzten 8 Wochen entsteht ihr üblicher Preis.</li>
+  </ol>
+  <h3>Die Stufen</h3>
+  <dl class="stufen">
+    <div><dt><span class="stufe top">{STUFEN['top']}</span></dt><dd>deutlich unter dem fairen Preis (Schwelle der
+      Klasse) <b>und</b> mindestens {_prozent(EIGENABSCHLAG_TOP)} unter dem eigenen üblichen Preis, dazu eine gute
+      Bewertung aus mindestens {MIN_BEWERTUNGEN} Bewertungen</dd></div>
+    <div><dt><span class="stufe sehr_gut">{STUFEN['sehr_gut']}</span></dt><dd>deutlich unter dem fairen Preis
+      (Schwelle der Klasse)</dd></div>
+    <div><dt><span class="stufe gut">{STUFEN['gut']}</span></dt><dd>{_prozent(FAIR_BAND)} oder mehr unter dem
+      fairen Preis</dd></div>
+    <div><dt><span class="stufe fair">{STUFEN['fair']}</span></dt><dd>bis {_prozent(FAIR_BAND)} darunter oder
+      darüber</dd></div>
+    <div><dt><span class="stufe teuer">{STUFEN['teuer']}</span></dt><dd>mehr als {_prozent(FAIR_BAND)} über dem
+      fairen Preis</dd></div>
+    <div><dt><span class="stufe keine">{STUFEN['keine']}</span></dt><dd>weniger als {MIN_VERGLEICHE} ähnliche
+      Unterkünfte, oder mehr als {_prozent(ZU_GUT)} unter dem fairen Preis: Das war in unseren Daten fast immer ein
+      einzelnes Zimmer, das als ganze Villa angeboten wurde</dd></div>
+  </dl>
+  <h3>Die Klassen und ihre Schwellen</h3>
+  <div class="tabelle"><table>
+    <thead><tr><th>Klasse</th><th>Was dazu gehört</th><th>„Sehr guter Preis“</th></tr></thead>
+    <tbody>{zeilen}</tbody>
+  </table></div>
+  <p class="klein">Die Klasse richtet sich nach der Ausstattung, nie nach dem Preis: Eine günstige Luxusvilla bleibt
+    eine Luxusvilla und wird mit Luxusvillen verglichen.</p>
+</section>"""
+
+
+FRAGEN = [
+    ("Woher kommen die Preise?",
+     "Aus Google Hotels, jeden Morgen (Bali-Zeit) für Anreise heute und in drei Tagen, für 3 Nächte und 2 "
+     "Personen, mit Steuern und Gebühren. Preise ändern sich schnell: Maßgeblich ist der Preis auf der "
+     "Buchungsseite."),
+    ("Kann ich hier buchen?",
+     "Nein. FairStay zeigt, ob ein Preis gut ist, und verlinkt zur Buchungsseite. Gebucht wird dort."),
+    ("Warum steht bei manchen Angeboten „Keine Bewertung“?",
+     "Weil wir lieber nichts sagen als etwas Falsches: Es gab zu wenige ähnliche Unterkünfte, oder der Preis war "
+     "so niedrig, dass vermutlich nur ein Zimmer statt der ganzen Unterkunft angeboten wird."),
+    ("Was heißt „Geprüft“?",
+     "Jemand von uns hat die Unterkunft besucht und die Angaben bestätigt. Das gibt es im Prototyp noch nicht."),
+    ("Warum gibt es noch kaum Top-Deals?",
+     "Ein Top-Deal muss auch unter dem üblichen Preis der Unterkunft liegen. Dafür brauchen wir mindestens "
+     f"{MIN_HISTORIE} Tage Preisgeschichte je Unterkunft; die Seite sammelt erst seit Dezember 2026."),
+]
+
+
+def _fragen(partner: bool) -> str:
+    geld = ("Ja: Links zu Buchungsseiten sind Partnerlinks. Bucht jemand darüber, bekommt FairStay eine Provision; "
+            "der Preis bleibt gleich, und an der Bewertung ändert das nichts."
+            if partner else
+            "Im Prototyp nicht: Die Links sind normale Links ohne Provision. Später werden Partnerlinks "
+            "gekennzeichnet, an der Bewertung ändern sie nichts.")
+    eintraege = FRAGEN[:2] + [("Verdient FairStay an den Links?", geld)] + FRAGEN[2:]
+    teile = "".join(f"<details><summary>{html.escape(f)}</summary><p>{html.escape(a)}</p></details>"
+                    for f, a in eintraege)
+    return f'<section id="fragen" class="abschnitt"><h2>Fragen</h2>{teile}</section>'
+
+
+def bauen(ergebnisse: list[Ergebnis], tagesverlauf: dict, stand: datetime, demo: bool,
+          booking_aid: str | None = None) -> str:
+    nummer: dict[str, int] = {}
+    namen: list[list] = []
+    for e in ergebnisse:
+        if e.unterkunft.id not in nummer:
+            nummer[e.unterkunft.id] = len(namen)
+            namen.append([e.unterkunft.name, e.unterkunft.schlafzimmer])
+    preise = {(e.unterkunft.id, e.angebot.anreise, e.angebot.naechte): e.angebot.bester[1] for e in ergebnisse}
+    karten = [_karte(e, tagesverlauf.get((e.unterkunft.id, e.angebot.naechte), []), nummer, preise, booking_aid)
+              for e in ergebnisse]
+    karten.sort(key=lambda k: (k["rang"], -(k["markt"] if k["markt"] is not None else -9), k["anreise"]))
+    anreisen = sorted({(k["anreise"], k["anreise_text"]) for k in karten})
     daten = {
         "karten": karten,
+        "namen": namen,
         "segmente": SEGMENT_NAMEN,
         "gegenden": sorted({(k["gegend"], k["gegend_name"]) for k in karten}),
+        "anreisen": anreisen,
     }
-    json_text = json.dumps(daten, ensure_ascii=False).replace("</", "<\\/")
-    hinweis = ("Prototyp mit erfundenen Beispieldaten: keine echte Unterkunft, keine echten Preise."
-               if demo else f"Preise Stand {stand:%d.%m.%Y %H:%M} Uhr, sie können sich ändern.")
-    return SEITE.replace("{{HINWEIS}}", html.escape(hinweis)).replace("{{DATEN}}", json_text)
+    # no "<" at all inside the script element: names from the data source cannot end it or open a comment
+    json_text = json.dumps(daten, ensure_ascii=False).replace("<", "\\u003c")
+    unterkuenfte = len({k["id"] for k in karten})
+    deals = len({k["id"] for k in karten if k["stufe"] in ("top", "sehr_gut")})
+    if demo:
+        hinweis = "Prototyp mit erfundenen Beispieldaten: keine echte Unterkunft, keine echten Preise."
+        stand_text = "Beispieldaten"
+    else:
+        hinweis = ("Prototyp: Die Bewertung lernt noch. Preise ändern sich schnell, maßgeblich ist die "
+                   "Buchungsseite.")
+        stand_text = f"Stand {stand:%d.%m.%Y, %H:%M} Uhr (UTC)"
+    zahlen = (f'<div><b>{unterkuenfte}</b><span>Unterkünfte geprüft</span></div>'
+              f'<div><b>{deals}</b><span>sehr gute Preise</span></div>'
+              f'<div><b>{len(anreisen)}</b><span>Anreisetage</span></div>')
+    fuss = ("Links zu Buchungsseiten sind Partnerlinks: FairStay erhält eine Provision, der Preis bleibt gleich."
+            if booking_aid else "Prototyp ohne Partnerlinks: FairStay verdient an keinem Link.")
+    ersetzen = {
+        "{{HINWEIS}}": html.escape(hinweis),
+        "{{STAND}}": html.escape(stand_text),
+        "{{ZAHLEN}}": zahlen,
+        "{{METHODE}}": _methode(),
+        "{{FRAGEN}}": _fragen(bool(booking_aid)),
+        "{{FUSS}}": html.escape(fuss),
+        "{{REL}}": "sponsored noopener" if booking_aid else "nofollow noopener",
+        "{{DATEN}}": json_text,  # last: the data may contain any of the markers above
+    }
+    seite = SEITE
+    for marke, wert in ersetzen.items():
+        seite = seite.replace(marke, wert)
+    return seite
 
 
 SEITE = """<!DOCTYPE html>
@@ -97,92 +279,186 @@ SEITE = """<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FairStay Bali</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="FairStay Bali zeigt, ob der Preis einer Unterkunft auf Bali gut ist: verglichen mit ähnlichen Unterkünften und mit dem üblichen Preis.">
+<title>FairStay Bali · Ist der Preis gut?</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230e6e5c'/%3E%3Cpath d='M9 17l5 5 9-11' stroke='white' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
-:root { --bg: #f6f4ef; --card: #fff; --ink: #1d2327; --quiet: #5f6b72; --line: #e3ded3; --accent: #0e6e5c;
-  --top: #0b6b3a; --sehr: #2f8f57; --gut: #d6eedf; --fair: #eceae4; --teuer: #fbe1d0; --teuer-ink: #9a3b07; }
+:root { --bg: #f7f5f0; --card: #fff; --ink: #1b2428; --quiet: #5e6a70; --line: #e4dfd4; --accent: #0e6e5c;
+  --accent-soft: #e2f1ec; --top: #0b6b3a; --sehr: #2f8f57; --gut: #d9efe1; --fair: #edebe5; --teuer: #fbe3d3;
+  --teuer-ink: #9a3b07; --warn: #fff4d1; --warn-ink: #6b5200; --radius: 16px; }
 * { box-sizing: border-box; }
-body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
-header { padding: 20px 16px 8px; max-width: 980px; margin: 0 auto; }
-h1 { margin: 0; font-size: 24px; letter-spacing: -0.01em; }
-h1 span { color: var(--accent); }
-.unter { margin: 4px 0 0; color: var(--quiet); }
-.banner { margin: 12px 0 0; padding: 8px 12px; border-radius: 10px; background: #fff6d6; color: #6b5200; font-size: 13px; }
-main { max-width: 980px; margin: 0 auto; padding: 0 16px 40px; }
-.tabs { display: flex; gap: 6px; padding: 12px 0 4px; }
-.tabs .tab { flex: 1 1 0; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg);
+  color: var(--ink); -webkit-text-size-adjust: 100%; }
+a { color: var(--accent); }
+.innen { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+.leiste { position: sticky; top: 0; z-index: 5; background: rgba(247, 245, 240, 0.92); backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line); }
+.leiste .innen { display: flex; align-items: center; justify-content: space-between; height: 52px; gap: 12px; }
+.marke { font-weight: 750; font-size: 18px; color: var(--ink); text-decoration: none; letter-spacing: -0.01em; }
+.marke span { color: var(--accent); }
+.leiste nav { display: flex; gap: 14px; font-size: 14px; }
+.leiste nav a { color: var(--quiet); text-decoration: none; }
+.held { background: linear-gradient(160deg, #0e6e5c 0%, #12806b 55%, #3aa184 100%); color: #fff; }
+.held .innen { padding-top: 28px; padding-bottom: 28px; }
+.held h1 { margin: 0; font-size: clamp(26px, 6vw, 40px); line-height: 1.15; letter-spacing: -0.02em; max-width: 720px; }
+.held p { margin: 10px 0 0; max-width: 640px; opacity: 0.93; }
+.zahlen { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.zahlen div { background: rgba(255, 255, 255, 0.14); border-radius: 12px; padding: 8px 12px; flex: 1 1 0; min-width: 96px; max-width: 180px; }
+.zahlen b { display: block; font-size: 22px; line-height: 1.2; }
+.zahlen span { font-size: 13px; opacity: 0.9; }
+.stand { font-size: 13px; opacity: 0.85; margin-top: 12px; }
+.banner { margin: 16px 0 0; padding: 10px 14px; border-radius: 12px; background: var(--warn); color: var(--warn-ink);
+  font-size: 14px; }
+.abschnitt { padding: 28px 0 8px; scroll-margin-top: 56px; }
+h2 { font-size: 22px; margin: 0 0 12px; letter-spacing: -0.01em; }
+h3 { font-size: 16px; margin: 22px 0 8px; }
+.beste { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.tabs { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
 .tab { flex: 0 0 auto; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px;
-  padding: 7px 14px; font: inherit; cursor: pointer; }
+  padding: 7px 14px; font: inherit; font-size: 14px; cursor: pointer; }
 .tab[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
-.tab small { opacity: 0.75; margin-left: 4px; }
-.filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 0 12px; color: var(--quiet); font-size: 14px; }
-.filter select, .filter label { font: inherit; }
-.filter select { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: var(--card); color: var(--ink); }
+.tab small { opacity: 0.7; margin-left: 4px; }
+.filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 4px 0 12px; font-size: 14px; }
+.filter select { font: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 7px 9px;
+  background: var(--card); color: var(--ink); max-width: 100%; }
+.filter label { display: flex; gap: 6px; align-items: center; color: var(--quiet); }
+.zusammenfassung { margin: 0 0 12px; font-size: 14px; color: var(--quiet); }
 .liste { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
-.karte { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
-.kopf { display: flex; justify-content: space-between; gap: 8px; align-items: start; }
-.name { font-weight: 650; }
-.meta { color: var(--quiet); font-size: 13px; }
+.karte { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px;
+  display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+.karte.deal { border-color: #a9d8bd; box-shadow: 0 1px 0 #a9d8bd; }
+.kopf { display: flex; justify-content: space-between; gap: 10px; align-items: start; }
+.name { font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; }
+.meta { color: var(--quiet); font-size: 13px; margin-top: 2px; }
 .stufe { flex: 0 0 auto; font-size: 12px; font-weight: 650; border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
 .stufe.top { background: var(--top); color: #fff; } .stufe.sehr_gut { background: var(--sehr); color: #fff; }
 .stufe.gut { background: var(--gut); color: #134e2c; } .stufe.fair, .stufe.keine { background: var(--fair); color: var(--quiet); }
 .stufe.teuer { background: var(--teuer); color: var(--teuer-ink); }
 .preise { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.preis { font-size: 24px; font-weight: 700; }
+.preis { font-size: 26px; font-weight: 750; letter-spacing: -0.01em; }
 .preis small { font-size: 13px; font-weight: 400; color: var(--quiet); }
 .fair { color: var(--quiet); font-size: 13px; }
-.abschlag { font-size: 13px; }
+.abschlag { font-size: 14px; }
 .abschlag b { color: var(--top); } .abschlag b.neutral { color: var(--quiet); } .abschlag b.mehr { color: var(--teuer-ink); }
+.hinweis { font-size: 13px; color: var(--warn-ink); background: var(--warn); border-radius: 8px; padding: 6px 9px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { font-size: 12px; background: var(--fair); border-radius: 6px; padding: 2px 7px; }
 .chip.geprueft { background: #dcefff; color: #0b4a7a; }
-.plattformen { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; }
-.plattformen a { color: var(--ink); text-decoration: none; border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; }
-.plattformen a:first-child { border-color: var(--accent); color: var(--accent); font-weight: 600; }
-details { font-size: 13px; color: var(--quiet); }
-summary { cursor: pointer; }
-details ul { margin: 6px 0 0; padding-left: 18px; }
+.links { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; }
+.links a { color: var(--ink); text-decoration: none; border: 1px solid var(--line); border-radius: 9px; padding: 6px 9px; }
+.links a.preis-link:first-child { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.links .ohne-link { border: 1px dashed var(--line); border-radius: 9px; padding: 6px 9px; color: var(--quiet); }
+details { font-size: 14px; }
+summary { cursor: pointer; color: var(--accent); }
+.rechnung { margin: 8px 0 0; padding: 10px 12px; background: var(--bg); border-radius: 10px; font-size: 13px; }
+.rechnung p { margin: 0 0 6px; }
+.rechnung ul { margin: 0 0 6px; padding-left: 18px; }
+.rechnung table { width: 100%; border-collapse: collapse; margin-top: 4px; }
+.rechnung td { padding: 2px 0; vertical-align: top; } .rechnung td:last-child { text-align: right; white-space: nowrap; padding-left: 8px; }
 svg.verlauf { width: 100%; height: 44px; display: block; }
 .legende { font-size: 11px; color: var(--quiet); margin-top: 2px; }
-.zusammenfassung { margin: 0 0 10px; font-size: 14px; color: var(--quiet); }
-.leer { color: var(--quiet); padding: 24px 0; }
-footer { max-width: 980px; margin: 0 auto; padding: 0 16px 32px; color: var(--quiet); font-size: 12px; }
+.mehr-knopf { display: block; margin: 16px auto 0; font: inherit; border: 1px solid var(--line); background: var(--card);
+  border-radius: 999px; padding: 9px 18px; cursor: pointer; }
+.leer { color: var(--quiet); padding: 18px 0; }
+.schritte { padding-left: 20px; margin: 0; } .schritte li { margin-bottom: 10px; }
+.stufen { margin: 0; display: grid; gap: 10px; } .stufen div { display: grid; grid-template-columns: 150px 1fr; gap: 10px; align-items: start; }
+.stufen dt { margin: 0; } .stufen dd { margin: 0; font-size: 14px; }
+.tabelle { overflow-x: auto; }
+table.klassen, .tabelle table { border-collapse: collapse; width: 100%; font-size: 14px; background: var(--card);
+  border-radius: 12px; overflow: hidden; }
+.tabelle th, .tabelle td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.tabelle thead th { background: var(--accent-soft); font-size: 13px; }
+.klein { font-size: 13px; color: var(--quiet); }
+#fragen details { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin-bottom: 8px; }
+#fragen summary { color: var(--ink); font-weight: 600; }
+#fragen p { margin: 8px 0 0; color: var(--quiet); }
+footer { border-top: 1px solid var(--line); margin-top: 28px; padding: 18px 0 32px; color: var(--quiet); font-size: 13px; }
+footer p { margin: 0 0 6px; }
+@media (max-width: 520px) {
+  .leiste nav { gap: 10px; font-size: 13px; }
+  .stufen div { grid-template-columns: 1fr; gap: 4px; }
+}
 </style>
 </head>
 <body>
-<header>
-  <h1>Fair<span>Stay</span> Bali</h1>
-  <p class="unter">Ist der Preis gut? Verglichen mit ähnlichen Unterkünften und mit dem eigenen üblichen Preis.</p>
+<div class="leiste"><div class="innen">
+  <a class="marke" href="#">Fair<span>Stay</span> Bali</a>
+  <nav aria-label="Abschnitte"><a href="#angebote">Angebote</a><a href="#methode">So bewerten wir</a><a href="#fragen">Fragen</a></nav>
+</div></div>
+<header class="held"><div class="innen">
+  <h1>Ist der Preis für deine Unterkunft auf Bali gut?</h1>
+  <p>Wir vergleichen jeden Preis mit ähnlichen Unterkünften für dieselben Nächte und mit dem üblichen Preis derselben
+    Unterkunft. Von der Pension bis zur Luxusvilla, jeden Morgen neu.</p>
+  <div class="zahlen">{{ZAHLEN}}</div>
+  <div class="stand">{{STAND}}</div>
+</div></header>
+<main class="innen">
   <p class="banner">{{HINWEIS}}</p>
-</header>
-<main>
-  <div class="tabs" role="group" aria-label="Segment"></div>
-  <div class="filter">
-    <select id="gegend" aria-label="Gegend"><option value="">Alle Gegenden</option></select>
-    <select id="sortierung" aria-label="Sortierung">
-      <option value="bewertung">Beste Bewertung zuerst</option>
-      <option value="preis">Niedrigster Preis zuerst</option>
-    </select>
-    <label><input type="checkbox" id="nurdeals"> nur Top-Deals und sehr gute Preise</label>
-  </div>
-  <p class="zusammenfassung"></p>
-  <div class="liste" aria-live="polite"></div>
+  <section class="abschnitt" id="beste-abschnitt" hidden>
+    <h2>Die besten Preise gerade</h2>
+    <div class="beste"></div>
+  </section>
+  <section class="abschnitt" id="angebote">
+    <h2>Alle Angebote</h2>
+    <div class="tabs" role="group" aria-label="Klasse"></div>
+    <div class="filter">
+      <select id="gegend" aria-label="Gegend"><option value="">Alle Gegenden</option></select>
+      <select id="anreise" aria-label="Anreise"><option value="">Jede Anreise</option></select>
+      <select id="sortierung" aria-label="Sortierung">
+        <option value="bewertung">Beste Bewertung zuerst</option>
+        <option value="ersparnis">Größte Ersparnis zuerst</option>
+        <option value="preis">Niedrigster Preis zuerst</option>
+      </select>
+      <label><input type="checkbox" id="nurdeals"> nur sehr gute Preise</label>
+    </div>
+    <p class="zusammenfassung" aria-live="polite"></p>
+    <div class="liste"></div>
+    <button class="mehr-knopf" type="button" hidden>Mehr anzeigen</button>
+  </section>
+  {{METHODE}}
+  {{FRAGEN}}
 </main>
-<footer>Preise pro Nacht für 3 Nächte und 2 Personen, mit Steuern und Service. Links zu Buchungsseiten sind Werbelinks:
-FairStay erhält eine Provision, der Preis für dich bleibt gleich. Bezahlte Platzierungen ändern die Preisbewertung nie.</footer>
+<footer><div class="innen">
+  <p>Preise pro Nacht für 2 Personen, mit Steuern und Gebühren, Quelle: Google Hotels. {{FUSS}}</p>
+  <p>FairStay Bali ist ein Prototyp. {{STAND}}</p>
+</div></footer>
 <script id="daten" type="application/json">{{DATEN}}</script>
 <script>
 const daten = JSON.parse(document.getElementById('daten').textContent);
-const zustand = { segment: 'villa', gegend: '', sortierung: 'bewertung', nurDeals: false };
+const REL = '{{REL}}';
+const SEITE = 24;
+const zustand = { segment: '', gegend: '', anreise: '', sortierung: 'bewertung', nurDeals: false, zeigen: SEITE };
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const istDeal = k => k.stufe === 'top' || k.stufe === 'sehr_gut';
+const ersparnis = k => k.markt == null ? -9 : k.markt;
+
+// With "every arrival" each accommodation appears once, with its best offer.
+function auswahl(ohneSegment) {
+  let karten = daten.karten;
+  if (zustand.gegend) karten = karten.filter(k => k.gegend === zustand.gegend);
+  if (zustand.anreise) karten = karten.filter(k => k.anreise === zustand.anreise);
+  else {
+    const gesehen = new Set();
+    karten = karten.filter(k => !gesehen.has(k.id) && gesehen.add(k.id));
+  }
+  if (!ohneSegment && zustand.segment) karten = karten.filter(k => k.segment === zustand.segment);
+  return karten;
+}
 
 function tabs() {
   const box = document.querySelector('.tabs');
+  const basis = auswahl(true);
   box.replaceChildren();
-  for (const [id, name] of Object.entries(daten.segmente)) {
+  for (const [id, name] of [['', 'Alle']].concat(Object.entries(daten.segmente))) {
+    const anzahl = id ? basis.filter(k => k.segment === id).length : basis.length;
     const b = el('button', 'tab', name);
+    b.type = 'button';
+    b.append(el('small', null, String(anzahl)));
     b.setAttribute('aria-pressed', String(zustand.segment === id));
-    b.addEventListener('click', () => { zustand.segment = id; tabs(); liste(); });
+    b.addEventListener('click', () => { zustand.segment = id; zustand.zeigen = SEITE; neu(); });
     box.append(b);
   }
 }
@@ -195,41 +471,63 @@ function linie(svg, attrs) {
   svg.append(l);
 }
 
-// History of the last weeks, the usual price dashed, today's price as the last point.
+// Daily prices of the last weeks, the usual price dashed, today's price as the last point.
 function verlauf(werte, normal, heute, deal) {
+  if (werte.length < 2) return null;
   const box = el('div');
   const svg = document.createElementNS(SVG, 'svg');
   svg.setAttribute('class', 'verlauf'); svg.setAttribute('viewBox', '0 0 280 44'); svg.setAttribute('preserveAspectRatio', 'none');
-  svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', `Preisverlauf der letzten 8 Wochen, heute ${heute} Euro`);
+  svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', `Preisverlauf, heute ${heute} Euro`);
   box.append(svg);
-  if (werte.length < 2) return box;
   const reihe = werte.concat([heute]);
   const alle = normal ? reihe.concat([normal]) : reihe;
   const lo = Math.min(...alle) * 0.95, hi = Math.max(...alle) * 1.05;
   const x = i => 4 + i / (reihe.length - 1) * 268, y = v => 37 - (v - lo) / (hi - lo) * 30;
   if (normal) linie(svg, { x1: 0, x2: 280, y1: y(normal), y2: y(normal), stroke: '#c9c3b6', 'stroke-dasharray': '4 4' });
   linie(svg, { points: werte.map((v, i) => `${x(i)},${y(v)}`).join(' '), fill: 'none', stroke: '#9aa5ab', 'stroke-width': 1.5 });
-  const farbe = deal ? '#0b6b3a' : '#1d2327', n = reihe.length - 1;
+  const farbe = deal ? '#0b6b3a' : '#1b2428', n = reihe.length - 1;
   linie(svg, { x1: x(n - 1), y1: y(werte[n - 1]), x2: x(n), y2: y(heute), stroke: farbe, 'stroke-width': 1.5 });
   linie(svg, { x1: x(n), y1: y(heute), x2: x(n), y2: y(heute), stroke: farbe, 'stroke-width': 7, 'stroke-linecap': 'round' });
-  box.append(el('div', 'legende', 'Letzte 8 Wochen · gestrichelt: üblicher Preis · Punkt: heute'));
+  box.append(el('div', 'legende', `Preis der letzten ${werte.length} Tage · gestrichelt: üblicher Preis · Punkt: heute`));
   return box;
 }
 
-function zusammenfassung() {
-  const karten = daten.karten.filter(k => k.segment === zustand.segment && (!zustand.gegend || k.gegend === zustand.gegend));
-  const top = karten.filter(k => k.stufe === 'top').length, sehr = karten.filter(k => k.stufe === 'sehr_gut').length;
-  document.querySelector('.zusammenfassung').textContent =
-    `${karten.length} Unterkünfte · ${top} Top-Deals · ${sehr} sehr gute Preise`;
+function rechnung(k) {
+  const d = el('details');
+  d.append(el('summary', null, `So kommt der faire Preis zustande`));
+  const r = el('div', 'rechnung');
+  r.append(el('p', null, `Mittlerer Preis (Median) von ${k.vergleich} für dieselben Nächte: ${k.basis_text}.`));
+  if (k.korrekturen.length) {
+    r.append(el('p', null, 'Unterschiede zu ihnen:'));
+    const ul = el('ul');
+    for (const t of k.korrekturen) ul.append(el('li', null, t));
+    r.append(ul);
+  } else r.append(el('p', null, 'Keine Unterschiede, die den Preis ändern.'));
+  r.append(el('p', null, `Fairer Preis: ${k.fair_text} pro Nacht.`));
+  r.append(el('p', null, k.normal ? `Üblicher Preis dieser Unterkunft: ${k.normal} €.`
+    : 'Für einen üblichen Preis dieser Unterkunft fehlen noch Beobachtungen.'));
+  if (k.vergleiche.length) {
+    r.append(el('p', null, 'Die Vergleiche:'));
+    const t = el('table');
+    for (const [nr, preis] of k.vergleiche) {
+      const [name, zimmer] = daten.namen[nr], z = el('tr');
+      z.append(el('td', null, k.villa ? `${name} (${zimmer} SZ)` : name), el('td', null, `${preis} €`));
+      t.append(z);
+    }
+    r.append(t);
+  }
+  d.append(r);
+  return d;
 }
 
 function karte(k) {
-  const c = el('article', 'karte');
+  const c = el('article', istDeal(k) ? 'karte deal' : 'karte');
   const kopf = el('div', 'kopf');
   const titel = el('div');
   titel.append(el('div', 'name', k.name));
-  const art = k.segment === 'einfach' || k.segment === 'komfort' ? '' : ` · ${k.schlafzimmer} Schlafzimmer`;
-  titel.append(el('div', 'meta', `${k.gegend_name}${art} · Anreise ${k.anreise}`));
+  const zimmer = k.villa ? ` · ${k.schlafzimmer} Schlafzimmer` : '';
+  titel.append(el('div', 'meta', `${k.gegend_name} · ${k.segment_name}${zimmer}`));
+  titel.append(el('div', 'meta', `${k.anreise_text} bis ${k.abreise_text} · ${k.naechte} Nächte`));
   kopf.append(titel, el('span', `stufe ${k.stufe}`, k.stufe_name));
   c.append(kopf);
 
@@ -242,56 +540,77 @@ function karte(k) {
   if (k.markt_text) {
     const a = el('div', 'abschlag');
     a.append(el('b', k.markt < -0.05 ? 'mehr' : k.markt < 0.05 ? 'neutral' : null, k.markt_text));
+    if (k.ersparnis_text && k.markt >= 0.05) a.append(document.createTextNode(` · ${k.ersparnis_text}`));
     if (k.eigen_text) a.append(document.createTextNode(` · ${k.eigen_text}`));
     c.append(a);
   }
-  if (k.hinweis) c.append(el('div', 'fair', `Keine Bewertung: ${k.hinweis}`));
+  if (k.hinweis) c.append(el('div', 'hinweis', `Keine Bewertung: ${k.hinweis}`));
 
   const chips = el('div', 'chips');
   if (k.geprueft) chips.append(el('span', 'chip geprueft', 'Geprüft'));
   for (const g of k.gruende) chips.append(el('span', 'chip', g));
-  c.append(chips);
+  if (k.note && !k.gruende.some(g => g.startsWith('Bewertung'))) chips.append(el('span', 'chip', `Bewertung ${k.note}`));
+  if (chips.childElementCount) c.append(chips);
 
-  c.append(verlauf(k.verlauf, k.normal, k.preis, k.stufe === 'top' || k.stufe === 'sehr_gut'));
+  const v = verlauf(k.verlauf, k.normal, k.preis, istDeal(k));
+  if (v) c.append(v);
 
-  const pf = el('div', 'plattformen');
-  for (const p of k.plattformen) {
-    const a = el('a', null, `${p.name} ${p.preis}`);
-    a.href = p.link; a.rel = 'sponsored noopener'; a.target = '_blank';
-    pf.append(a);
+  const links = el('div', 'links');
+  for (const l of k.links) {
+    if (!l.link) { links.append(el('span', 'ohne-link', l.text)); continue; }
+    const a = el('a', l.preis ? 'preis-link' : null, l.text);
+    a.href = l.link; a.rel = REL; a.target = '_blank';
+    links.append(a);
   }
-  c.append(pf);
-
-  if (k.vergleich) {
-    const d = el('details');
-    d.append(el('summary', null, `Warum? ${k.vergleich}`));
-    const ul = el('ul');
-    if (!k.korrekturen.length) ul.append(el('li', null, 'keine Korrektur nötig'));
-    for (const t of k.korrekturen) ul.append(el('li', null, t));
-    d.append(ul);
-    c.append(d);
-  }
+  c.append(links);
+  if (k.fair_text) c.append(rechnung(k));
   return c;
 }
 
-function liste() {
-  let karten = daten.karten.filter(k => k.segment === zustand.segment);
-  if (zustand.gegend) karten = karten.filter(k => k.gegend === zustand.gegend);
-  if (zustand.nurDeals) karten = karten.filter(k => k.stufe === 'top' || k.stufe === 'sehr_gut');
-  if (zustand.sortierung === 'preis') karten = karten.slice().sort((a, b) => a.preis - b.preis);
-  zusammenfassung();
-  const box = document.querySelector('.liste');
-  box.replaceChildren(...karten.slice(0, 60).map(karte));
-  if (!karten.length) box.append(el('p', 'leer', 'Gerade nichts in dieser Auswahl.'));
+function sortiert(karten) {
+  if (zustand.sortierung === 'preis') return karten.slice().sort((a, b) => a.preis - b.preis);
+  if (zustand.sortierung === 'ersparnis') return karten.slice().sort((a, b) => ersparnis(b) - ersparnis(a));
+  return karten;
 }
 
-const gegend = document.getElementById('gegend');
-for (const [id, name] of daten.gegenden) { const o = el('option', null, name); o.value = id; gegend.append(o); }
-gegend.addEventListener('change', () => { zustand.gegend = gegend.value; liste(); });
+function beste() {
+  const box = document.querySelector('.beste');
+  const gesehen = new Set();
+  const karten = daten.karten.filter(k => istDeal(k) && !gesehen.has(k.id) && gesehen.add(k.id)).slice(0, 3);
+  document.getElementById('beste-abschnitt').hidden = !karten.length;
+  box.replaceChildren(...karten.map(karte));
+}
+
+function liste() {
+  let karten = auswahl(false);
+  if (zustand.nurDeals) karten = karten.filter(istDeal);
+  karten = sortiert(karten);
+  const deals = karten.filter(istDeal).length;
+  document.querySelector('.zusammenfassung').textContent =
+    `${karten.length} ${karten.length === 1 ? 'Angebot' : 'Angebote'} · davon ${deals} mit sehr gutem Preis`;
+  const box = document.querySelector('.liste');
+  box.replaceChildren(...karten.slice(0, zustand.zeigen).map(karte));
+  if (!karten.length) box.append(el('p', 'leer', daten.karten.length ? 'Gerade nichts in dieser Auswahl.' : 'Noch keine Preise gesammelt.'));
+  const mehr = document.querySelector('.mehr-knopf');
+  mehr.hidden = karten.length <= zustand.zeigen;
+  mehr.textContent = `Mehr anzeigen (${karten.length - zustand.zeigen})`;
+}
+
+function neu() { tabs(); liste(); }
+
+function fuellen(id, eintraege) {
+  const s = document.getElementById(id);
+  for (const [wert, name] of eintraege) { const o = el('option', null, name); o.value = wert; s.append(o); }
+  return s;
+}
+fuellen('gegend', daten.gegenden).addEventListener('change', e => { zustand.gegend = e.target.value; zustand.zeigen = SEITE; neu(); });
+fuellen('anreise', daten.anreisen.map(([iso, text]) => [iso, `Anreise ${text}`]))
+  .addEventListener('change', e => { zustand.anreise = e.target.value; zustand.zeigen = SEITE; neu(); });
 document.getElementById('sortierung').addEventListener('change', e => { zustand.sortierung = e.target.value; liste(); });
-document.getElementById('nurdeals').addEventListener('change', e => { zustand.nurDeals = e.target.checked; liste(); });
-tabs();
-liste();
+document.getElementById('nurdeals').addEventListener('change', e => { zustand.nurDeals = e.target.checked; zustand.zeigen = SEITE; liste(); });
+document.querySelector('.mehr-knopf').addEventListener('click', () => { zustand.zeigen += SEITE; liste(); });
+beste();
+neu();
 </script>
 </body>
 </html>

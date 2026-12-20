@@ -39,7 +39,10 @@ def _bewerten_und_bauen(speicher: Speicher, ausgabe: Path, demo_daten: bool, von
           ", ".join(f"{STUFEN[s]} {zaehlung[s]}" for s in STUFEN if zaehlung[s]))
     ausgabe.mkdir(parents=True, exist_ok=True)
     datei = ausgabe / "index.html"
-    datei.write_text(seite.bauen(ergebnisse, speicher.tagesverlauf(lauf_start), stand, demo_daten), encoding="utf-8")
+    # Booking.com partner id (repository variable); without it the links earn nothing
+    aid = os.environ.get("FAIRSTAY_BOOKING_AID", "").strip() or None
+    datei.write_text(seite.bauen(ergebnisse, speicher.tagesverlauf(lauf_start), stand, demo_daten, aid),
+                     encoding="utf-8")
     print(f"Seite geschrieben: {datei}")
 
 
