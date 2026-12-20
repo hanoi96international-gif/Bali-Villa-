@@ -14,6 +14,7 @@ from __future__ import annotations
 import bisect
 import json
 import math
+import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import replace
@@ -22,9 +23,15 @@ from pathlib import Path
 
 from .modell import Unterkunft
 
-# the main Overpass server, then two public mirrors (a busy server answers 429 or 504)
-OVERPASS_URLS = ("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter",
-                 "https://overpass.private.coffee/api/interpreter")
+# Overpass: the main server and public mirrors (wiki.openstreetmap.org/wiki/Overpass_API), then ohsome
+# (api.ohsome.org, Heidelberg University, the same OpenStreetMap data as GeoJSON, a few weeks old). First run in
+# GitHub Actions (20.12.2026): overpass-api.de "Network is unreachable", two mirrors answered something else
+# than JSON; the error now names status, type and the start of the answer.
+OVERPASS_URLS = ("https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter",
+                 "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+                 "https://overpass.kumi.systems/api/interpreter")
+OHSOME_URL = "https://api.ohsome.org/v1/elements/geometry"
+AGENT = "FairStay-Bali/1.0 (+https://github.com/hanoi96international-gif/Bali-Villa-)"
 # all of Bali; Nusa Penida and the Gilis are outside or far from every stay
 BALI = (-8.90, 114.40, -8.05, 115.75)
 ABFRAGE = ('[out:json][timeout:120];(way["natural"="beach"]({b});relation["natural"="beach"]({b});'
@@ -48,29 +55,58 @@ def aktuell(pfad: Path, tage: int, heute: date) -> bool:
     return (heute - stand).days <= tage
 
 
-def holen(ziel: Path, bbox: tuple[float, float, float, float] = BALI, heute: date | None = None) -> int:
+def _anfragen(url: str, daten: dict) -> dict:
+    """POST a form, return the JSON answer; anything else raises with status, type and the start of the body."""
+    anfrage = urllib.request.Request(url, data=urllib.parse.urlencode(daten).encode(),
+                                     headers={"User-Agent": AGENT, "Accept": "application/json"})
+    try:
+        with urllib.request.urlopen(anfrage, timeout=180) as antwort:
+            status, typ, roh = antwort.status, antwort.headers.get("Content-Type", ""), antwort.read()
+    except urllib.error.HTTPError as e:
+        status, typ, roh = e.code, e.headers.get("Content-Type", "") if e.headers else "", e.read() or b""
+    try:
+        if status == 200:
+            return json.loads(roh)
+    except ValueError:
+        pass
+    anfang = " ".join(roh[:160].decode("utf-8", "replace").split())
+    raise RuntimeError(f"HTTP {status} {typ.split(';')[0]}: {anfang}")
+
+
+def quellen(bbox: tuple[float, float, float, float] = BALI):
+    """(name, url, form data, reader) in the order they are tried."""
+    for url in OVERPASS_URLS:
+        yield urllib.parse.urlsplit(url).hostname, url, {"data": abfrage(bbox)}, punkte_aus
+    sued, west, nord, ost = bbox
+    yield "api.ohsome.org", OHSOME_URL, {"bboxes": f"{west:g},{sued:g},{ost:g},{nord:g}",
+                                         "filter": "natural=beach"}, punkte_aus_geojson
+
+
+def holen(ziel: Path, bbox: tuple[float, float, float, float] = BALI, heute: date | None = None,
+          anfragen=None) -> int:
     """Download the beaches and keep only their points: [[lat, lon], ...]. Returns the number of points."""
-    daten = urllib.parse.urlencode({"data": abfrage(bbox)}).encode()
+    anfragen = anfragen or _anfragen
     fehler: list[str] = []
     punkte: list[list[float]] = []
-    for url in OVERPASS_URLS:
-        anfrage = urllib.request.Request(url, data=daten,
-                                         headers={"User-Agent": "FairStay-Bali (github.com/hanoi96international-gif)"})
+    quelle = ""
+    for name, url, daten, lesen in quellen(bbox):
         try:
-            with urllib.request.urlopen(anfrage, timeout=180) as antwort:
-                punkte = punkte_aus(json.load(antwort))
+            punkte = lesen(anfragen(url, daten))
         except Exception as e:  # try the next server
-            fehler.append(f"{urllib.parse.urlsplit(url).hostname}: {type(e).__name__} {e}")
+            fehler.append(f"{name}: {type(e).__name__} {e}")
             continue
         if punkte:
+            quelle = name
             break
-        fehler.append(f"{urllib.parse.urlsplit(url).hostname}: keine Strände")
+        fehler.append(f"{name}: keine Strände")
+    for f in fehler:
+        print(f"Strände: {f}")
     if not punkte:
-        raise RuntimeError("Overpass: " + "; ".join(fehler))
+        raise RuntimeError("keine Quelle für Strände erreichbar")
     ziel.parent.mkdir(parents=True, exist_ok=True)
     stand = (heute or date.today()).isoformat()
-    ziel.write_text(json.dumps({"quelle": NAMEN, "stand": stand, "punkte": punkte}, separators=(",", ":")),
-                    encoding="utf-8")
+    ziel.write_text(json.dumps({"quelle": NAMEN, "server": quelle, "stand": stand, "punkte": punkte},
+                               separators=(",", ":")), encoding="utf-8")
     return len(punkte)
 
 
@@ -90,6 +126,28 @@ def punkte_aus(antwort: dict) -> list[list[float]]:
         for m in e.get("members") or []:  # relations: outlines of their ways
             for p in m.get("geometry") or []:
                 dazu(p.get("lat"), p.get("lon"))
+    return [list(p) for p in sorted(gesehen)]
+
+
+def punkte_aus_geojson(antwort: dict) -> list[list[float]]:
+    """The same points from ohsome's GeoJSON (coordinates as [lon, lat], polygons nested)."""
+    gesehen: set[tuple[float, float]] = set()
+
+    def durch(koordinaten):
+        if (isinstance(koordinaten, list) and len(koordinaten) >= 2
+                and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in koordinaten[:2])):
+            gesehen.add((round(koordinaten[1], 4), round(koordinaten[0], 4)))
+        elif isinstance(koordinaten, list):
+            for k in koordinaten:
+                durch(k)
+
+    for f in antwort.get("features") or []:
+        g = (f or {}).get("geometry") or {}
+        if g.get("type") == "GeometryCollection":
+            for teil in g.get("geometries") or []:
+                durch((teil or {}).get("coordinates"))
+        else:
+            durch(g.get("coordinates"))
     return [list(p) for p in sorted(gesehen)]
 
 

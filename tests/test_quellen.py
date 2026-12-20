@@ -223,3 +223,32 @@ def test_alte_datenbank_bekommt_quelle(tmp_path):
     db.close()
     s = Speicher(str(pfad))
     assert s.angebote(datetime(2026, 12, 20))[0].quelle == "google"
+
+
+def test_straende_ausweichen_und_geojson(tmp_path):
+    geojson = {"type": "FeatureCollection", "features": [
+        {"type": "Feature", "geometry": {"type": "Polygon", "coordinates": [[[115.131, -8.656], [115.132, -8.657],
+                                                                              [115.131, -8.656]]]}},
+        {"type": "Feature", "geometry": {"type": "MultiPolygon",
+                                         "coordinates": [[[[115.0861, -8.8150], [115.0862, -8.8151]]]]}},
+        {"type": "Feature", "geometry": {"type": "Point", "coordinates": [115.2625, -8.7]}},
+        {"type": "Feature", "geometry": None}]}
+    assert strand.punkte_aus_geojson(geojson) == [[-8.8151, 115.0862], [-8.815, 115.0861], [-8.7, 115.2625],
+                                                   [-8.657, 115.132], [-8.656, 115.131]]
+    gefragt = []
+
+    def anfragen(url, daten):
+        gefragt.append(url)
+        if "ohsome" in url:
+            assert daten["bboxes"] == "114.4,-8.9,115.75,-8.05" and daten["filter"] == "natural=beach"
+            return geojson
+        if "private.coffee" in url:
+            return {"elements": []}  # an answer without beaches: the next server
+        raise RuntimeError("HTTP 429 text/html: rate limited")
+
+    ziel = tmp_path / "s.json"
+    assert strand.holen(ziel, heute=date(2026, 12, 20), anfragen=anfragen) == 5
+    assert len(gefragt) == len(strand.OVERPASS_URLS) + 1
+    gespeichert = json.loads(ziel.read_text())
+    assert gespeichert["server"] == "api.ohsome.org" and gespeichert["stand"] == "2026-12-20"
+    assert "OpenStreetMap" in gespeichert["quelle"]
