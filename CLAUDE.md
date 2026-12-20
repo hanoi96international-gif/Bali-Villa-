@@ -38,6 +38,8 @@ und optimieren / Alles allgemein optimieren, damit wir uns abheben“. Umgesetzt
   „Ähnliche Villen bei Airbnb“ je Villa (`seite.airbnb_vergleich`, im Browser nicht geöffnet: airbnb.de ist aus
   der Sandbox gesperrt). Bezahlte Scraper (Apify u. a.) nur auf ausdrückliche Entscheidung des Nutzers.
 - Koordinaten mehr als 15 km von der Gegend werden verworfen (`modell.lage_plausibel`, `GEGEND_MITTE`).
+- Danach hat der Nutzer GitHub Pages eingeschaltet (Source „GitHub Actions“, sonst nichts auszuwählen): die
+  Seite ist seit 20.12.2026 15:20 UTC unter https://hanoi96international-gif.github.io/Bali-Villa-/ online.
 - Geprüft: Tests, Seite mit echten Daten in Chromium (iPhone 13 und 1280 px), keine JS-Fehler. **Offen:** am
   echten Handy ansehen (Nutzer), Karte beim nächsten Lauf mit der neuen `straende.json` (der nächste Lauf holt
   die Strände neu, weil `kueste` fehlt).
@@ -91,7 +93,7 @@ Push auf den Standard-Branch: `git fetch origin claude/epic-knuth-66tt7j` und
 - Der Lauf druckt Angebote je Quelle und die Gründe fehlender Bewertungen (`__main__.zaehlen`); ein Test spielt
   den ganzen Ablauf mit Fixtures durch (`test_ganzer_ablauf_mit_fixtures`).
 
-**Echte Läufe am 20.12.2026 (alle „sammeln“ grün, „veroeffentlichen“ scheitert mit 404, weil Pages aus ist):**
+**Echte Läufe am 20.12.2026 (alle „sammeln“ grün; „veroeffentlichen“ scheiterte mit 404, bis Pages um 15:19 UTC an war):**
 - `fluege` (13:35 UTC): FRA–DPS 42 Preise (21.12.–31.1., 713–2.050 €, Weihnachten „teuer“, 5.1. für 728 € „gut“);
   MUC–DPS leer (`flights_results_state: Fully empty`). Beide Antworten gekürzt als Fixtures.
 - `xotelo` (13:38–13:56, Code `27c087c`): Canggu 79, Seminyak 73, Uluwatu 59, Ubud 92 Preise, zusammen 303 in 17
@@ -113,8 +115,9 @@ einige tägliche Läufe mit dem neuen Code. Nummern wie im ersten Stand; erledig
    Overture (Log „Overture …: 159 Strände“, `straende.json` auf `daten` mit `klippen`), Gegend und Klasse der
    Hotelsuche, wie viele Xotelo-Hotels dadurch Sterne bekommen (Zählzeile), Laufzeit. Bleibt MUC–DPS leer,
    München aus `ABFLUG` nehmen oder den Kalender mit `date_range_end` fragen.
-3. **[Nutzer]** GitHub Pages einschalten (Settings → Pages → Source „GitHub Actions“); bis dahin scheitert der Job
-   „veroeffentlichen“ mit 404.
+3. ~~GitHub Pages einschalten~~ (erledigt vom Nutzer am 20.12.2026, Source „GitHub Actions“; erste
+   Veröffentlichung 15:20 UTC, Lauf 50642942408). Die Seite: https://hanoi96international-gif.github.io/Bali-Villa-/
+   (aus der Sandbox gesperrt; Stand über `gh api repos/…/deployments?environment=github-pages`).
 4. **[Nutzer]** Travelpayouts-Konto, Secret `TRAVELPAYOUTS_TOKEN`, Variable `FAIRSTAY_TP_MARKER` (README).
    **[Session]** danach die erste echte Antwort gegen `flugdaten.aviasales_aus` prüfen, erfundene Fixture
    `tests/fixtures/aviasales-prices-for-dates.json` durch eine echte ersetzen.
