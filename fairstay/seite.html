@@ -4,460 +4,816 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0b5e66">
-<meta name="description" content="FairStay Bali sagt dir ehrlich, ob der Preis einer Unterkunft auf Bali gut ist: verglichen mit ähnlichen Unterkünften für dieselben Nächte, jeden Morgen neu.">
-<title>FairStay Bali · Faire Preise für Bali</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230b5e66'/%3E%3Ccircle cx='16' cy='14' r='6' fill='%23f2b544'/%3E%3Cpath d='M4 22c4-3 8-3 12 0s8 3 12 0v6H4z' fill='%23e3f1f1'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#0a3d5e">
+<meta name="description" content="Unterkünfte und Flüge für Bali: Preise der großen Buchungsseiten für deine Reisedaten, mit ehrlicher Bewertung, ob der Preis gut ist.">
+<title>FairStay Bali · Unterkünfte und Flüge zum fairen Preis</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230a3d5e'/%3E%3Ccircle cx='16' cy='14' r='6' fill='%23ffc857'/%3E%3Cpath d='M4 22c4-3 8-3 12 0s8 3 12 0v6H4z' fill='%2358c4c9'/%3E%3C/svg%3E">
 <style>
 :root {
-  --sand: #faf6ef; --sand-2: #f3ecdf; --karte: #fff; --tinte: #12232e; --leise: #5b6b73; --linie: #e8e0d2;
-  --meer: #0b5e66; --meer-2: #0e7a83; --meer-hell: #e2f0f0; --sonne: #f2b544;
-  --top: #0f6b3d; --sehr: #1f8a4c; --gut: #6fbf8b; --gut-hell: #e3f4e9; --fair: #a39d92; --fair-hell: #efebe3;
-  --teuer: #c4521a; --teuer-hell: #fbe6da; --warn: #fff6d8; --warn-ink: #6b5200;
-  --r: 18px; --r-klein: 12px; --schatten: 0 1px 2px rgba(18, 35, 46, .06), 0 6px 20px rgba(18, 35, 46, .06);
-  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --bg: #f4f6f9; --flaeche: #fff; --tinte: #0f1d2c; --leise: #5b6676; --zart: #8a94a3; --linie: #e1e6ee; --linie-2: #eef1f5;
+  --primaer: #0b5c8f; --primaer-2: #094b75; --primaer-hell: #e7f1f8;
+  --nacht: #0a3d5e; --lagune: #14a3a8; --sonne: #ffc857;
+  --top: #0b6b35; --sehr: #12803e; --gut: #4fae73; --gut-hell: #e4f5ea; --gut-ink: #0d5a2b;
+  --fair: #7b8494; --fair-hell: #eef0f3; --teuer: #c2410c; --teuer-hell: #fdece3;
+  --warn: #fff5d6; --warn-ink: #6a4d00;
+  --r: 18px; --r-k: 12px;
+  --schatten: 0 1px 2px rgba(15, 29, 44, .05), 0 4px 16px rgba(15, 29, 44, .06);
+  --schatten-gross: 0 2px 4px rgba(15, 29, 44, .06), 0 18px 48px rgba(10, 61, 94, .22);
 }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
-body { margin: 0; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--sand);
-  color: var(--tinte); -webkit-text-size-adjust: 100%; }
-a { color: var(--meer); }
-:focus-visible { outline: 3px solid var(--sonne); outline-offset: 2px; }
-.innen { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before { transition: none !important; animation: none !important; } }
+body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background: var(--bg); color: var(--tinte); }
+a { color: var(--primaer); }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid #f5a524; outline-offset: 2px; }
+.innen { max-width: 1200px; margin: 0 auto; padding: 0 16px; }
+.unsichtbar { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+svg.i { width: 18px; height: 18px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
-/* header */
-.leiste { position: sticky; top: 0; z-index: 20; background: rgba(250, 246, 239, .9); backdrop-filter: saturate(1.4) blur(10px);
-  -webkit-backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid var(--linie); }
-.leiste .innen { display: flex; align-items: center; gap: 14px; height: 56px; }
-.marke { display: flex; align-items: center; gap: 8px; color: var(--tinte); text-decoration: none; font: 700 19px/1 var(--serif); flex: 0 0 auto; }
-.marke svg { width: 28px; height: 28px; }
-.marke b { color: var(--meer); font-weight: 700; }
-.beta { font: 600 10px/1 system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--meer);
-  background: var(--meer-hell); border-radius: 999px; padding: 4px 7px; }
-.leiste nav { display: flex; gap: 4px; margin-left: auto; overflow-x: auto; scrollbar-width: none; }
-.leiste nav::-webkit-scrollbar { display: none; }
-.leiste nav a { color: var(--leise); text-decoration: none; font-size: 14px; padding: 8px 10px; border-radius: 999px; white-space: nowrap; }
-.leiste nav a:hover { background: var(--sand-2); color: var(--tinte); }
+/* ---------- top and hero ---------- */
+.held { position: relative; color: #fff; background: linear-gradient(165deg, #072f4a 0%, #0a4f78 48%, #11868f 100%); }
+.held-hintergrund { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.held-bild { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 190px; }
+@media (min-width: 900px) { .held-bild { height: 260px; } }
+.oben { position: relative; display: flex; align-items: center; gap: 12px; height: 60px; }
+.marke { display: flex; align-items: center; gap: 9px; color: #fff; text-decoration: none; font-weight: 800; font-size: 19px; letter-spacing: -.01em; }
+.marke svg { width: 30px; height: 30px; }
+.marke span b { color: var(--sonne); font-weight: 800; }
+.oben nav { margin-left: auto; display: flex; gap: 2px; }
+.oben nav a { color: rgba(255, 255, 255, .86); text-decoration: none; font-size: 14.5px; padding: 8px 10px; border-radius: 999px; }
+.oben nav a:hover { background: rgba(255, 255, 255, .12); color: #fff; }
+@media (max-width: 560px) { .oben nav a.breit { display: none; } }
+.held-text { position: relative; padding: 14px 0 18px; max-width: 640px; }
+.held h1 { margin: 0; font-size: clamp(30px, 6.4vw, 50px); line-height: 1.06; letter-spacing: -.025em; font-weight: 800; }
+.held h1 em { font-style: normal; color: var(--sonne); }
+.held-text p { margin: 12px 0 0; font-size: clamp(16px, 2.2vw, 19px); color: rgba(255, 255, 255, .88); max-width: 34em; }
 
-/* hero */
-.held { position: relative; overflow: hidden; background: linear-gradient(180deg, var(--sand) 0%, #f1e7d6 100%); }
-.held .innen { position: relative; padding-top: 30px; padding-bottom: 54px; }
-.held h1 { margin: 0; font: 700 clamp(31px, 7.4vw, 54px)/1.06 var(--serif); letter-spacing: -.015em; max-width: 13em; }
-.held h1 em { font-style: normal; color: var(--meer); }
-.held .unterzeile { margin: 14px 0 0; font-size: clamp(16px, 2.3vw, 19px); color: #33454f; max-width: 34em; }
-.versprechen { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.versprechen li { display: flex; align-items: center; gap: 7px; background: rgba(255, 255, 255, .7); border: 1px solid var(--linie);
-  border-radius: 999px; padding: 6px 12px 6px 8px; font-size: 14px; }
-.versprechen svg { width: 18px; height: 18px; flex: 0 0 auto; }
-.lesehilfe { margin: 20px 0 0; background: rgba(255, 255, 255, .78); border: 1px solid var(--linie); border-radius: var(--r);
-  padding: 12px 14px; max-width: 420px; box-shadow: var(--schatten); }
-.lesehilfe figcaption { font: 700 15px/1.3 var(--serif); margin-bottom: 4px; }
-.lesehilfe svg { display: block; width: 100%; height: auto; }
-.lesehilfe .ltext { font: 600 10px/1 system-ui, sans-serif; fill: var(--leise); }
-.lesehilfe p { margin: 4px 0 0; font-size: 13px; color: var(--leise); }
-@media (min-width: 1000px) {
-  .held .innen { display: grid; grid-template-columns: minmax(0, 1fr) 400px; column-gap: 48px; }
-  .held .innen > * { grid-column: 1; }
-  .held .innen > .lesehilfe { grid-column: 2; grid-row: 1 / span 4; align-self: center; margin: 0; }
-  .held .welle { grid-column: 1 / -1; }
+/* search card */
+.suchbox { position: relative; z-index: 2; margin-bottom: -86px; }
+.reiter { display: inline-flex; gap: 4px; padding: 4px; background: rgba(255, 255, 255, .14); border-radius: 999px; margin-bottom: 10px; }
+.reiter button { display: flex; align-items: center; gap: 7px; border: 0; background: transparent; color: #fff; font-weight: 650; font-size: 15px;
+  padding: 9px 16px; border-radius: 999px; cursor: pointer; }
+.reiter button[aria-selected="true"] { background: #fff; color: var(--nacht); }
+.formular { background: var(--flaeche); color: var(--tinte); border-radius: 20px; box-shadow: var(--schatten-gross); padding: 14px; display: grid; gap: 10px; }
+[hidden] { display: none !important; }
+.feld { position: relative; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.feld > label, .feld > .beschriftung { font-size: 12.5px; font-weight: 650; color: var(--leise); letter-spacing: .01em; }
+.eingabe { display: flex; align-items: center; gap: 9px; min-height: 50px; border: 1.5px solid var(--linie); border-radius: var(--r-k); padding: 0 12px;
+  background: #fff; transition: border-color .15s; }
+.eingabe:focus-within { border-color: var(--primaer); }
+.eingabe svg.i { color: var(--primaer); }
+.eingabe select, .eingabe input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 16px; padding: 12px 0; appearance: none; -webkit-appearance: none; }
+.eingabe input[type="date"] { min-height: 24px; }
+@media (max-width: 899px) { .eingabe.datum svg.i { display: none; } .eingabe.datum { padding: 0 10px; } }
+.eingabe input[type="date"]::-webkit-calendar-picker-indicator { opacity: .55; cursor: pointer; }
+button.eingabe { width: 100%; text-align: left; cursor: pointer; font-size: 16px; }
+button.eingabe span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.zeile2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.naechte-hinweis { font-size: 12.5px; color: var(--leise); margin-top: -2px; }
+.suchknopf { display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: var(--r-k); background: var(--primaer); color: #fff;
+  font-weight: 750; font-size: 17px; min-height: 52px; padding: 0 22px; cursor: pointer; box-shadow: 0 2px 8px rgba(11, 92, 143, .3); }
+.suchknopf:hover { background: var(--primaer-2); }
+.kontrolle { display: flex; align-items: center; gap: 8px; font-size: 14.5px; color: var(--leise); cursor: pointer; min-height: 30px; }
+.kontrolle input { width: 18px; height: 18px; accent-color: var(--primaer); margin: 0; }
+@media (min-width: 900px) {
+  .formular.hotels { grid-template-columns: 1.15fr 1fr 1fr 1.3fr auto; align-items: end; padding: 16px 16px 28px; }
+  .formular.hotels .zeile2 { display: contents; }
+  .formular.fluege { grid-template-columns: 1fr 1fr 1fr 1.1fr .9fr auto; align-items: end; padding: 16px 16px 28px; }
+  .formular.fluege .zeile2 { display: contents; }
+  .formular .naechte-hinweis { position: absolute; top: 100%; margin-top: 4px; }
+  .formular .unter-zeile { grid-column: 1 / -1; }
 }
-.zahlen { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 18px; font-size: 14px; color: var(--leise); }
-.zahlen div { display: flex; align-items: baseline; gap: 6px; }
-.zahlen b { font: 700 22px/1 var(--serif); color: var(--tinte); }
-.stand { margin-top: 6px; font-size: 13px; color: var(--leise); }
-.welle { position: absolute; left: 0; right: 0; bottom: -1px; width: 100%; height: 40px; display: block; }
-.banner { display: flex; gap: 8px; align-items: flex-start; margin: 14px 0 0; font-size: 13px; color: var(--leise); }
-.banner::before { content: "i"; flex: 0 0 18px; height: 18px; border-radius: 50%; background: var(--meer-hell); color: var(--meer);
-  font: 700 12px/18px Georgia, serif; text-align: center; }
+.vorteile { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 104px 0 6px; color: var(--leise); font-size: 14px; }
+.vorteile span { display: flex; align-items: center; gap: 7px; }
+.vorteile svg.i { color: var(--sehr); width: 18px; height: 18px; }
 
-/* sections */
-.abschnitt { padding: 26px 0 8px; scroll-margin-top: 64px; }
-h2 { font: 700 clamp(23px, 4.5vw, 30px)/1.15 var(--serif); margin: 0 0 6px; letter-spacing: -.01em; }
-.abschnitt > .unter { margin: 0 0 14px; color: var(--leise); font-size: 15px; }
-h3 { font: 700 18px/1.3 var(--serif); margin: 24px 0 8px; }
-
-/* best offers: swipe on phones */
-.beste { display: grid; grid-auto-flow: column; grid-auto-columns: min(86%, 360px); gap: 12px; overflow-x: auto;
-  scroll-snap-type: x mandatory; padding: 4px 16px 14px; margin: 0 -16px; scrollbar-width: none; }
-.beste::-webkit-scrollbar { display: none; }
-.beste > * { scroll-snap-align: start; }
-@media (min-width: 900px) { .beste { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); overflow: visible; margin: 0; padding: 4px 0 14px; } }
-
-/* toolbar */
-.tabs { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 10px; scrollbar-width: none; }
-.tabs::-webkit-scrollbar { display: none; }
-.tab { flex: 0 0 auto; border: 1px solid var(--linie); background: var(--karte); color: var(--tinte); border-radius: 999px;
-  padding: 9px 15px; font: inherit; font-size: 14px; cursor: pointer; min-height: 40px; }
-.tab[aria-pressed="true"] { background: var(--tinte); color: #fff; border-color: var(--tinte); }
-.tab small { opacity: .65; margin-left: 5px; }
-.filter { display: flex; gap: 8px; align-items: center; overflow-x: auto; padding: 2px 0 12px; scrollbar-width: none; font-size: 14px; }
-.filter::-webkit-scrollbar { display: none; }
-.filter select, .filter label, .kartenknopf { flex: 0 0 auto; font: inherit; border: 1px solid var(--linie); border-radius: 999px;
-  padding: 9px 13px; background: var(--karte); color: var(--tinte); min-height: 40px; cursor: pointer; }
-.filter select { appearance: none; -webkit-appearance: none; padding-right: 30px;
-  background: var(--karte) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%235b6b73' stroke-width='1.6' fill='none'/%3E%3C/svg%3E") no-repeat right 12px center / 11px; }
-.filter label { display: flex; gap: 7px; align-items: center; }
-.filter label input { width: 17px; height: 17px; margin: 0; accent-color: var(--meer); }
-.filter label:has(input:checked) { border-color: var(--meer); background: var(--meer-hell); }
-.kartenknopf { display: flex; gap: 6px; align-items: center; }
-.kartenknopf svg { width: 16px; height: 16px; }
-.kartenknopf[aria-pressed="true"] { background: var(--meer); border-color: var(--meer); color: #fff; }
-.zusammenfassung { margin: 0 0 12px; font-size: 14px; color: var(--leise); }
-
-/* list and map side by side on wide screens */
-.ergebnis { display: grid; gap: 16px; align-items: start; }
-.ergebnis.mit-karte { grid-template-columns: 1fr; }
-@media (min-width: 1000px) {
-  .ergebnis.mit-karte { grid-template-columns: minmax(0, 1fr) 430px; }
-  .ergebnis.mit-karte .kartenbox { position: sticky; top: 68px; order: 2; }
+/* ---------- dialogs (guests, filters) ---------- */
+dialog { border: 0; padding: 0; border-radius: 20px; width: min(420px, calc(100vw - 24px)); box-shadow: var(--schatten-gross); color: var(--tinte); }
+dialog::backdrop { background: rgba(10, 25, 40, .45); }
+@media (max-width: 600px) {
+  dialog { margin: auto 0 0; width: 100vw; max-width: 100vw; border-radius: 22px 22px 0 0; padding-bottom: env(safe-area-inset-bottom); }
 }
-.liste { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
-.mehr-knopf { display: block; margin: 18px auto 0; font: inherit; font-weight: 600; border: 1.5px solid var(--tinte); background: transparent;
-  color: var(--tinte); border-radius: 999px; padding: 11px 22px; cursor: pointer; }
-.leer { background: var(--karte); border: 1px dashed var(--linie); border-radius: var(--r); padding: 22px; text-align: center; color: var(--leise); }
+.dlg-kopf { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px 6px; }
+.dlg-kopf h2 { margin: 0; font-size: 19px; }
+.dlg-zu { border: 0; background: var(--linie-2); width: 36px; height: 36px; border-radius: 50%; cursor: pointer; font-size: 20px; line-height: 1; }
+.dlg-inhalt { padding: 6px 18px 4px; display: grid; gap: 4px; }
+.dlg-fuss { padding: 12px 18px 18px; }
+.dlg-fuss .suchknopf { width: 100%; }
+.zaehler { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--linie-2); }
+.zaehler:last-child { border-bottom: 0; }
+.zaehler b { display: block; font-weight: 650; } .zaehler small { color: var(--leise); font-size: 13px; }
+.stepper { display: flex; align-items: center; gap: 12px; }
+.stepper button { width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid var(--linie); background: #fff; font-size: 20px; line-height: 1; cursor: pointer; color: var(--primaer); }
+.stepper button:disabled { color: #c3c9d2; cursor: default; }
+.stepper output { min-width: 22px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.alter { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; padding: 4px 0 10px; }
+.alter label { font-size: 12.5px; color: var(--leise); display: grid; gap: 3px; }
+.alter select { border: 1.5px solid var(--linie); border-radius: 10px; padding: 8px; background: #fff; font-size: 15px; }
+.dlg-hinweis { font-size: 13px; color: var(--leise); margin: 2px 0 6px; }
+
+/* ---------- results ---------- */
+.abschnitt { padding: 22px 0 8px; scroll-margin-top: 10px; }
+.abschnitt[hidden] { display: none; }
+h2 { font-size: clamp(22px, 4vw, 28px); line-height: 1.2; letter-spacing: -.015em; margin: 0 0 4px; font-weight: 800; }
+.ergebnis-kopf { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 16px; margin-bottom: 10px; }
+.ergebnis-kopf p { margin: 0; color: var(--leise); font-size: 14.5px; }
+.modus { display: flex; gap: 10px; align-items: flex-start; background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--r-k);
+  padding: 10px 12px; font-size: 14px; color: var(--leise); margin-bottom: 12px; }
+.modus .punkt-live { flex: 0 0 10px; height: 10px; border-radius: 50%; margin-top: 5px; background: var(--fair); }
+.modus.live .punkt-live { background: #16a34a; box-shadow: 0 0 0 4px rgba(22, 163, 74, .15); }
+.modus.laedt .punkt-live { background: var(--primaer); animation: puls 1.1s ease-in-out infinite; }
+@keyframes puls { 50% { box-shadow: 0 0 0 6px rgba(11, 92, 143, .18); } }
+.modus b { color: var(--tinte); }
+.modus button { margin-left: auto; flex: 0 0 auto; border: 1px solid var(--linie); background: #fff; border-radius: 999px; padding: 5px 12px; cursor: pointer; font-size: 13.5px; color: var(--primaer); }
+.fortschritt { height: 4px; background: var(--linie-2); border-radius: 4px; overflow: hidden; margin-top: 7px; }
+.fortschritt i { display: block; height: 100%; background: var(--primaer); width: 0; transition: width .3s; }
+
+.werkzeug { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 10px; scrollbar-width: none; margin: 0 -16px; padding-left: 16px; padding-right: 16px; }
+.werkzeug::-webkit-scrollbar { display: none; }
+.chip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid var(--linie); background: var(--flaeche); border-radius: 999px;
+  padding: 8px 14px; font-size: 14.5px; cursor: pointer; min-height: 40px; white-space: nowrap; }
+.chip[aria-pressed="true"] { background: var(--nacht); border-color: var(--nacht); color: #fff; }
+.chip small { opacity: .7; font-size: 12.5px; }
+select.chip { appearance: none; -webkit-appearance: none; padding-right: 32px;
+  background: var(--flaeche) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%235b6676' stroke-width='1.6' fill='none'/%3E%3C/svg%3E") no-repeat right 12px center / 11px; }
+select.chip.aktiv { border-color: var(--nacht); }
+.chip.karte-knopf svg.i { width: 16px; height: 16px; }
+
+.raster { display: grid; gap: 16px; align-items: start; }
+@media (min-width: 1040px) { .raster.mit-karte { grid-template-columns: minmax(0, 1fr) 420px; } .raster.mit-karte .kartenbox { position: sticky; top: 14px; order: 2; } }
+.liste { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); }
+.raster.mit-karte .liste { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.leer { background: var(--flaeche); border: 1.5px dashed var(--linie); border-radius: var(--r); padding: 22px; text-align: center; color: var(--leise); }
+.mehr { display: block; margin: 18px auto 0; border: 1.5px solid var(--primaer); background: #fff; color: var(--primaer); font-weight: 700; border-radius: 999px; padding: 11px 24px; cursor: pointer; }
+.trenner { grid-column: 1 / -1; margin: 10px 0 0; font-size: 15px; font-weight: 750; color: var(--tinte); }
+.trenner small { display: block; font-weight: 400; color: var(--leise); font-size: 13.5px; }
 
 /* card */
-.karte { background: var(--karte); border: 1px solid var(--linie); border-radius: var(--r); padding: 16px; box-shadow: var(--schatten);
-  display: flex; flex-direction: column; gap: 10px; min-width: 0; transition: outline-color .3s; }
-.karte.deal { border-color: #b9e0c8; box-shadow: var(--schatten), inset 0 3px 0 var(--sehr); }
+.karte { background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--r); box-shadow: var(--schatten); padding: 16px; display: flex; flex-direction: column; gap: 11px; min-width: 0; transition: box-shadow .2s, outline-color .3s; }
+.karte.deal { border-color: #b8e0c6; box-shadow: var(--schatten), inset 0 4px 0 var(--sehr); }
 .karte.markiert { outline: 3px solid var(--sonne); outline-offset: 3px; }
-.kopf { display: flex; justify-content: space-between; gap: 10px; align-items: start; }
-.name { font: 700 17px/1.3 var(--serif); overflow-wrap: anywhere; }
-.meta { color: var(--leise); font-size: 13px; margin-top: 3px; }
-.stufe { flex: 0 0 auto; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 5px 10px; white-space: nowrap; }
-.stufe.top { background: var(--top); color: #fff; } .stufe.top::before { content: "★ "; color: var(--sonne); }
+.k-kopf { display: flex; gap: 12px; align-items: flex-start; }
+.k-symbol { flex: 0 0 46px; height: 46px; border-radius: 13px; display: grid; place-items: center; background: var(--primaer-hell); color: var(--primaer); }
+.k-symbol.villa { background: #e3f5f3; color: #0d7c73; } .k-symbol.pension { background: #fdf2e0; color: #a5620a; } .k-symbol.luxus { background: #f3ecfb; color: #6b3fa0; }
+.k-symbol svg.i { width: 24px; height: 24px; }
+.k-titel { min-width: 0; flex: 1; }
+.k-titel h3 { margin: 0; font-size: 17px; line-height: 1.28; font-weight: 750; overflow-wrap: anywhere; }
+.k-meta { font-size: 13.5px; color: var(--leise); margin-top: 2px; }
+.k-fakten { display: flex; flex-wrap: wrap; gap: 6px; }
+.fakt { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; background: var(--linie-2); border-radius: 8px; padding: 4px 8px; color: #364152; }
+.fakt svg.i { width: 15px; height: 15px; }
+.fakt.note { background: #fff6dc; color: #6a4d00; font-weight: 650; }
+.fakt.note svg.i { fill: #f2a900; stroke: #f2a900; }
+.k-preis { border-top: 1px solid var(--linie-2); padding-top: 11px; display: grid; gap: 6px; }
+.k-zeile { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.stufe { flex: 0 0 auto; display: inline-flex; align-items: center; font-size: 12.5px; font-weight: 750; border-radius: 999px; padding: 5px 10px; white-space: nowrap; }
+.stufe.top { background: var(--top); color: #fff; } .stufe.top::before { content: "★"; color: var(--sonne); margin-right: 5px; }
 .stufe.sehr_gut { background: var(--sehr); color: #fff; }
-.stufe.gut { background: var(--gut-hell); color: #11502b; }
-.stufe.fair, .stufe.keine { background: var(--fair-hell); color: var(--leise); }
-.stufe.teuer { background: var(--teuer-hell); color: #8a3510; }
-.preise { display: flex; align-items: baseline; gap: 6px 12px; flex-wrap: wrap; }
-.preis { font: 700 30px/1 var(--serif); letter-spacing: -.01em; }
-.preis small { font: 400 14px/1 system-ui, sans-serif; color: var(--leise); }
-.fair { color: var(--leise); font-size: 14px; }
-.fair s { color: var(--leise); }
-.gesamt { font-size: 14px; color: var(--leise); margin-top: -4px; }
-.gesamt b { color: var(--tinte); }
-.urteil { font-size: 15px; line-height: 1.4; }
-.urteil b { color: var(--sehr); } .urteil b.neutral { color: var(--leise); } .urteil b.mehr { color: var(--teuer); }
-
-/* the price barometer: every comparable as a tick, the fair price, this price as a dot */
-.barometer { margin: 2px 0 0; }
-.barometer svg { display: block; width: 100%; height: 44px; overflow: visible; }
+.stufe.gut { background: var(--gut-hell); color: var(--gut-ink); }
+.stufe.fair, .stufe.keine { background: var(--fair-hell); color: #4b5563; }
+.stufe.teuer { background: var(--teuer-hell); color: #8a2f0a; }
+.stufe.laedt { background: var(--primaer-hell); color: var(--primaer); }
+.betrag { text-align: right; }
+.betrag b { display: block; font-size: 26px; line-height: 1.05; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.betrag small { display: block; font-size: 12.5px; color: var(--leise); margin-top: 3px; }
+.betrag.richtwert b { font-size: 22px; color: #334155; }
+.betrag.richtwert b::before { content: "ca. "; font-size: 15px; font-weight: 650; }
+.skelett { display: block; height: 26px; width: 92px; margin-left: auto; border-radius: 8px; background: linear-gradient(90deg, #eef1f5 0%, #f7f9fb 50%, #eef1f5 100%); background-size: 200% 100%; animation: schimmer 1.2s linear infinite; }
+@keyframes schimmer { to { background-position: -200% 0; } }
+.urteil { font-size: 14.5px; line-height: 1.4; }
+.urteil b { color: var(--sehr); } .urteil b.neutral { color: var(--leise); } .urteil b.teurer { color: var(--teuer); }
+.barometer svg { display: block; width: 100%; height: 40px; overflow: visible; }
 .barometer .skala { fill: url(#verlauf-skala); }
-.barometer .strich { stroke: rgba(18, 35, 46, .32); stroke-width: 1.5; }
+.barometer .strich { stroke: rgba(15, 29, 44, .3); stroke-width: 1.4; }
 .barometer .fairlinie { stroke: var(--tinte); stroke-width: 2; }
-.barometer .fairtext, .barometer .randtext { font: 600 10px/1 system-ui, sans-serif; fill: var(--leise); }
+.barometer text { font: 600 10px/1 system-ui, sans-serif; fill: var(--leise); }
 .barometer .punkt-preis { stroke: #fff; stroke-width: 2.5; }
-.hinweis { font-size: 13px; color: var(--warn-ink); background: var(--warn); border-radius: 10px; padding: 8px 10px; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { font-size: 13px; background: var(--sand-2); border-radius: 999px; padding: 4px 10px; color: #33454f; }
-.chip.geprueft { background: var(--meer-hell); color: var(--meer); font-weight: 600; }
-.chip.frei { background: var(--gut-hell); color: #11502b; font-weight: 600; }
-.status { font-size: 12.5px; color: var(--leise); display: flex; gap: 6px; align-items: flex-start; }
-.status::before { content: ""; flex: 0 0 13px; height: 13px; margin-top: 2px; border-radius: 50%; border: 1.5px solid currentColor;
-  background: linear-gradient(currentColor, currentColor) 5px 2px / 1.5px 5px no-repeat, linear-gradient(currentColor, currentColor) 5px 6px / 4px 1.5px no-repeat; }
-.status .frei { color: var(--sehr); font-weight: 600; }
-.aktionen { display: flex; flex-direction: column; gap: 8px; }
-.knopf { display: flex; justify-content: center; align-items: center; gap: 8px; text-align: center; text-decoration: none; font-weight: 650;
-  font-size: 15px; border-radius: var(--r-klein); padding: 12px 14px; background: var(--meer); color: #fff; min-height: 46px; }
-.knopf:hover { background: var(--meer-2); }
-.knopf.zart { background: var(--meer-hell); color: var(--meer); }
-.bestpreis { font-size: 14px; color: var(--leise); text-align: center; margin-top: -2px; }
-.bestpreis b { color: var(--tinte); }
-.nebenlinks { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13.5px; }
-.nebenlinks a { color: var(--meer); text-decoration: none; padding: 4px 0; }
-.nebenlinks a::after { content: " ↗"; font-size: 11px; }
-.nebenlinks a:hover { text-decoration: underline; }
-details.weitere summary, details.erklaerung summary { cursor: pointer; font-size: 14px; color: var(--meer); font-weight: 600; padding: 4px 0; list-style: none; }
-details summary::-webkit-details-marker { display: none; }
-details.weitere summary::before, details.erklaerung summary::before { content: "▸"; display: inline-block; width: 14px; transition: transform .15s; }
-details[open].weitere summary::before, details[open].erklaerung summary::before { transform: rotate(90deg); }
-.preisliste { list-style: none; margin: 6px 0 0; padding: 0; font-size: 14px; }
-.preisliste li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--sand-2); }
-.preisliste li:last-child { border-bottom: 0; }
-.preisliste a { text-decoration: none; }
-.preisliste span:last-child { font-weight: 650; font-variant-numeric: tabular-nums; }
-.rechnung { font-size: 14px; background: var(--sand); border-radius: var(--r-klein); padding: 10px 12px; margin-top: 6px; }
+.hinweis { font-size: 13px; color: var(--warn-ink); background: var(--warn); border-radius: 10px; padding: 8px 10px; line-height: 1.4; }
+.anbieter { display: grid; gap: 0; font-size: 14px; }
+.anbieter li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--linie-2); }
+.anbieter li:last-child { border-bottom: 0; }
+.anbieter li.best span:last-child { color: var(--sehr); font-weight: 800; }
+.anbieter li span:last-child { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.anbieter a { text-decoration: none; }
+ul.anbieter { list-style: none; margin: 0; padding: 0; }
+.knopf { display: flex; justify-content: center; align-items: center; gap: 8px; text-align: center; text-decoration: none; font-weight: 750; font-size: 15.5px;
+  border-radius: var(--r-k); padding: 12px 14px; background: var(--primaer); color: #fff; min-height: 48px; }
+.knopf:hover { background: var(--primaer-2); }
+.knopf.zweit { background: var(--primaer-hell); color: var(--primaer); }
+.knopf svg.i { width: 17px; height: 17px; }
+.k-links { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 13.5px; }
+.k-links a, .k-links button { color: var(--primaer); text-decoration: none; padding: 4px 0; background: none; border: 0; cursor: pointer; font-size: 13.5px; }
+.k-links a::after { content: " ↗"; font-size: 11px; }
+.k-links a:hover, .k-links button:hover { text-decoration: underline; }
+.stand { display: flex; align-items: flex-start; gap: 7px; font-size: 12.5px; color: var(--leise); line-height: 1.4; }
+.stand i { flex: 0 0 8px; height: 8px; border-radius: 50%; background: var(--zart); margin-top: 5px; }
+.stand.live i { background: #16a34a; }
+details.mehr-info summary { cursor: pointer; font-size: 14px; color: var(--primaer); font-weight: 650; list-style: none; padding: 2px 0; }
+details.mehr-info summary::-webkit-details-marker { display: none; }
+details.mehr-info summary::before { content: "▸"; display: inline-block; width: 14px; transition: transform .15s; }
+details[open].mehr-info summary::before { transform: rotate(90deg); }
+.rechnung { font-size: 13.5px; background: var(--bg); border-radius: var(--r-k); padding: 10px 12px; margin-top: 6px; }
 .rechnung p { margin: 4px 0; } .rechnung ul { margin: 4px 0; padding-left: 18px; }
 .rechnung table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 13px; }
-.rechnung td { padding: 4px 0; border-top: 1px solid var(--linie); } .rechnung td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
-.verlauf { width: 100%; height: 44px; display: block; }
-.legende { font-size: 12px; color: var(--leise); }
+.rechnung td { padding: 4px 0; border-top: 1px solid var(--linie); } .rechnung td:last-child { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; padding-left: 8px; }
 
 /* map */
-.kartenbox { background: #cfe5ea; border: 1px solid var(--linie); border-radius: var(--r); overflow: hidden; box-shadow: var(--schatten); }
-.lagekarte { display: block; width: 100%; height: auto; max-height: 70vh; touch-action: manipulation; }
-.lagekarte .land { fill: #f6f1e6; stroke: #a9c6cd; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
-.lagekarte .ort { fill: #4d5d65; font-weight: 700; paint-order: stroke; stroke: #f6f1e6; stroke-linejoin: round; letter-spacing: .02em; }
+.kartenbox { background: #cfe3ec; border: 1px solid var(--linie); border-radius: var(--r); overflow: hidden; box-shadow: var(--schatten); }
+.kartenbox[hidden] { display: none; }
+.lagekarte { display: block; width: 100%; height: auto; max-height: 68vh; touch-action: manipulation; }
+.lagekarte .land { fill: #f7f3ea; stroke: #a9c4cf; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.lagekarte .ort { fill: #4b5a66; font-weight: 700; paint-order: stroke; stroke: #f7f3ea; stroke-linejoin: round; }
 .punkt { stroke: #fff; stroke-width: 1.5; vector-effect: non-scaling-stroke; cursor: pointer; }
 .punkt.top { fill: var(--top); } .punkt.sehr_gut { fill: var(--sehr); } .punkt.gut { fill: var(--gut); }
-.punkt.fair { fill: var(--fair); } .punkt.teuer { fill: var(--teuer); } .punkt.keine { fill: #d6d0c5; }
+.punkt.fair { fill: var(--fair); } .punkt.teuer { fill: var(--teuer); } .punkt.keine, .punkt.laedt { fill: #9aa3b0; }
 .punkt.gewaehlt, .punkt:focus { stroke: var(--tinte); stroke-width: 3; outline: none; }
-.karte-info { background: var(--karte); padding: 10px 12px; font-size: 14px; display: grid; gap: 6px; }
+.karte-info { background: var(--flaeche); padding: 10px 12px; font-size: 14px; display: grid; gap: 6px; }
 .karte-info:empty { display: none; }
-.karte-info button { font: inherit; text-align: left; border: 1px solid var(--linie); border-radius: 10px; padding: 8px 10px;
-  background: var(--karte); color: var(--tinte); cursor: pointer; display: flex; justify-content: space-between; gap: 8px; }
-.karte-info button:first-of-type { border-color: var(--meer); }
-.karte-info button span:last-child { font-weight: 700; white-space: nowrap; }
+.karte-info button { text-align: left; border: 1px solid var(--linie); border-radius: 10px; padding: 8px 10px; background: #fff; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; }
+.karte-info button span:last-child { font-weight: 750; white-space: nowrap; }
 .karte-info .klein { color: var(--leise); font-size: 12px; }
-.karte-legende { margin: 0; padding: 8px 12px 10px; font-size: 12px; color: var(--leise); background: var(--karte); display: flex; flex-wrap: wrap; gap: 4px 12px; border-top: 1px solid var(--sand-2); }
+.karte-legende { margin: 0; padding: 8px 12px 10px; font-size: 12px; color: var(--leise); background: var(--flaeche); display: flex; flex-wrap: wrap; gap: 4px 12px; border-top: 1px solid var(--linie-2); }
 .karte-legende i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
 
-/* method and questions */
-#methode, #fragen { max-width: 780px; }
-.schritte { list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 10px; counter-reset: schritt; }
-.schritte li { background: var(--karte); border: 1px solid var(--linie); border-radius: var(--r); padding: 12px 14px 12px 52px; position: relative; counter-increment: schritt; }
-.schritte li::before { content: counter(schritt); position: absolute; left: 14px; top: 12px; width: 26px; height: 26px; border-radius: 50%;
-  background: var(--meer); color: #fff; font: 700 14px/26px var(--serif); text-align: center; }
-.stufen { margin: 0; display: grid; gap: 10px; } .stufen div { display: grid; grid-template-columns: 150px 1fr; gap: 10px; align-items: start; }
-.stufen dt { margin: 0; } .stufen dd { margin: 0; font-size: 14px; }
-.tabelle { overflow-x: auto; } .tabelle table { border-collapse: collapse; font-size: 14px; min-width: 520px; width: 100%; background: var(--karte); border-radius: var(--r-klein); overflow: hidden; }
-.tabelle th, .tabelle td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--sand-2); vertical-align: top; }
-.tabelle th { background: var(--sand-2); font-weight: 650; }
-#fragen details { background: var(--karte); border: 1px solid var(--linie); border-radius: var(--r-klein); padding: 12px 14px; margin-bottom: 8px; }
-#fragen summary { cursor: pointer; font-weight: 650; }
-.klein { font-size: 13px; color: var(--leise); }
+/* flights */
+.anbieter-box { background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--r); box-shadow: var(--schatten); padding: 14px; margin-bottom: 16px; }
+.anbieter-box h3 { margin: 0 0 4px; font-size: 16.5px; }
+.anbieter-box p { margin: 0 0 10px; font-size: 14px; color: var(--leise); }
+.anbieter-knoepfe { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.kalender-box { background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--r); box-shadow: var(--schatten); padding: 14px; margin-bottom: 16px; }
+.kalender-box h3 { margin: 0 0 2px; font-size: 16.5px; }
+.kalender-box > p { margin: 0 0 10px; font-size: 13.5px; color: var(--leise); }
+.monate { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.monat h4 { margin: 0 0 6px; font-size: 14.5px; }
+.tage { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.tage .wt { font-size: 11px; color: var(--zart); text-align: center; padding-bottom: 2px; }
+.tag { border: 0; border-radius: 9px; background: var(--bg); min-height: 46px; padding: 4px 2px; display: grid; align-content: center; justify-items: center; gap: 1px; font-size: 12.5px; cursor: default; color: var(--zart); }
+.tag b { font-weight: 650; color: var(--tinte); font-size: 13px; }
+.tag small { font-size: 10.5px; font-variant-numeric: tabular-nums; font-weight: 700; }
+.tag.preis { cursor: pointer; color: var(--tinte); }
+.tag.preis.billig { background: #dff3e6; } .tag.preis.billig small { color: var(--gut-ink); }
+.tag.preis.mittel { background: #f1f3f6; } .tag.preis.mittel small { color: #475569; }
+.tag.preis.teuer { background: #fde9dd; } .tag.preis.teuer small { color: #8a2f0a; }
+.tag.gewaehlt { outline: 2.5px solid var(--primaer); outline-offset: -1px; }
+.tag.leer { visibility: hidden; }
+.tag.vorbei { opacity: .35; }
+.legende { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--leise); margin-top: 10px; }
+.legende i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 5px; vertical-align: -2px; }
+.flugweg { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 
-footer { margin-top: 40px; background: var(--tinte); color: #d6dde0; font-size: 13.5px; }
+/* how it works, questions, footer */
+.schritte { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); counter-reset: s; }
+.schritte li { background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--r); padding: 16px 16px 16px 60px; position: relative; counter-increment: s; font-size: 14.5px; color: var(--leise); }
+.schritte li b { display: block; color: var(--tinte); font-size: 16px; margin-bottom: 2px; }
+.schritte li::before { content: counter(s); position: absolute; left: 16px; top: 16px; width: 30px; height: 30px; border-radius: 50%; background: var(--primaer); color: #fff; font-weight: 800; display: grid; place-items: center; }
+.stufen-liste { display: grid; gap: 8px; margin: 12px 0 0; font-size: 14px; }
+.stufen-liste div { display: grid; grid-template-columns: 150px 1fr; gap: 10px; align-items: start; }
+.fragen details { background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--r-k); padding: 13px 15px; margin-bottom: 8px; }
+.fragen summary { cursor: pointer; font-weight: 650; }
+.fragen p { margin: 8px 0 2px; color: var(--leise); font-size: 14.5px; }
+.schmal { max-width: 820px; }
+footer { margin-top: 36px; background: var(--nacht); color: #c9d6e0; font-size: 13.5px; }
 footer .innen { padding-top: 26px; padding-bottom: 34px; }
-footer a { color: #fff; }
-footer .marke { color: #fff; margin-bottom: 10px; }
-footer .marke b { color: #7fd0d6; }
+footer p { margin: 6px 0; max-width: 820px; }
+footer .marke { margin-bottom: 8px; }
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <linearGradient id="verlauf-skala" x1="0" x2="1" y1="0" y2="0">
-      <stop offset="0" stop-color="#cfeedb"/><stop offset=".5" stop-color="#efebe3"/><stop offset="1" stop-color="#f9dccd"/>
+      <stop offset="0" stop-color="#cdeed8"/><stop offset=".5" stop-color="#eef0f3"/><stop offset="1" stop-color="#fbd9c6"/>
     </linearGradient>
-    <symbol id="haken" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10" fill="#0b5e66"/><path d="M5.5 10.5l3 3 6-7" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-bett" viewBox="0 0 24 24"><path d="M3 18V6M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5M7 11.5a1.5 1.5 0 1 0 0-.01"/></symbol>
+    <symbol id="i-flug" viewBox="0 0 24 24"><path d="M10.5 13.5L3 11l1.5-1.5 7.5 1 4-4.5c1-1 2.6-1.6 3.4-.8s.2 2.4-.8 3.4l-4.5 4 1 7.5L14.5 21 12 13.5l-3 3V19l-1.5 1L6 17l-3-1.5 1-1.5h2.5z"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+    <symbol id="i-kal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/></symbol>
+    <symbol id="i-suche" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+    <symbol id="i-haken" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M7.8 12.4l2.8 2.8 5.6-6"/></symbol>
+    <symbol id="i-pool" viewBox="0 0 24 24"><path d="M2.5 17c1.6 0 2.4-1 4-1s2.4 1 4 1 2.4-1 4-1 2.4 1 4 1 2.4-1 3-1M2.5 21c1.6 0 2.4-1 4-1s2.4 1 4 1 2.4-1 4-1 2.4 1 4 1 2.4-1 3-1M8 14V5.5a2 2 0 0 1 4 0M16 14V5.5a2 2 0 0 0-4 0M8 8.5h8M8 11.5h8"/></symbol>
+    <symbol id="i-strand" viewBox="0 0 24 24"><path d="M4 11a8 8 0 0 1 16 0zM12 11v9M7 20h10"/></symbol>
+    <symbol id="i-stern" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/></symbol>
+    <symbol id="i-tasse" viewBox="0 0 24 24"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10.5h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5v2.5M12 3.5v2.5"/></symbol>
+    <symbol id="i-karte" viewBox="0 0 24 24"><path d="M3 6.5l6-2 6 2 6-2v13l-6 2-6-2-6 2zM9 4.5v13M15 6.5v13"/></symbol>
+    <symbol id="i-villa" viewBox="0 0 24 24"><path d="M3 11l9-6.5 9 6.5M5 9.8V20h14V9.8M10 20v-5h4v5"/></symbol>
+    <symbol id="i-hotel" viewBox="0 0 24 24"><path d="M5 20.5V4.5a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v16M3 20.5h18M9 7h1.5M13.5 7H15M9 10.5h1.5M13.5 10.5H15M9 14h1.5M13.5 14H15M10.5 20.5v-3h3v3"/></symbol>
+    <symbol id="i-pension" viewBox="0 0 24 24"><path d="M4 20.5V11l8-6 8 6v9.5M4 20.5h16M9.5 20.5v-5.5h5v5.5M8 11.5h0M16 11.5h0"/></symbol>
+    <symbol id="i-luxus" viewBox="0 0 24 24"><path d="M6.5 4h11L21 9l-9 11L3 9zM3 9h18M9.5 4L12 9l2.5-5M12 9v11"/></symbol>
+    <symbol id="i-pfeil" viewBox="0 0 24 24"><path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5"/></symbol>
+    <symbol id="i-schild" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z"/><path d="M8.8 12.2l2.2 2.2 4.4-4.6"/></symbol>
+    <symbol id="i-euro" viewBox="0 0 24 24"><path d="M17.5 6.5A7 7 0 1 0 17.5 17.5M4 10.5h9M4 13.5h9"/></symbol>
   </defs>
 </svg>
-<div class="leiste"><div class="innen">
-  <a class="marke" href="#">
-    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0b5e66"/><circle cx="16" cy="14" r="6" fill="#f2b544"/><path d="M4 22c4-3 8-3 12 0s8 3 12 0v6H4z" fill="#e3f1f1"/></svg>
-    <span>Fair<b>Stay</b> Bali</span><span class="beta">Beta</span></a>
-  <nav aria-label="Abschnitte"><a href="#angebote">Unterkünfte</a><a href="#fluege" id="nav-fluege" hidden>Flüge</a><a href="#methode">So prüfen wir</a><a href="#fragen">Fragen</a></nav>
-</div></div>
-<header class="held"><div class="innen">
-  <h1>Faire Preise für <em>Bali</em>, ehrlich erklärt.</h1>
-  <p class="unterzeile">Wir vergleichen jeden Morgen die Preise von Villen, Hotels und Pensionen mit ähnlichen Unterkünften für dieselben Nächte. Du siehst sofort, ob ein Preis gut ist, und warum.</p>
-  <ul class="versprechen">
-    <li><svg aria-hidden="true"><use href="#haken"/></svg>Jeder Preis mit Rechnung</li>
-    <li><svg aria-hidden="true"><use href="#haken"/></svg>Kein Ranking gegen Geld</li>
-    <li><svg aria-hidden="true"><use href="#haken"/></svg>Gesamtpreis mit Steuern</li>
-  </ul>
-  <figure class="lesehilfe" aria-label="So liest du das Preis-Barometer">
-    <figcaption>So liest du jede Karte</figcaption>
-    <svg viewBox="0 0 300 52" role="img" aria-label="Beispiel: Striche sind ähnliche Unterkünfte, die Linie der faire Preis, der Punkt dieser Preis">
-      <rect x="0" y="18" width="300" height="12" rx="6" fill="url(#verlauf-skala)"/>
-      <g stroke="rgba(18,35,46,.32)" stroke-width="1.5"><line x1="62" x2="62" y1="19" y2="29"/><line x1="98" x2="98" y1="19" y2="29"/><line x1="121" x2="121" y1="19" y2="29"/><line x1="140" x2="140" y1="19" y2="29"/><line x1="158" x2="158" y1="19" y2="29"/><line x1="171" x2="171" y1="19" y2="29"/><line x1="190" x2="190" y1="19" y2="29"/><line x1="214" x2="214" y1="19" y2="29"/><line x1="251" x2="251" y1="19" y2="29"/></g>
-      <line x1="150" x2="150" y1="12" y2="35" stroke="#12232e" stroke-width="2"/>
-      <circle cx="44" cy="24" r="8" fill="#1f8a4c" stroke="#fff" stroke-width="2.5"/>
-      <text x="44" y="48" text-anchor="middle" class="ltext">dieser Preis</text>
-      <text x="150" y="48" text-anchor="middle" class="ltext">fairer Preis</text>
-      <text x="232" y="11" text-anchor="middle" class="ltext">ähnliche Unterkünfte</text>
-    </svg>
-    <p>Jeder Strich ist eine ähnliche Unterkunft für dieselben Nächte. Liegt der Punkt weit links, ist der Preis gut.</p>
-  </figure>
-  <div class="zahlen">{{ZAHLEN}}</div>
-  <div class="stand">{{STAND}}</div>
-  <p class="banner">{{HINWEIS}}</p>
-  <svg class="welle" viewBox="0 0 1200 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22c150-18 300-18 450 0s300 18 450 0 225-14 300-8v26H0z" fill="#faf6ef"/></svg>
-</div></header>
-<main class="innen">
-  <section class="abschnitt" id="beste-abschnitt" hidden>
-    <h2>Die besten Preise gerade</h2>
-    <p class="unter">Deutlich unter dem fairen Preis und günstiger als fast alle ähnlichen Unterkünfte.</p>
-    <div class="beste"></div>
-  </section>
-  <section class="abschnitt" id="angebote">
-    <h2>Alle Angebote</h2>
-    <p class="unter">Preise pro Nacht für zwei Personen. Grün heißt: günstiger als üblich.</p>
-    <div class="tabs" role="group" aria-label="Klasse"></div>
-    <div class="filter">
-      <button type="button" class="kartenknopf" aria-pressed="false" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 3l4.5-1.5 5 2L15 2v11l-4.5 1.5-5-2L1 14z M5.5 1.5v11 M10.5 3.5v11" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>Karte</button>
-      <select id="gegend" aria-label="Gegend"><option value="">Alle Gegenden</option></select>
-      <select id="anreise" aria-label="Anreise"><option value="">Jede Anreise</option></select>
-      <select id="budget" aria-label="Budget pro Nacht"><option value="">Jedes Budget</option>
-        <option value="50">bis 50 € / Nacht</option><option value="100">bis 100 € / Nacht</option>
-        <option value="150">bis 150 € / Nacht</option><option value="250">bis 250 € / Nacht</option>
-        <option value="400">bis 400 € / Nacht</option></select>
-      <select id="strand" aria-label="Weg zum Strand"><option value="">Strand egal</option>
-        <option value="5">Strand bis 5 Min.</option><option value="10">Strand bis 10 Min.</option>
-        <option value="20">Strand bis 20 Min.</option></select>
-      <label><input type="checkbox" id="eigenerpool"> Eigener Pool</label>
-      <label><input type="checkbox" id="nurdeals"> Nur sehr gute Preise</label>
-      <select id="sortierung" aria-label="Sortierung">
-        <option value="bewertung">Beste Bewertung zuerst</option>
-        <option value="ersparnis">Größte Ersparnis zuerst</option>
-        <option value="preis">Niedrigster Preis zuerst</option>
-      </select>
+
+<header class="held">
+  <div class="held-hintergrund"><svg class="held-bild" viewBox="0 0 1200 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <circle cx="930" cy="150" r="70" fill="#ffc857" opacity=".9"/>
+    <circle cx="930" cy="150" r="110" fill="#ffc857" opacity=".12"/>
+    <path d="M0 200c120-22 240-22 360 0s240 22 360 0 240-22 360 0 120 12 120 12v48H0z" fill="#1aa3a6" opacity=".35"/>
+    <path d="M0 222c140-16 280-16 420 0s280 16 420 0 280-16 360-6v44H0z" fill="#0c6f86" opacity=".55"/>
+    <g fill="#072f4a" opacity=".85">
+      <path d="M1060 260c4-60 2-110-14-160l6-2c16 50 20 100 16 162z"/>
+      <path d="M1050 104c-30-14-62-10-86 8 26-4 54 0 80 10zM1052 100c-8-30-30-50-60-56 22 12 40 30 52 58zM1054 100c14-28 40-42 70-42-26 8-48 22-64 46zM1056 104c32-6 62 6 82 30-24-14-52-20-80-20zM1050 108c-24 12-40 34-44 62 12-24 28-44 48-56z"/>
+      <path d="M140 260c2-44 0-80-10-116l5-1c11 36 14 72 12 117z"/>
+      <path d="M132 146c-22-10-46-6-64 6 20-2 40 0 60 8zM134 142c-6-22-22-36-44-40 16 8 30 22 38 42zM136 142c10-20 30-30 52-30-20 6-36 16-48 34zM137 146c24-4 46 4 60 22-18-10-38-14-58-14z"/>
+    </g>
+  </svg></div>
+  <div class="innen">
+    <div class="oben">
+      <a class="marke" href="#" aria-label="FairStay Bali, zum Anfang">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#fff" opacity=".14"/><circle cx="16" cy="14" r="6" fill="#ffc857"/><path d="M4 22c4-3 8-3 12 0s8 3 12 0v6H4z" fill="#58c4c9"/></svg>
+        <span>Fair<b>Stay</b> Bali</span></a>
+      <nav aria-label="Seite"><a href="#so-gehts" class="breit">So funktioniert’s</a><a href="#fragen">Fragen</a></nav>
     </div>
-    <p class="zusammenfassung" aria-live="polite"></p>
-    <div class="ergebnis">
-      <div class="kartenbox" hidden>
-        <svg class="lagekarte" role="group" aria-label="Karte der Angebote"></svg>
+    <div class="held-text">
+      <h1>Bali zum <em>fairen Preis</em>.</h1>
+      <p>Gib deine Reisedaten ein: Wir vergleichen die Preise der großen Buchungsseiten und sagen dir ehrlich, ob ein Angebot wirklich gut ist.</p>
+    </div>
+    <div class="suchbox">
+      <div class="reiter" role="tablist" aria-label="Was suchst du?">
+        <button type="button" role="tab" id="reiter-hotels" aria-controls="form-hotels" aria-selected="true"><svg class="i" aria-hidden="true"><use href="#i-bett"/></svg>Unterkünfte</button>
+        <button type="button" role="tab" id="reiter-fluege" aria-controls="form-fluege" aria-selected="false"><svg class="i" aria-hidden="true"><use href="#i-flug"/></svg>Flüge</button>
+      </div>
+      <form class="formular hotels" id="form-hotels" role="tabpanel" aria-labelledby="reiter-hotels" novalidate>
+        <div class="feld">
+          <label for="h-gegend">Wohin auf Bali?</label>
+          <div class="eingabe"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg><select id="h-gegend"><option value="">Ganz Bali</option></select></div>
+        </div>
+        <div class="zeile2">
+          <div class="feld">
+            <label for="h-an">Anreise</label>
+            <div class="eingabe datum"><svg class="i" aria-hidden="true"><use href="#i-kal"/></svg><input type="date" id="h-an" required></div>
+          </div>
+          <div class="feld">
+            <label for="h-ab">Abreise</label>
+            <div class="eingabe datum"><svg class="i" aria-hidden="true"><use href="#i-kal"/></svg><input type="date" id="h-ab" required></div>
+            <div class="naechte-hinweis" id="h-naechte" aria-live="polite"></div>
+          </div>
+        </div>
+        <div class="feld">
+          <span class="beschriftung" id="h-gaeste-l">Gäste und Zimmer</span>
+          <button type="button" class="eingabe" id="h-gaeste" aria-labelledby="h-gaeste-l h-gaeste-t" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#i-person"/></svg><span id="h-gaeste-t"></span></button>
+        </div>
+        <button type="submit" class="suchknopf"><svg class="i" aria-hidden="true"><use href="#i-suche"/></svg>Preise vergleichen</button>
+      </form>
+      <form class="formular fluege" id="form-fluege" role="tabpanel" aria-labelledby="reiter-fluege" hidden novalidate>
+        <div class="feld">
+          <label for="f-von">Abflug von</label>
+          <div class="eingabe"><svg class="i" aria-hidden="true"><use href="#i-flug"/></svg><select id="f-von"></select></div>
+        </div>
+        <div class="zeile2">
+          <div class="feld">
+            <label for="f-hin">Hinflug</label>
+            <div class="eingabe datum"><svg class="i" aria-hidden="true"><use href="#i-kal"/></svg><input type="date" id="f-hin" required></div>
+          </div>
+          <div class="feld">
+            <label for="f-rueck">Rückflug</label>
+            <div class="eingabe datum"><svg class="i" aria-hidden="true"><use href="#i-kal"/></svg><input type="date" id="f-rueck"></div>
+            <div class="naechte-hinweis" id="f-naechte" aria-live="polite"></div>
+          </div>
+        </div>
+        <div class="feld">
+          <span class="beschriftung" id="f-reisende-l">Reisende</span>
+          <button type="button" class="eingabe" id="f-reisende" aria-labelledby="f-reisende-l f-reisende-t" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#i-person"/></svg><span id="f-reisende-t"></span></button>
+        </div>
+        <div class="feld">
+          <label for="f-klasse">Klasse</label>
+          <div class="eingabe"><select id="f-klasse"><option value="1">Economy</option><option value="2">Premium Economy</option><option value="3">Business</option><option value="4">First</option></select></div>
+        </div>
+        <button type="submit" class="suchknopf"><svg class="i" aria-hidden="true"><use href="#i-suche"/></svg>Flüge vergleichen</button>
+        <label class="kontrolle unter-zeile"><input type="checkbox" id="f-einfach"> Nur Hinflug</label>
+      </form>
+    </div>
+  </div>
+</header>
+
+<main class="innen">
+  <div class="vorteile" aria-label="Was FairStay anders macht">
+    <span><svg class="i" aria-hidden="true"><use href="#i-haken"/></svg>Preise der großen Buchungsseiten</span>
+    <span><svg class="i" aria-hidden="true"><use href="#i-haken"/></svg>Gesamtpreis inklusive Steuern</span>
+    <span><svg class="i" aria-hidden="true"><use href="#i-haken"/></svg>Ehrliche Bewertung, kein gekauftes Ranking</span>
+  </div>
+
+  <section class="abschnitt" id="hotels" aria-labelledby="hotels-titel">
+    <div class="ergebnis-kopf">
+      <div><h2 id="hotels-titel">Unterkünfte</h2><p id="h-zusammenfassung"></p></div>
+    </div>
+    <div class="modus" id="h-modus" role="status"></div>
+    <div class="werkzeug" role="group" aria-label="Art der Unterkunft" id="h-arten"></div>
+    <div class="werkzeug" role="group" aria-label="Filter und Sortierung">
+      <select class="chip" id="h-sortierung" aria-label="Sortierung">
+        <option value="empfohlen">Empfohlen</option><option value="preis">Günstigste zuerst</option>
+        <option value="ersparnis">Größte Ersparnis</option><option value="note">Beste Bewertung</option><option value="strand">Nah am Strand</option>
+      </select>
+      <select class="chip" id="h-budget" aria-label="Budget pro Nacht"><option value="0">Jedes Budget</option>
+        <option value="50">bis 50 € / Nacht</option><option value="100">bis 100 € / Nacht</option><option value="150">bis 150 € / Nacht</option>
+        <option value="250">bis 250 € / Nacht</option><option value="400">bis 400 € / Nacht</option></select>
+      <select class="chip" id="h-strand" aria-label="Weg zum Strand"><option value="0">Strand egal</option>
+        <option value="5">Strand bis 5 Min.</option><option value="10">Strand bis 10 Min.</option><option value="20">Strand bis 20 Min.</option></select>
+      <button type="button" class="chip" id="h-gute" aria-pressed="false">Nur gute Preise</button>
+      <button type="button" class="chip" id="h-top-note" aria-pressed="false">Bewertung 4,5+</button>
+      <button type="button" class="chip" id="h-fruehstueck" aria-pressed="false">Mit Frühstück</button>
+      <button type="button" class="chip karte-knopf" id="h-karte" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-karte"/></svg>Karte</button>
+    </div>
+    <div class="raster" id="h-raster">
+      <div class="kartenbox" id="h-kartenbox" hidden>
+        <svg class="lagekarte" role="group" aria-label="Karte der Unterkünfte"></svg>
         <div class="karte-info" aria-live="polite"></div>
         <p class="karte-legende"></p>
       </div>
       <div>
-        <div class="liste"></div>
-        <button class="mehr-knopf" type="button" hidden>Mehr anzeigen</button>
+        <div class="liste" id="h-liste"></div>
+        <button class="mehr" type="button" id="h-mehr" hidden>Mehr anzeigen</button>
       </div>
     </div>
   </section>
-  <section class="abschnitt" id="fluege" hidden>
-    <h2>Flüge nach Bali</h2>
-    <p class="unter flug-stand"></p>
-    <div class="tabs" role="group" aria-label="Abflughafen"></div>
-    <div class="filter">
-      <select id="flugmonat" aria-label="Monat"><option value="">Jeder Monat</option></select>
-      <label><input type="checkbox" id="flugdeals"> Nur sehr gute Preise</label>
-      <select id="flugsortierung" aria-label="Sortierung der Flüge">
-        <option value="bewertung">Beste Bewertung zuerst</option>
-        <option value="ersparnis">Größte Ersparnis zuerst</option>
-        <option value="preis">Niedrigster Preis zuerst</option>
-        <option value="datum">Frühester Abflug zuerst</option>
-      </select>
+
+  <section class="abschnitt" id="fluege" aria-labelledby="fluege-titel" hidden>
+    <div class="ergebnis-kopf">
+      <div><h2 id="fluege-titel">Flüge nach Bali</h2><p id="f-zusammenfassung"></p></div>
     </div>
-    <p class="zusammenfassung" aria-live="polite"></p>
-    <div class="liste"></div>
-    <button class="mehr-knopf" type="button" hidden>Mehr anzeigen</button>
+    <div class="anbieter-box">
+      <h3>Live-Preise für genau deine Reise</h3>
+      <p id="f-anbieter-text"></p>
+      <div class="anbieter-knoepfe" id="f-anbieter"></div>
+    </div>
+    <div class="modus" id="f-modus" role="status" hidden></div>
+    <div class="liste" id="f-liste"></div>
+    <div class="kalender-box" id="f-kalender-box">
+      <h3>Günstige Reisetage</h3>
+      <p id="f-kalender-text"></p>
+      <div class="monate" id="f-kalender"></div>
+      <div class="legende"><span><i style="background:#dff3e6"></i>günstig</span><span><i style="background:#f1f3f6"></i>mittel</span><span><i style="background:#fde9dd"></i>teuer</span><span>Tippen wählt den Hinflug</span></div>
+    </div>
   </section>
-  {{METHODE}}
-  {{FRAGEN}}
+
+  <section class="abschnitt schmal" id="so-gehts" aria-labelledby="so-titel">
+    <h2 id="so-titel">So funktioniert FairStay</h2>
+    <ol class="schritte">
+      <li><b>Reise eingeben</b>Gegend, Reisedaten, Gäste. Für Flüge Abflughafen, Daten, Reisende und Klasse.</li>
+      <li><b>Wir vergleichen</b>Die Preise von Agoda, Booking.com, Expedia, Trip.com und weiteren Seiten, und rechnen aus ähnlichen Unterkünften für dieselben Nächte einen fairen Preis.</li>
+      <li><b>Du buchst direkt</b>Beim Anbieter deiner Wahl, mit deinen Daten schon eingetragen. Ohne Aufpreis, ohne Konto bei uns.</li>
+    </ol>
+    <h3 style="margin:22px 0 4px;font-size:18px">Was die Bewertung bedeutet</h3>
+    <div class="stufen-liste" id="stufen-liste"></div>
+  </section>
+
+  <section class="abschnitt schmal fragen" id="fragen" aria-labelledby="fragen-titel">
+    <h2 id="fragen-titel">Fragen</h2>
+    <details><summary>Wie aktuell sind die Preise?</summary><p id="frage-aktuell"></p></details>
+    <details><summary>Kann ich hier buchen?</summary><p>Nein. FairStay vergleicht und bewertet. Gebucht wird beim Anbieter, zu dem dich der Knopf bringt; deine Reisedaten und Gäste sind dort schon eingetragen. Prüfe dort Zimmer, Stornobedingungen und Endpreis.</p></details>
+    <details><summary>Woher kommt der „faire Preis“?</summary><p>Für dieselben Nächte nehmen wir 8 bis 20 ähnliche Unterkünfte: gleiche Klasse, gleiche oder benachbarte Gegend, ähnliche Größe, gleiche Art von Pool. Ihr mittlerer Preis (Median) ist der Ausgangspunkt; Unterschiede wie Strandnähe, Frühstück, Personal oder Bewertung rechnen wir heraus. Jede Karte zeigt die Rechnung.</p></details>
+    <details><summary>Warum steht bei manchen Unterkünften „Keine Bewertung“?</summary><p>Weil wir lieber nichts sagen als etwas Falsches: Es gab zu wenige ähnliche Unterkünfte, die Hotelklasse ist noch unbekannt, oder der Preis war so niedrig, dass vermutlich nur ein Zimmer statt der ganzen Unterkunft angeboten wird.</p></details>
+    <details><summary>Sind die Preise mit Steuern?</summary><p>Ja, wir zeigen den Gesamtpreis für deinen Aufenthalt. Viele Seiten nennen in Vergleichen Preise ohne Bali-Steuer und Service (21 %); die rechnen wir dazu und schreiben dann „ca.“. Der Endpreis steht beim Anbieter.</p></details>
+    <details><summary>Verdient FairStay an den Links?</summary><p id="frage-geld"></p></details>
+    <details><summary>Warum keine Preise von Airbnb?</summary><p>Airbnb bietet keine offene Schnittstelle und verbietet das automatische Auslesen. Bei Villen findest du deshalb den Link „Ähnliche bei Airbnb“: Airbnbs eigene Suche rund um die Villa, mit deinen Daten und Gästen.</p></details>
+  </section>
 </main>
+
 <footer><div class="innen">
   <div class="marke"><span>Fair<b>Stay</b> Bali</span></div>
-  <p>Unterkünfte: Preise pro Nacht für 2 Personen, aus Google Hotels (mit Steuern und Gebühren) und aus dem
-    Preisvergleich von Tripadvisor über Xotelo (oft ohne Steuern); verglichen wird nur innerhalb einer Quelle. {{FUSS}}</p>
-  <p>FairStay Bali ist ein Prototyp. {{STAND}}</p>
+  <p id="fuss-quellen"></p>
+  <p id="fuss-stand"></p>
 </div></footer>
+
+<dialog id="dlg-gaeste" aria-labelledby="dlg-gaeste-titel">
+  <div class="dlg-kopf"><h2 id="dlg-gaeste-titel">Gäste und Zimmer</h2><button type="button" class="dlg-zu" aria-label="Schließen">×</button></div>
+  <div class="dlg-inhalt">
+    <div class="zaehler"><div><b>Erwachsene</b><small>ab 18 Jahren</small></div><div class="stepper" data-feld="erwachsene" data-min="1" data-max="16"><button type="button" aria-label="Weniger Erwachsene">−</button><output></output><button type="button" aria-label="Mehr Erwachsene">+</button></div></div>
+    <div class="zaehler"><div><b>Kinder</b><small>0 bis 17 Jahre</small></div><div class="stepper" data-feld="kinder" data-min="0" data-max="8"><button type="button" aria-label="Weniger Kinder">−</button><output></output><button type="button" aria-label="Mehr Kinder">+</button></div></div>
+    <div class="alter" id="dlg-alter"></div>
+    <div class="zaehler"><div><b>Zimmer</b><small>bei Hotels und Pensionen</small></div><div class="stepper" data-feld="zimmer" data-min="1" data-max="8"><button type="button" aria-label="Weniger Zimmer">−</button><output></output><button type="button" aria-label="Mehr Zimmer">+</button></div></div>
+    <p class="dlg-hinweis">Villen zeigen wir nur, wenn genug Schlafzimmer für alle da sind (bis 2 Personen je Schlafzimmer).</p>
+  </div>
+  <div class="dlg-fuss"><button type="button" class="suchknopf" data-fertig>Übernehmen</button></div>
+</dialog>
+
+<dialog id="dlg-reisende" aria-labelledby="dlg-reisende-titel">
+  <div class="dlg-kopf"><h2 id="dlg-reisende-titel">Reisende</h2><button type="button" class="dlg-zu" aria-label="Schließen">×</button></div>
+  <div class="dlg-inhalt">
+    <div class="zaehler"><div><b>Erwachsene</b><small>ab 12 Jahren</small></div><div class="stepper" data-feld="erwachsene" data-min="1" data-max="9"><button type="button" aria-label="Weniger Erwachsene">−</button><output></output><button type="button" aria-label="Mehr Erwachsene">+</button></div></div>
+    <div class="zaehler"><div><b>Kinder</b><small>2 bis 11 Jahre</small></div><div class="stepper" data-feld="kinder" data-min="0" data-max="8"><button type="button" aria-label="Weniger Kinder">−</button><output></output><button type="button" aria-label="Mehr Kinder">+</button></div></div>
+    <div class="alter" id="dlg-flug-alter"></div>
+    <div class="zaehler"><div><b>Babys</b><small>unter 2 Jahren, auf dem Schoß</small></div><div class="stepper" data-feld="babys" data-min="0" data-max="4"><button type="button" aria-label="Weniger Babys">−</button><output></output><button type="button" aria-label="Mehr Babys">+</button></div></div>
+  </div>
+  <div class="dlg-fuss"><button type="button" class="suchknopf" data-fertig>Übernehmen</button></div>
+</dialog>
+
 <script id="daten" type="application/json">{{DATEN}}</script>
+<script>{{BEWERTUNG_JS}}</script>
+<script>{{LINKS_JS}}</script>
 <script>
-const daten = JSON.parse(document.getElementById('daten').textContent);
+'use strict';
+const D = JSON.parse(document.getElementById('daten').textContent);
+const M = FairBewertung.erstellen(D.modell);
+const L = FairLinks;
 const REL = '{{REL}}';
-const SEITE = 24;
-const breit = window.matchMedia('(min-width: 1000px)');
-const zustand = { segment: '', gegend: '', anreise: '', sortierung: 'bewertung', nurDeals: false, zeigen: SEITE,
-  budget: 0, strand: 0, pool: false, karte: breit.matches, gewaehlt: '', liste: [] };
+const SEITE = 20;
+const ZEITZONE = 'Asia/Makassar'; // Bali, UTC+8
+
+// ---------- small helpers ----------
+const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const SVG = 'http://www.w3.org/2000/svg';
-const sv = (tag, attrs) => { const e = document.createElementNS(SVG, tag); for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v); return e; };
-const istDeal = k => k.stufe === 'top' || k.stufe === 'sehr_gut';
+const SVGNS = 'http://www.w3.org/2000/svg';
+const sv = (tag, attrs) => { const e = document.createElementNS(SVGNS, tag); for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v); return e; };
+const icon = (name, cls) => { const s = sv('svg', { class: 'i' + (cls ? ' ' + cls : ''), 'aria-hidden': 'true' }); s.append(sv('use', { href: '#i-' + name })); return s; };
 const euro = v => `${Math.round(v).toLocaleString('de-DE')} €`;
-// today on Bali (UTC+8): arrivals before it are over and are not shown
-const heute = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
-daten.karten = daten.karten.filter(k => k.anreise >= heute);
-daten.anreisen = daten.anreisen.filter(([iso]) => iso >= heute);
-const ersparnis = k => k.markt == null ? -9 : k.markt;
-const schluessel = k => `${k.id}|${k.anreise}`;
+const prozent = v => `${Math.round(Math.abs(v) * 100)} %`;
+const heute = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+const plusTage = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const tageZwischen = (a, b) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 864e5);
+const istTag = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '') && !Number.isNaN(Date.parse(s + 'T12:00:00Z'));
+const tagText = (iso, lang) => new Date(iso + 'T12:00:00Z').toLocaleDateString('de-DE', lang
+  ? { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' } : { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: 'UTC' });
+const nachtWort = n => n === 1 ? '1 Nacht' : `${n} Nächte`;
+const mehrzahl = (n, eins, viele) => `${n} ${n === 1 ? eins : viele}`;
+const sicher = link => { try { const u = new URL(link); return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : ''; } catch (_) { return ''; } };
+// stored times are UTC without zone; shown in Bali time, with how long ago
+function zeitText(utc) {
+  if (!utc) return '';
+  const d = new Date(utc + (utc.length <= 16 ? ':00Z' : ''));
+  const tag = d.toLocaleDateString('de-DE', { timeZone: ZEITZONE, day: 'numeric', month: 'numeric' });
+  const uhr = d.toLocaleTimeString('de-DE', { timeZone: ZEITZONE, hour: '2-digit', minute: '2-digit' });
+  return `${tag}, ${uhr} Uhr`;
+}
+function vorText(utc) {
+  if (!utc) return '';
+  const min = Math.max(0, Math.round((Date.now() - new Date(utc + (utc.length <= 16 ? ':00Z' : '')).getTime()) / 6e4));
+  if (min < 2) return 'gerade eben';
+  if (min < 60) return `vor ${min} Min.`;
+  const std = Math.round(min / 60);
+  return std < 36 ? `vor ${std} Std.` : `vor ${Math.round(std / 24)} Tagen`;
+}
+function link(text, href, cls) { const a = el('a', cls, text); a.href = href; a.target = '_blank'; a.rel = REL; return a; }
 
-// With "every arrival" each accommodation appears once, with its best offer.
-function auswahl(ohneSegment) {
-  let karten = daten.karten;
-  if (zustand.gegend) karten = karten.filter(k => k.gegend === zustand.gegend);
-  if (zustand.anreise) karten = karten.filter(k => k.anreise === zustand.anreise);
-  else {
-    const gesehen = new Set();
-    karten = karten.filter(k => !gesehen.has(k.id) && gesehen.add(k.id));
+const STUFE_NAME = D.modell.STUFEN;
+const RANG = { top: 0, sehr_gut: 1, gut: 2, fair: 3, keine: 4, teuer: 5 };
+const FARBE = { top: '#0b6b35', sehr_gut: '#12803e', gut: '#4fae73', fair: '#7b8494', teuer: '#c2410c', keine: '#9aa3b0', laedt: '#9aa3b0' };
+const ART = { villa: ['villa', 'Villa'], hotel: ['hotel', 'Hotel'], pension: ['pension', 'Pension'] };
+const GEGEND = Object.fromEntries(D.gegenden.map(([id, name, text]) => [id, { name, text }]));
+const gegendName = id => (GEGEND[id] || {}).name || id;
+const istDeal = s => s === 'top' || s === 'sehr_gut';
+
+// ---------- the catalog and the stored offers ----------
+const ORTE = D.orte;
+const ANGEBOTE_VON = new Map();
+for (const a of D.angebote) {
+  if (!ANGEBOTE_VON.has(a.o)) ANGEBOTE_VON.set(a.o, []);
+  ANGEBOTE_VON.get(a.o).push(a);
+}
+const NAME_NR = ORTE.map(o => o.name);
+
+// ========================================================================================================
+// STAYS
+// ========================================================================================================
+const suche = { gegend: '', an: '', ab: '', erwachsene: 2, kinder: [], zimmer: 1, zimmerVonHand: false };
+const filter = { art: '', sortierung: 'empfohlen', budget: 0, strand: 0, gute: false, topNote: false, fruehstueck: false, karte: false, zeigen: SEITE, gewaehlt: -1 };
+const live = { an: '', ab: '', schluessel: '', preise: new Map(), bewertung: new Map(), zeit: '', gefragt: 0, gesamt: 0, laeuft: false, fehler: false, lauf: 0 };
+
+const personen = () => suche.erwachsene + suche.kinder.length;
+const bettPersonen = () => suche.erwachsene + suche.kinder.filter(a => a >= 2).length;
+const autoZimmer = () => Math.max(1, Math.ceil(bettPersonen() / 2));
+const naechte = () => Math.max(1, tageZwischen(suche.an, suche.ab));
+const zimmerFuer = o => (o.art === 'villa' ? 1 : suche.zimmer);
+const reise = () => ({ an: suche.an, ab: suche.ab, erwachsene: suche.erwachsene, kinder: suche.kinder, zimmer: suche.zimmer });
+const gaesteText = () => [mehrzahl(suche.erwachsene, 'Erwachsener', 'Erwachsene'),
+  suche.kinder.length ? mehrzahl(suche.kinder.length, 'Kind', 'Kinder') : '', mehrzahl(suche.zimmer, 'Zimmer', 'Zimmer')].filter(Boolean).join(' · ');
+
+// default arrival: the day with the most stored offers from today on (shows exact prices at once)
+function standardAnreise() {
+  const zahl = new Map();
+  for (const a of D.angebote) if (a.an >= heute() && a.n === 3 && a.v !== false) zahl.set(a.an, (zahl.get(a.an) || 0) + 1);
+  const beste = [...zahl].sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1))[0];
+  return beste ? beste[0] : plusTage(heute(), 7);
+}
+
+// does the property fit the party? villas need about one bedroom for two
+function passt(o) {
+  if (o.art !== 'villa') return true;
+  if (o.unbek) return bettPersonen() <= 2;
+  return bettPersonen() <= o.sz * 2;
+}
+
+// The price shown for a property and this search: live, stored for exactly these nights, or a guide value.
+function preisInfo(nr) {
+  const o = ORTE[nr], n = naechte(), z = zimmerFuer(o);
+  const steuer = q => (q === 'xotelo' ? 1 + D.modell.STEUER : 1);
+  if (live.an === suche.an && live.ab === suche.ab && live.schluessel === liveSchluessel() && o.ta) {
+    const raten = live.preise.get(o.id);
+    if (raten !== undefined) {
+      if (raten === null) return { art: 'fehler' };
+      if (!raten.length) return { art: 'ausgebucht' };
+      const b = live.bewertung.get(o.id) || M.bewerten(o, raten, null, null);
+      return { art: 'live', q: 'xotelo', nacht: b.preis, zimmer: z, gesamt: b.preis * z * n * steuer('xotelo'),
+        raten: raten.map(([s, p]) => [s, p, '']), b: { ...b, vg: b.fair ? b.fair.preise : [], vgIds: b.fair ? b.fair.vergleiche : [] }, zeit: live.zeit };
+    }
+    if (live.laeuft) return { art: 'laedt', alt: gespeichert(nr) };
   }
-  if (zustand.budget) karten = karten.filter(k => k.preis <= zustand.budget);
-  if (zustand.strand) karten = karten.filter(k => k.strand != null && k.strand <= zustand.strand);
-  if (zustand.pool) karten = karten.filter(k => k.pool === 'eigener');
-  if (!ohneSegment && zustand.segment) karten = karten.filter(k => k.segment === zustand.segment);
-  return karten;
+  return gespeichert(nr) || { art: 'keiner' };
 }
 
-function tabs() {
-  const box = document.querySelector('#angebote .tabs');
-  const basis = auswahl(true);
-  box.replaceChildren();
-  for (const [id, name] of [['', 'Alle']].concat(Object.entries(daten.segmente))) {
-    const anzahl = id ? basis.filter(k => k.segment === id).length : basis.length;
-    const b = el('button', 'tab', name);
-    b.type = 'button';
-    b.append(el('small', null, String(anzahl)));
-    b.setAttribute('aria-pressed', String(zustand.segment === id));
-    b.addEventListener('click', () => { zustand.segment = id; zustand.zeigen = SEITE; neu(); });
-    box.append(b);
+// a stored offer: the same nights and a party the price was asked for (2 adults, 1 room) -> exact; else a guide
+function gespeichert(nr) {
+  const o = ORTE[nr], liste = (ANGEBOTE_VON.get(nr) || []).filter(a => a.an >= heute());
+  if (!liste.length) return null;
+  const n = naechte(), z = zimmerFuer(o);
+  const gleich = liste.find(a => a.an === suche.an && a.n === n);
+  const genau = gleich && bettPersonen() <= 2 && suche.zimmer === 1;
+  const a = gleich || liste.slice().sort((x, y) => Math.abs(tageZwischen(x.an, suche.an)) - Math.abs(tageZwischen(y.an, suche.an)))[0];
+  if (a.v === false && gleich) return { art: 'ausgebucht', a };
+  const steuer = a.q === 'xotelo' ? 1 + D.modell.STEUER : 1;
+  return { art: genau ? 'genau' : 'richtwert', q: a.q, nacht: a.preis, zimmer: z, gesamt: a.preis * z * n * steuer, raten: a.p, a,
+    b: { stufe: a.s, plattform: a.pl, preis: a.preis, fair: a.fair ? { wert: a.fair, basis: a.basis, korrekturen: a.korr } : null,
+      markt: a.markt, eigen: a.eigen, normal: a.normal, hinweis: a.hinweis, billiger: a.billiger,
+      vg: a.vg.map(v => v[1]), vgListe: a.vg }, zeit: a.t };
+}
+
+// ---------- live prices through the gateway ----------
+const liveSchluessel = () => [suche.an, suche.ab, suche.erwachsene, suche.kinder.length, suche.zimmer].join('|');
+
+// properties to ask: the visible choice in order of recommendation, each followed by its comparables
+function liveAuswahl(kandidaten) {
+  const ta = ORTE.map((o, i) => i).filter(i => ORTE[i].ta);
+  const reihe = [], drin = new Set();
+  const dazu = i => { if (!drin.has(i) && reihe.length < 160) { drin.add(i); reihe.push(i); } };
+  for (const i of kandidaten) {
+    if (!ORTE[i].ta) continue;
+    dazu(i);
+    const o = ORTE[i];
+    if (M.ohneVergleich(o)) continue;
+    const nahe = [];
+    for (const j of ta) { const d = M.distanz(o, ORTE[j]); if (d != null && !M.ohneVergleich(ORTE[j])) nahe.push([d, j]); }
+    nahe.sort((a, b) => a[0] - b[0]);
+    for (const [, j] of nahe.slice(0, D.modell.MAX_VERGLEICHE + 4)) dazu(j);
   }
+  return reihe;
 }
 
-function linie(svg, attrs) {
-  const l = sv(attrs.points ? 'polyline' : 'line', attrs);
-  l.setAttribute('vector-effect', 'non-scaling-stroke');
-  svg.append(l);
+async function liveHolen(keys, zimmer, lauf) {
+  const p = new URLSearchParams({ keys: keys.join(','), in: suche.an, out: suche.ab, adults: String(Math.max(zimmer, personen())), rooms: String(zimmer) });
+  const ctrl = new AbortController(), uhr = setTimeout(() => ctrl.abort(), 30000);
+  try {
+    const r = await fetch(`${D.live}/hotels?${p}`, { signal: ctrl.signal });
+    if (!r.ok) throw new Error(String(r.status));
+    const d = await r.json();
+    if (lauf !== live.lauf) return;
+    for (const k of keys) {
+      const e = d.preise ? d.preise[k] : null;
+      const o = TA_VON.get(k);
+      if (!o) continue;
+      live.preise.set(o.id, e ? e.raten : null);
+      if (e && e.zeit && (!live.zeit || e.zeit < live.zeit)) live.zeit = e.zeit;
+    }
+  } catch (_) {
+    if (lauf !== live.lauf) return;
+    for (const k of keys) { const o = TA_VON.get(k); if (o && !live.preise.has(o.id)) live.preise.set(o.id, null); }
+    live.fehler = true;
+  } finally { clearTimeout(uhr); }
+}
+const TA_VON = new Map(ORTE.filter(o => o.ta).map(o => [o.ta, o]));
+
+function liveBewerten() {
+  const normal = o => (bettPersonen() <= 2 && suche.zimmer === 1 ? o.normal : null);
+  live.bewertung = M.alleBewerten(ORTE.filter(o => o.ta), live.preise, normal);
 }
 
-// Daily prices of the last weeks, the usual price dashed, today's price as the last point.
-function verlauf(werte, normal, heutePreis, deal, text) {
-  if (werte.length < 2) return null;
-  const box = el('div');
-  const svg = sv('svg', { class: 'verlauf', viewBox: '0 0 280 44', preserveAspectRatio: 'none', role: 'img',
-    'aria-label': `Preisverlauf, heute ${heutePreis} Euro` });
-  box.append(svg);
-  const reihe = werte.concat([heutePreis]);
-  const alle = normal ? reihe.concat([normal]) : reihe;
-  const lo = Math.min(...alle) * 0.95, hi = Math.max(...alle) * 1.05;
-  const x = i => 4 + i / (reihe.length - 1) * 268, y = v => 37 - (v - lo) / (hi - lo) * 30;
-  if (normal) linie(svg, { x1: 0, x2: 280, y1: y(normal), y2: y(normal), stroke: '#c9c3b6', 'stroke-dasharray': '4 4' });
-  linie(svg, { points: werte.map((v, i) => `${x(i)},${y(v)}`).join(' '), fill: 'none', stroke: '#9aa5ab', 'stroke-width': 1.5 });
-  const farbe = deal ? '#1f8a4c' : '#12232e', n = reihe.length - 1;
-  linie(svg, { x1: x(n - 1), y1: y(werte[n - 1]), x2: x(n), y2: y(heutePreis), stroke: farbe, 'stroke-width': 1.5 });
-  linie(svg, { x1: x(n), y1: y(heutePreis), x2: x(n), y2: y(heutePreis), stroke: farbe, 'stroke-width': 7, 'stroke-linecap': 'round' });
-  box.append(el('div', 'legende', `${text || `Preis der letzten ${werte.length} Tage`} · gestrichelt: üblicher Preis · Punkt: heute`));
-  return box;
+async function liveStarten() {
+  if (!D.live || !istTag(suche.an)) return;
+  const lauf = ++live.lauf;
+  Object.assign(live, { an: suche.an, ab: suche.ab, schluessel: liveSchluessel(), preise: new Map(), bewertung: new Map(), zeit: '', gefragt: 0, fehler: false, laeuft: true });
+  const reihe = liveAuswahl(kandidaten(true).map(x => x.nr));
+  live.gesamt = reihe.length;
+  zeichnen();
+  // villas are asked with one unit for the whole party, hotels with the rooms chosen
+  const gruppen = new Map();
+  for (const i of reihe) { const z = zimmerFuer(ORTE[i]); if (!gruppen.has(z)) gruppen.set(z, []); gruppen.get(z).push(ORTE[i].ta); }
+  const pakete = [];
+  for (const [z, keys] of gruppen) for (let i = 0; i < keys.length; i += 20) pakete.push([keys.slice(i, i + 20), z]);
+  let erstes = true, naechstes = 0;
+  async function arbeiter() {
+    while (naechstes < pakete.length && lauf === live.lauf) {
+      const [keys, z] = pakete[naechstes++];
+      await liveHolen(keys, z, lauf);
+      if (lauf !== live.lauf) return;
+      live.gefragt += keys.length;
+      liveBewerten();
+      if (erstes) { erstes = false; zeichnen(); } else modusZeigen();
+    }
+  }
+  await Promise.all([arbeiter(), arbeiter(), arbeiter()]);
+  if (lauf !== live.lauf) return;
+  live.laeuft = false;
+  liveBewerten();
+  zeichnen();
 }
 
-const FARBE = { top: '#0f6b3d', sehr_gut: '#1f8a4c', gut: '#6fbf8b', fair: '#a39d92', teuer: '#c4521a', keine: '#a39d92' };
+// ---------- choosing, sorting ----------
+function kandidaten(ohneArt) {
+  const liste = [];
+  ORTE.forEach((o, nr) => {
+    if (suche.gegend && o.gegend !== suche.gegend) return;
+    if (!passt(o)) return;
+    if (!ohneArt && filter.art && artVon(o) !== filter.art) return;
+    liste.push({ nr, o });
+  });
+  // order before prices are known: by the stored rating, then by the guest rating
+  const vorab = nr => { const g = gespeichert(nr); return g && g.b ? RANG[g.b.stufe] ?? 6 : 7; };
+  liste.sort((x, y) => vorab(x.nr) - vorab(y.nr) || (y.o.note || 0) - (x.o.note || 0));
+  return liste;
+}
+const artVon = o => (o.lux ? 'luxus' : o.art);
 
-// Where the price stands: each comparable as a tick on a scale from cheap to dear, the fair price, this price.
-function barometer(k, vergleichspreise) {
-  if (!k.fair || !vergleichspreise.length) return null;
-  const werte = vergleichspreise.concat([k.preis, k.fair]);
+function gefiltert() {
+  let liste = kandidaten(false).map(x => ({ ...x, info: preisInfo(x.nr) }));
+  const ausgebucht = liste.filter(x => x.info.art === 'ausgebucht').length;
+  liste = liste.filter(x => x.info.art !== 'ausgebucht');
+  if (filter.budget) liste = liste.filter(x => x.info.gesamt != null && x.info.gesamt / naechte() <= filter.budget);
+  if (filter.strand) liste = liste.filter(x => x.o.strand != null && x.o.strand <= filter.strand);
+  if (filter.gute) liste = liste.filter(x => x.info.b && ['top', 'sehr_gut', 'gut'].includes(x.info.b.stufe));
+  if (filter.topNote) liste = liste.filter(x => x.o.note != null && x.o.note >= 9 && x.o.nb >= 10);
+  if (filter.fruehstueck) liste = liste.filter(x => x.o.fr);
+  const genau = x => ({ live: 0, genau: 0, laedt: 1, richtwert: 2, fehler: 3, keiner: 3 }[x.info.art] ?? 3);
+  const stufe = x => (x.info.b ? RANG[x.info.b.stufe] ?? 6 : 7);
+  const markt = x => (x.info.b && x.info.b.markt != null ? x.info.b.markt : -9);
+  const preis = x => (x.info.gesamt != null ? x.info.gesamt : Infinity);
+  const sorten = {
+    empfohlen: (a, b) => genau(a) - genau(b) || stufe(a) - stufe(b) || markt(b) - markt(a) || (b.o.note || 0) - (a.o.note || 0),
+    preis: (a, b) => preis(a) - preis(b),
+    ersparnis: (a, b) => markt(b) - markt(a) || preis(a) - preis(b),
+    note: (a, b) => (b.o.nb >= 10 ? b.o.note || 0 : 0) - (a.o.nb >= 10 ? a.o.note || 0 : 0) || preis(a) - preis(b),
+    strand: (a, b) => (a.o.strand ?? 999) - (b.o.strand ?? 999) || preis(a) - preis(b),
+  };
+  liste.sort(sorten[filter.sortierung] || sorten.empfohlen);
+  return { liste, ausgebucht };
+}
+
+// ---------- drawing a card ----------
+function barometer(preis, fair, vergleiche, stufe) {
+  if (!fair || !vergleiche || !vergleiche.length) return null;
+  const werte = vergleiche.concat([preis, fair]);
   let lo = Math.min(...werte), hi = Math.max(...werte);
   const rand = (hi - lo) * 0.06 || hi * 0.1; lo -= rand; hi += rand;
   const B = 300, x = v => 8 + (v - lo) / (hi - lo) * (B - 16);
   const box = el('div', 'barometer');
-  const svg = sv('svg', { viewBox: `0 0 ${B} 44`, preserveAspectRatio: 'none', role: 'img',
-    'aria-label': `Preis ${k.preis_text}, fairer Preis ${k.fair_text}, ${vergleichspreise.length} Vergleiche von ${euro(Math.min(...vergleichspreise))} bis ${euro(Math.max(...vergleichspreise))}` });
-  svg.append(sv('rect', { class: 'skala', x: 0, y: 14, width: B, height: 12, rx: 6 }));
-  for (const v of vergleichspreise) svg.append(sv('line', { class: 'strich', x1: x(v), x2: x(v), y1: 15, y2: 25, 'vector-effect': 'non-scaling-stroke' }));
-  svg.append(sv('line', { class: 'fairlinie', x1: x(k.fair), x2: x(k.fair), y1: 9, y2: 31, 'vector-effect': 'non-scaling-stroke' }));
-  const ft = sv('text', { class: 'fairtext', x: x(k.fair), y: 42, 'text-anchor': 'middle' }); ft.textContent = `fair ${k.fair_text}`;
-  const lt = sv('text', { class: 'randtext', x: 2, y: 8 }); lt.textContent = 'günstiger';
-  const rt = sv('text', { class: 'randtext', x: B - 2, y: 8, 'text-anchor': 'end' }); rt.textContent = 'teurer';
-  svg.append(ft, lt, rt);
-  svg.append(sv('circle', { class: 'punkt-preis', cx: x(k.preis), cy: 20, r: 7, fill: FARBE[k.stufe] || '#12232e' }));
+  const svg = sv('svg', { viewBox: `0 0 ${B} 40`, preserveAspectRatio: 'none', role: 'img',
+    'aria-label': `Preis ${euro(preis)} pro Nacht, fairer Preis ${euro(fair)}, ${vergleiche.length} ähnliche von ${euro(Math.min(...vergleiche))} bis ${euro(Math.max(...vergleiche))}` });
+  svg.append(sv('rect', { class: 'skala', x: 0, y: 13, width: B, height: 11, rx: 5.5 }));
+  for (const v of vergleiche) svg.append(sv('line', { class: 'strich', x1: x(v), x2: x(v), y1: 14, y2: 23, 'vector-effect': 'non-scaling-stroke' }));
+  svg.append(sv('line', { class: 'fairlinie', x1: x(fair), x2: x(fair), y1: 8, y2: 29, 'vector-effect': 'non-scaling-stroke' }));
+  const t = (cls, xx, y, anchor, text) => { const e = sv('text', { x: xx, y, 'text-anchor': anchor }); e.textContent = text; svg.append(e); };
+  t('', x(fair), 39, 'middle', `fair ${euro(fair)}`); t('', 2, 7, 'start', 'günstiger'); t('', B - 2, 7, 'end', 'teurer');
+  svg.append(sv('circle', { class: 'punkt-preis', cx: x(preis), cy: 18.5, r: 7, fill: FARBE[stufe] || '#0f1d2c' }));
   box.append(svg);
   return box;
 }
 
-function rechnung(k) {
-  const d = el('details', 'erklaerung');
-  d.append(el('summary', null, 'So kommt der faire Preis zustande'));
+function fakten(o) {
+  const box = el('div', 'k-fakten');
+  const f = (name, text, cls) => { const s = el('span', 'fakt' + (cls ? ' ' + cls : '')); s.append(icon(name), document.createTextNode(text)); box.append(s); };
+  if (o.note != null && o.nb >= 1) f('stern', `${(o.note / 2).toFixed(1).replace('.', ',')} (${o.nb.toLocaleString('de-DE')})`, 'note');
+  if (o.pool === 'eigener') f('pool', 'Eigener Pool');
+  else if (o.pool === 'gemeinsam') f('pool', 'Pool');
+  if (o.strand != null) f('strand', `${o.sg ? 'ca. ' : ''}${Math.round(o.strand)} Min. zum Strand${o.treppe ? ' (Treppen)' : ''}`);
+  if (o.fr) f('tasse', 'Frühstück');
+  if (o.sterne) f('hotel', `${o.sterne} Sterne`);
+  return box;
+}
+
+function metaText(o) {
+  const teile = [];
+  if (o.lux) teile.push(o.art === 'villa' ? 'Luxusvilla' : 'Luxus');
+  else teile.push(ART[o.art] ? ART[o.art][1] : o.art);
+  if (o.art === 'villa') teile.push(o.unbek ? 'Größe unbekannt' : mehrzahl(o.sz, 'Schlafzimmer', 'Schlafzimmer'));
+  teile.push(gegendName(o.gegend));
+  return teile.join(' · ');
+}
+
+function rechnung(o, info) {
+  const b = info.b;
+  if (!b || !b.fair) return null;
+  const d = el('details', 'mehr-info');
+  d.append(el('summary', null, 'So rechnen wir den fairen Preis'));
   const r = el('div', 'rechnung');
-  r.append(el('p', null, `Mittlerer Preis (Median) von ${k.vergleich} für dieselben Nächte: ${k.basis_text}.`));
-  if (k.korrekturen.length) {
+  const anzahl = info.art === 'live' ? (b.vgIds || []).length : (b.vgListe || []).length;
+  r.append(el('p', null, `Mittlerer Preis (Median) von ${anzahl} ähnlichen Unterkünften für dieselben Nächte: ${euro(b.fair.basis)} pro Nacht${info.q === 'xotelo' ? ' (ohne Steuern, wie die Anbieter sie nennen)' : ''}.`));
+  const korr = b.fair.korrekturen || [];
+  if (korr.length) {
     r.append(el('p', null, 'Unterschiede zu ihnen:'));
     const ul = el('ul');
-    for (const t of k.korrekturen) ul.append(el('li', null, t));
+    for (const [text, w] of korr) ul.append(el('li', null, `${text}: ${w > 0 ? '+' : '−'}${Math.round(Math.abs(w) * 100)} %`));
     r.append(ul);
-  } else r.append(el('p', null, 'Keine Unterschiede, die den Preis ändern.'));
-  r.append(el('p', null, `Fairer Preis: ${k.fair_text} pro Nacht.`));
-  if (k.billiger_text) r.append(el('p', null, k.billiger_text));
-  r.append(el('p', null, k.normal ? `Üblicher Preis dieser Unterkunft: ${k.normal} €.`
-    : 'Für einen üblichen Preis dieser Unterkunft fehlen noch Beobachtungen.'));
-  if (k.vergleiche.length) {
-    r.append(el('p', null, 'Die Vergleiche:'));
+  }
+  r.append(el('p', null, `Fairer Preis: ${euro(b.fair.wert)} pro Nacht${suche.zimmer > 1 && o.art !== 'villa' ? ' und Zimmer' : ''}.`));
+  if (b.normal) r.append(el('p', null, `Üblicher Preis dieser Unterkunft: ${euro(b.normal)} pro Nacht.`));
+  const liste = info.art === 'live' ? (b.vgIds || []).map((id, i) => [ORTE.findIndex(x => x.id === id), b.fair.preise[i]])
+    : (b.vgListe || []);
+  if (liste.length) {
     const t = el('table');
-    for (const [nr, preis] of k.vergleiche) {
-      const [name, zimmer] = daten.namen[nr], z = el('tr');
-      z.append(el('td', null, k.villa ? `${name} (${zimmer} SZ)` : name), el('td', null, `${preis} €`));
+    for (const [nr, preis] of liste.slice().sort((x, y) => x[1] - y[1])) {
+      const z = el('tr'), v = ORTE[nr];
+      z.append(el('td', null, v ? (v.art === 'villa' && !v.unbek ? `${v.name} (${v.sz} SZ)` : v.name) : '–'), el('td', null, euro(preis)));
       t.append(z);
     }
     r.append(t);
@@ -466,381 +822,785 @@ function rechnung(k) {
   return d;
 }
 
-// One sentence: how far from the fair price, and what that means for the whole stay.
-function urteil(k, pro) {
-  if (!k.markt_text) return null;
+function urteil(o, info) {
+  const b = info.b;
+  if (!b || b.markt == null || !b.fair) return null;
   const u = el('div', 'urteil');
-  u.append(el('b', k.markt < -0.05 ? 'mehr' : k.markt < 0.05 ? 'neutral' : null, k.markt_text));
-  const tage = k.naechte || 1;
-  if (k.fair && k.markt >= 0.05 && k.fair - k.preis >= 1)
-    u.append(document.createTextNode(pro === 'Person' ? ` · ${euro(k.fair - k.preis)} günstiger pro Person`
-      : ` · du sparst ca. ${euro((k.fair - k.preis) * tage)} für ${tage} ${tage === 1 ? 'Nacht' : 'Nächte'}`));
-  else if (k.fair && k.markt < -0.05)
-    u.append(document.createTextNode(pro === 'Person' ? ` · ${euro(k.preis - k.fair)} teurer pro Person`
-      : ` · ca. ${euro((k.preis - k.fair) * tage)} mehr für ${tage} ${tage === 1 ? 'Nacht' : 'Nächte'}`));
-  if (k.eigen_text) u.append(document.createTextNode(` · ${k.eigen_text}`));
+  const wort = o.art === 'villa' ? 'ähnlichen Villen' : 'ähnlichen Unterkünften';
+  u.append(el('b', b.markt < -0.05 ? 'teurer' : b.markt < 0.05 ? 'neutral' : null,
+    `${prozent(b.markt)} ${b.markt >= 0 ? 'unter' : 'über'} dem Preis von ${wort}`));
+  const z = zimmerFuer(o), n = naechte(), steuer = info.q === 'xotelo' ? 1 + D.modell.STEUER : 1;
+  const diff = (b.fair.wert - b.preis) * z * n * steuer;
+  if (b.markt >= 0.05 && diff >= 5) u.append(document.createTextNode(` · du sparst ca. ${euro(diff)}`));
+  else if (b.markt < -0.05 && -diff >= 5) u.append(document.createTextNode(` · ca. ${euro(-diff)} mehr`));
   return u;
 }
 
-function hinweise(c, k) {
-  if (k.hinweis) c.append(el('div', 'hinweis', k.stufe === 'keine' ? `Keine Bewertung: ${k.hinweis}` : k.hinweis));
+function anbieterListe(info) {
+  const raten = (info.raten || []).slice().sort((a, b) => a[1] - b[1]);
+  if (!raten.length) return null;
+  const n = naechte(), z = info.zimmer || 1, steuer = info.q === 'xotelo' ? 1 + D.modell.STEUER : 1;
+  const ul = el('ul', 'anbieter');
+  const zeigen = raten.slice(0, 3);
+  zeigen.forEach(([site, preis, href], i) => {
+    const li = el('li', i === 0 ? 'best' : null);
+    const name = site === 'Google' ? 'Google Hotels (günstigster Partner)' : site;
+    const h = href && info.art === 'genau' ? sicher(href) : '';
+    li.append(h ? link(name, h) : el('span', null, name), el('span', null, `${info.art === 'richtwert' ? 'ca. ' : ''}${euro(preis * z * n * steuer)}`));
+    ul.append(li);
+  });
+  if (raten.length > 3) {
+    const li = el('li');
+    li.append(el('span', null, `+ ${mehrzahl(raten.length - 3, 'weitere Seite', 'weitere Seiten')}`), el('span', null, `bis ${euro(raten[raten.length - 1][1] * z * n * steuer)}`));
+    ul.append(li);
+  }
+  return ul;
 }
 
-// The best price as the button; the other prices folded away; the other places as small links.
-function aktionen(k) {
-  const box = el('div', 'aktionen');
-  const preise = k.links.filter(l => l.preis), andere = k.links.filter(l => !l.preis && l.link);
-  const mitLink = preise.filter(l => l.link);
-  const haupt = mitLink[0] || andere[0];
-  if (haupt) {
-    const m = haupt.text.match(/^(.*?) (\d[\d.]* €)$/);
-    const name = m ? m[1] : haupt.text;
-    const text = haupt.preis ? `${name.startsWith('Bei ') ? name : `Bei ${name}`}${m ? ` · ${m[2]}` : ''}` : haupt.text;
-    const a = el('a', 'knopf', text);
-    a.href = haupt.link; a.rel = REL; a.target = '_blank';
-    box.append(a);
-  }
-  let rest = preise.filter(l => l !== haupt);
-  if (rest.length && !(haupt && haupt.preis)) {
-    // no direct booking link: the cheapest price stays in view, the page behind the button shows it
-    const m = rest[0].text.match(/^(.*) (\d[\d.]* €)$/);
-    if (m) {
-      const z = el('div', 'bestpreis');
-      z.append(document.createTextNode('Günstigster Preis: '), el('b', null, `${m[2]} bei ${m[1]}`));
-      box.append(z);
-      rest = rest.slice(1);
-    }
-  }
-  if (rest.length) {
-    const d = el('details', 'weitere');
-    const wort = rest.length === 1 ? 'Seite' : 'Seiten';
-    d.append(el('summary', null, `Preise bei ${rest.length} weiteren ${wort}`));
-    const ul = el('ul', 'preisliste');
-    for (const l of rest) {
-      const li = el('li'), m = l.text.match(/^(.*) (\d[\d.]* €)$/) || [null, l.text, ''];
-      if (l.link) { const a = el('a', null, m[1]); a.href = l.link; a.rel = REL; a.target = '_blank'; li.append(a); }
-      else li.append(el('span', null, m[1]));
-      li.append(el('span', null, m[2]));
-      ul.append(li);
-    }
-    d.append(ul);
-    box.append(d);
-  }
-  const neben = andere.filter(l => l !== haupt);
-  if (neben.length) {
-    const n = el('div', 'nebenlinks');
-    for (const l of neben) { const a = el('a', null, l.text); a.href = l.link; a.rel = REL; a.target = '_blank'; n.append(a); }
-    box.append(n);
-  }
-  return box;
+// Main button: the cheapest offer itself when its link fits the shown price (same nights),
+// Google's page for rentals only Google knows, otherwise Booking.com with the guest's dates.
+function hauptziel(o, info, r) {
+  const raten = (info.raten || []).slice().sort((a, b) => a[1] - b[1]);
+  const erst = raten[0];
+  if (info.art === 'genau' && erst && erst[2] && sicher(erst[2]) && erst[0] !== 'Google')
+    return { text: `Zum Angebot bei ${erst[0]}`, href: sicher(erst[2]), booking: false };
+  if (o.art === 'villa' && o.g && !o.ta) return { text: 'Bei Google Hotels ansehen', href: L.googleHotels(o.g), booking: false, google: true };
+  return { text: 'Bei Booking.com ansehen', href: L.booking(o.name, r, D.partner.booking), booking: true };
 }
 
-function karte(k) {
-  const c = el('article', istDeal(k) ? 'karte deal' : 'karte');
-  c.dataset.schluessel = schluessel(k);
-  const kopf = el('div', 'kopf');
-  const titel = el('div');
-  titel.append(el('div', 'name', k.name));
-  const zimmer = k.villa ? ` · ${k.schlafzimmer} Schlafzimmer` : '';
-  titel.append(el('div', 'meta', `${k.gegend_name} · ${k.segment_name}${zimmer}`));
-  titel.append(el('div', 'meta', `${k.anreise_text} bis ${k.abreise_text} · ${k.naechte} Nächte`));
-  kopf.append(titel, el('span', `stufe ${k.stufe}`, k.stufe_name));
-  c.append(kopf);
+function aktionen(o, info, c) {
+  const r = reise();
+  const ziel = hauptziel(o, info, r);
+  const k = link('', ziel.href, 'knopf');
+  k.append(document.createTextNode(ziel.text), icon('pfeil'));
+  c.append(k);
+  const neben = el('div', 'k-links');
+  if (!ziel.booking && !ziel.google) neben.append(link('Booking.com', L.booking(o.name, r, D.partner.booking)));
+  if (o.tal || o.ta) neben.append(link('Alle Anbieter bei Tripadvisor', sicher(o.tal) || L.tripadvisor(o.ta)));
+  if (o.g) { if (!ziel.google) neben.append(link('Google Hotels', L.googleHotels(o.g))); }
+  else if (!o.ta) neben.append(link('Bei Google suchen', L.googleSuche(o.name)));
+  if (info.a && info.a.web && sicher(info.a.web)) neben.append(link('Website', sicher(info.a.web)));
+  if (o.art === 'villa') neben.append(link('Ähnliche bei Airbnb', L.airbnb(o, gegendName(o.gegend), r)));
+  if (o.lat != null && $('h-karte')) {
+    const b = el('button', null, 'Auf der Karte');
+    b.type = 'button';
+    b.addEventListener('click', () => { filter.karte = true; filter.gewaehlt = ORTE.indexOf(o); zeichnen(); $('h-kartenbox').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+    neben.append(b);
+  }
+  c.append(neben);
+}
 
-  const preise = el('div', 'preise');
-  const preis = el('span', 'preis', k.preis_text); preis.append(el('small', null, ' / Nacht'));
-  preise.append(preis);
-  if (k.fair_text) preise.append(el('span', 'fair', `fair wäre ${k.fair_text}`));
-  c.append(preise);
-  if (k.gesamt_text) c.append(el('div', 'gesamt', k.gesamt_text));
-  const b = barometer(k, k.vergleiche.map(v => v[1]));
-  if (b) c.append(b);
-  const u = urteil(k, 'Nacht');
-  if (u) c.append(u);
-  hinweise(c, k);
-  if (k.ausreisser_text) c.append(el('div', 'hinweis', k.ausreisser_text));
+function standZeile(info) {
+  const s = el('div', 'stand');
+  s.append(el('i'));
+  let text;
+  if (info.art === 'live') { s.classList.add('live'); text = `Live-Preis von ${mehrzahl(info.raten.length, 'Buchungsseite', 'Buchungsseiten')}, abgefragt ${vorText(info.zeit)}${info.q === 'xotelo' ? '; Steuern (21 %) dazugerechnet' : ''}`; }
+  else if (info.art === 'genau') text = `Preis für deine Daten, abgefragt ${zeitText(info.zeit)} Bali-Zeit (${vorText(info.zeit)})${info.a && info.a.v ? ', da noch frei' : ''}${info.q === 'xotelo' ? '; Steuern (21 %) dazugerechnet' : ', mit Steuern'}`;
+  else if (info.art === 'richtwert') text = `Richtwert: für ${tagText(info.a.an)} (${nachtWort(info.a.n)}, 2 Personen) gesehen ${vorText(info.zeit)}${info.zimmer > 1 ? `, für ${info.zimmer} Zimmer gerechnet` : ''}. Den genauen Preis für deine Daten zeigt der Anbieter.`;
+  else if (info.art === 'laedt') text = 'Wir fragen gerade die Buchungsseiten nach deinen Daten …';
+  else if (info.art === 'fehler') text = 'Live-Preis gerade nicht abrufbar. Der Anbieter zeigt ihn dir mit deinen Daten.';
+  else text = 'Noch kein Preis bei uns. Der Anbieter zeigt ihn dir mit deinen Daten.';
+  s.append(el('span', null, text));
+  return s;
+}
 
-  const chips = el('div', 'chips');
-  if (k.verfuegbar) chips.append(el('span', 'chip frei', '✓ Noch frei'));
-  else if (k.geprueft) chips.append(el('span', 'chip geprueft', 'Geprüft'));
-  for (const g of k.gruende) chips.append(el('span', 'chip', g));
-  if (k.note && !k.gruende.some(g => g.startsWith('Bewertung'))) chips.append(el('span', 'chip', `Bewertung ${k.note}`));
-  if (chips.childElementCount) c.append(chips);
+function karte(x) {
+  const { o, nr } = x;
+  let info = x.info;
+  const laedt = info.art === 'laedt';
+  if (laedt && info.alt) info = { ...info.alt, art: 'laedt-alt' };
+  const b = info.b;
+  const c = el('article', 'karte' + (b && istDeal(b.stufe) && !laedt ? ' deal' : ''));
+  c.dataset.nr = nr;
+  const kopf = el('div', 'k-kopf');
+  const art = artVon(o);
+  const sym = el('div', 'k-symbol ' + art);
+  sym.append(icon(art === 'luxus' ? 'luxus' : art === 'villa' ? 'villa' : art === 'pension' ? 'pension' : 'hotel'));
+  const titel = el('div', 'k-titel');
+  titel.append(el('h3', null, o.name), el('div', 'k-meta', metaText(o)));
+  kopf.append(sym, titel);
+  c.append(kopf, fakten(o));
 
-  c.append(aktionen(k));
-  const v = verlauf(k.verlauf, k.normal, k.preis, istDeal(k));
-  if (v) c.append(v);
-  if (k.fair_text) c.append(rechnung(k));
-
-  const status = el('div', 'status');
-  if (k.verfuegbar) status.append(el('span', null, `Noch frei, geprüft ${k.geprueft_zeit}`));
-  else if (k.quelle === 'xotelo') status.append(el('span', null,
-    `Preise von ${k.plattformen} Buchungsseiten laut Tripadvisor, ${k.preis_zeit}; oft ohne Steuern (auf Bali 21 %, `
-    + `dann ca. ${k.steuer_text})`));
-  else status.append(el('span', null, `Preis von ${k.preis_zeit}, Verfügbarkeit nicht geprüft`));
-  c.append(status);
+  const p = el('div', 'k-preis');
+  const zeile = el('div', 'k-zeile');
+  if (laedt) zeile.append(el('span', 'stufe laedt', 'Preis wird geprüft …'));
+  else if (b && b.stufe && info.art !== 'richtwert') zeile.append(el('span', `stufe ${b.stufe}`, STUFE_NAME[b.stufe]));
+  else if (info.art === 'richtwert' && b && istDeal(b.stufe)) zeile.append(el('span', 'stufe gut', `Am ${tagText(info.a.an)} günstig`));
+  else zeile.append(el('span'));
+  const betrag = el('div', 'betrag' + (info.art === 'richtwert' ? ' richtwert' : ''));
+  if (laedt && !info.gesamt) betrag.append(el('span', 'skelett'));
+  else if (info.gesamt != null) {
+    betrag.append(el('b', null, euro(info.gesamt)));
+    const n = naechte();
+    betrag.append(el('small', null, `${nachtWort(n)}${info.zimmer > 1 ? `, ${info.zimmer} Zimmer` : ''} · ${euro(info.gesamt / n)} pro Nacht`));
+  } else betrag.append(el('small', null, 'Preis beim Anbieter'));
+  zeile.append(betrag);
+  p.append(zeile);
+  if (b && b.fair && (info.art === 'live' || info.art === 'genau')) {
+    const bar = barometer(b.preis, b.fair.wert, b.vg, b.stufe);
+    if (bar) p.append(bar);
+    const u = urteil(o, info);
+    if (u) p.append(u);
+  }
+  if (b && b.hinweis && (info.art === 'live' || info.art === 'genau') && (b.stufe === 'keine' || b.stufe === 'gut'))
+    p.append(el('div', 'hinweis', b.stufe === 'keine' ? `Ohne Bewertung: ${b.hinweis}` : b.hinweis));
+  if (info.a && info.a.aus && info.art === 'genau')
+    p.append(el('div', 'hinweis', `${info.a.aus[0]} zeigt ${euro(info.a.aus[1])} pro Nacht, weit unter allen anderen: oft ein Tarif für Mitglieder oder ein anderes Zimmer. Bewertet ist der nächste Preis.`));
+  c.append(p);
+  const ul = anbieterListe(info);
+  if (ul) c.append(ul);
+  aktionen(o, info, c);
+  c.append(standZeile(laedt ? { art: 'laedt' } : info));
+  const r = (info.art === 'live' || info.art === 'genau') ? rechnung(o, info) : null;
+  if (r) c.append(r);
   return c;
 }
 
-function sortiert(karten) {
-  if (zustand.sortierung === 'preis') return karten.slice().sort((a, b) => a.preis - b.preis);
-  if (zustand.sortierung === 'ersparnis') return karten.slice().sort((a, b) => ersparnis(b) - ersparnis(a));
-  return karten;
+// ---------- the list, the status line, the map ----------
+function modusZeigen() {
+  const m = $('h-modus');
+  m.replaceChildren();
+  m.className = 'modus';
+  const punkt = el('span', 'punkt-live');
+  const text = el('div');
+  m.append(punkt, text);
+  const daten = `${tagText(suche.an)} – ${tagText(suche.ab)}`;
+  if (D.live && live.laeuft) {
+    m.classList.add('laedt');
+    text.append(el('b', null, 'Live-Preise werden abgefragt … '), document.createTextNode(`${live.gefragt} von ${live.gesamt} Unterkünften für ${daten}, ${gaesteText()}.`));
+    const f = el('div', 'fortschritt'), i = el('i'); i.style.width = `${live.gesamt ? Math.round(live.gefragt / live.gesamt * 100) : 0}%`; f.append(i); text.append(f);
+  } else if (D.live && live.schluessel === liveSchluessel() && live.preise.size) {
+    m.classList.add('live');
+    const mit = [...live.preise.values()].filter(r => r && r.length).length;
+    text.append(el('b', null, 'Live-Preise: '), document.createTextNode(`${mit} Unterkünfte mit Preis für ${daten}, abgefragt ${vorText(live.zeit || new Date().toISOString())}.`
+      + (live.fehler ? ' Einige Seiten antworteten nicht; dort steht der zuletzt gesehene Preis.' : '')));
+    const b = el('button', null, 'Neu abfragen'); b.type = 'button'; b.addEventListener('click', liveStarten); m.append(b);
+  } else {
+    const stand = D.stand ? `${zeitText(D.stand)} Bali-Zeit (${vorText(D.stand)})` : '';
+    text.append(el('b', null, D.demo ? 'Beispieldaten: ' : 'Gespeicherte Preise: '),
+      document.createTextNode(D.demo ? 'keine echten Unterkünfte und Preise.'
+        : `abgefragt ${stand}, neu mehrmals am Tag. Fehlt ein Preis für genau deine Daten, steht ein Richtwert da; der Anbieter zeigt den genauen.`
+          + (D.live && live.fehler ? ' Live-Preise sind gerade nicht erreichbar.' : '')));
+  }
 }
 
-// ---- map ----
-const STUFEN_KARTE = [['sehr_gut', 'sehr guter Preis'], ['gut', 'guter Preis'], ['fair', 'fair'], ['teuer', 'teuer'],
-  ['keine', 'ohne Bewertung']];
-let landPfad = null;
+function artenZeigen() {
+  const box = $('h-arten');
+  const basis = kandidaten(true);
+  const zahl = a => (a ? basis.filter(x => artVon(x.o) === a).length : basis.length);
+  box.replaceChildren();
+  for (const [id, name] of [['', 'Alle'], ['villa', 'Villen'], ['hotel', 'Hotels'], ['pension', 'Pensionen'], ['luxus', 'Luxus']]) {
+    const n = zahl(id);
+    if (id && !n) continue;
+    const b = el('button', 'chip', name);
+    b.type = 'button';
+    b.append(el('small', null, String(n)));
+    b.setAttribute('aria-pressed', String(filter.art === id));
+    b.addEventListener('click', () => { filter.art = id; filter.zeigen = SEITE; zeichnen(); });
+    box.append(b);
+  }
+}
 
-// The coast of the four areas and every offer of the current choice as a dot, coloured by its level, the best
-// on top. A tap lists the offers there (dots lie close in Canggu); each opens its card in the list.
-function lagekarte(karten) {
-  const box = document.querySelector('#angebote .kartenbox');
-  const knopf = document.querySelector('#angebote .kartenknopf');
-  const ergebnis = document.querySelector('#angebote .ergebnis');
-  if (!daten.kueste.length) return;
-  const punkte = karten.filter(k => k.lat != null && k.lon != null);
-  knopf.hidden = !punkte.length;
-  knopf.setAttribute('aria-pressed', String(zustand.karte));
-  box.hidden = !zustand.karte || !punkte.length;
-  ergebnis.classList.toggle('mit-karte', !box.hidden);
+let aktuelleListe = [];
+function zeichnen() {
+  artenZeigen();
+  modusZeigen();
+  const { liste, ausgebucht } = gefiltert();
+  aktuelleListe = liste;
+  const n = naechte();
+  $('h-zusammenfassung').textContent = `${mehrzahl(liste.length, 'Unterkunft', 'Unterkünfte')} · ${suche.gegend ? gegendName(suche.gegend) : 'ganz Bali'} · `
+    + `${tagText(suche.an)} – ${tagText(suche.ab)} (${nachtWort(n)}) · ${gaesteText()}`
+    + (ausgebucht ? ` · ${ausgebucht} für deine Daten ausgebucht, ausgeblendet` : '');
+  const box = $('h-liste');
+  box.replaceChildren();
+  let gruppe = '';
+  for (const x of liste.slice(0, filter.zeigen)) {
+    const g = ['live', 'genau', 'laedt'].includes(x.info.art) ? 'a' : 'b';
+    if (g === 'b' && gruppe === 'a' && filter.sortierung === 'empfohlen') {
+      const t = el('div', 'trenner', 'Weitere Unterkünfte');
+      t.append(el('small', null, 'Für deine Daten haben wir hier noch keinen geprüften Preis: Richtwerte aus unseren letzten Abfragen. Den genauen Preis zeigt der Anbieter.'));
+      box.append(t);
+    }
+    gruppe = g;
+    box.append(karte(x));
+  }
+  if (!liste.length) box.append(el('p', 'leer', ORTE.length
+    ? 'Für diese Auswahl haben wir nichts gefunden. Lockere einen Filter, wähle „Ganz Bali“ oder weniger Gäste pro Villa.'
+    : 'Noch keine Unterkünfte gesammelt.'));
+  const mehr = $('h-mehr');
+  mehr.hidden = liste.length <= filter.zeigen;
+  mehr.textContent = `Mehr anzeigen (${liste.length - filter.zeigen} weitere)`;
+  for (const [id, wert] of [['h-budget', filter.budget], ['h-strand', filter.strand]]) $(id).classList.toggle('aktiv', Boolean(wert));
+  $('h-karte').setAttribute('aria-pressed', String(filter.karte));
+  lagekarte(liste);
+}
+
+let landPfad = null;
+function lagekarte(liste) {
+  const box = $('h-kartenbox'), raster = $('h-raster');
+  const punkte = liste.filter(x => x.o.lat != null);
+  $('h-karte').hidden = !D.kueste.length || !punkte.length;
+  box.hidden = !filter.karte || !D.kueste.length || !punkte.length;
+  raster.classList.toggle('mit-karte', !box.hidden);
   if (box.hidden) return;
-  const [S, W, N, E] = daten.rahmen;
+  const [S, W, N, E] = D.rahmen;
   const KX = Math.cos((S + N) / 2 * Math.PI / 180) * 1000, KY = 1000;
   const px = lon => (lon - W) * KX, py = lat => (N - lat) * KY;
   if (landPfad === null)
-    landPfad = daten.kueste.map(r => 'M' + r.map(([la, lo]) => `${px(lo).toFixed(1)},${py(la).toFixed(1)}`).join('L') + 'Z').join('');
+    landPfad = D.kueste.map(r => 'M' + r.map(([la, lo]) => `${px(lo).toFixed(1)},${py(la).toFixed(1)}`).join('L') + 'Z').join('');
   const rand = 0.01;
-  const lat0 = Math.min(...punkte.map(k => k.lat)) - rand, lat1 = Math.max(...punkte.map(k => k.lat)) + rand;
-  const lon0 = Math.min(...punkte.map(k => k.lon)) - rand, lon1 = Math.max(...punkte.map(k => k.lon)) + rand;
-  let x = px(lon0), y = py(lat1), w = Math.max(px(lon1) - x, 30), h = Math.max(py(lat0) - y, 30);
-  if (h > 1.25 * w) { x -= (h / 1.25 - w) / 2; w = h / 1.25; }  // not too tall or too flat for a phone
-  if (h < 0.7 * w) { y -= (0.7 * w - h) / 2; h = 0.7 * w; }
+  const lat0 = Math.min(...punkte.map(x => x.o.lat)) - rand, lat1 = Math.max(...punkte.map(x => x.o.lat)) + rand;
+  const lon0 = Math.min(...punkte.map(x => x.o.lon)) - rand, lon1 = Math.max(...punkte.map(x => x.o.lon)) + rand;
+  let x0 = px(lon0), y0 = py(lat1), w = Math.max(px(lon1) - x0, 30), h = Math.max(py(lat0) - y0, 30);
+  if (h > 1.25 * w) { x0 -= (h / 1.25 - w) / 2; w = h / 1.25; }
+  if (h < 0.7 * w) { y0 -= (0.7 * w - h) / 2; h = 0.7 * w; }
   const svg = box.querySelector('svg');
-  svg.setAttribute('viewBox', `${x.toFixed(1)} ${y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`);
+  svg.setAttribute('viewBox', `${x0.toFixed(1)} ${y0.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`);
   svg.replaceChildren(sv('path', { d: landPfad, class: 'land', 'fill-rule': 'evenodd' }));
-  const gross = Math.max(w, h), r = gross / 80;
+  const gross = Math.max(w, h), r = gross / 85;
   const orte = {};
-  for (const k of punkte) (orte[k.gegend_name] ||= []).push(k);
-  for (const [name, ks] of Object.entries(orte)) {
-    const mitte = werte => { const s = werte.slice().sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
-    const t = sv('text', { x: (px(mitte(ks.map(k => k.lon))) + gross / 16).toFixed(1),
-      y: py(mitte(ks.map(k => k.lat))).toFixed(1), class: 'ort', 'text-anchor': 'start',
-      'font-size': (gross / 28).toFixed(1), 'stroke-width': (gross / 140).toFixed(1) });
-    t.textContent = name;
+  for (const x of punkte) (orte[x.o.gegend] ||= []).push(x);
+  const mitte = werte => { const s = werte.slice().sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
+  for (const [g, xs] of Object.entries(orte)) {
+    const t = sv('text', { x: (px(mitte(xs.map(x => x.o.lon))) + gross / 16).toFixed(1), y: py(mitte(xs.map(x => x.o.lat))).toFixed(1),
+      class: 'ort', 'font-size': (gross / 28).toFixed(1), 'stroke-width': (gross / 140).toFixed(1) });
+    t.textContent = gegendName(g);
     svg.append(t);
   }
-  const sichtbar = new Map();
-  for (const k of punkte.slice().sort((a, b) => b.rang - a.rang)) {
-    sichtbar.set(schluessel(k), k);
-    const c = sv('circle', { cx: px(k.lon).toFixed(1), cy: py(k.lat).toFixed(1), r: (istDeal(k) ? r * 1.4 : r).toFixed(1),
-      class: `punkt ${k.stufe}${schluessel(k) === zustand.gewaehlt ? ' gewaehlt' : ''}`, tabindex: 0, role: 'button',
-      'aria-label': `${k.name}, ${k.preis_text} pro Nacht, ${k.stufe_name}` });
-    const titel = sv('title'); titel.textContent = `${k.name} · ${k.preis_text}`; c.append(titel);
-    const waehlen = () => { zustand.gewaehlt = schluessel(k); lagekarte(zustand.liste); };
+  const stufeVon = x => (x.info.art === 'laedt' ? 'laedt' : x.info.b && x.info.art !== 'richtwert' ? x.info.b.stufe : 'keine');
+  for (const x of punkte.slice().sort((a, b) => (RANG[stufeVon(b)] ?? 6) - (RANG[stufeVon(a)] ?? 6))) {
+    const s = stufeVon(x);
+    const c = sv('circle', { cx: px(x.o.lon).toFixed(1), cy: py(x.o.lat).toFixed(1), r: (istDeal(s) ? r * 1.4 : r).toFixed(1),
+      class: `punkt ${s}${x.nr === filter.gewaehlt ? ' gewaehlt' : ''}`, tabindex: 0, role: 'button',
+      'aria-label': `${x.o.name}${x.info.gesamt ? `, ${euro(x.info.gesamt)}` : ''}` });
+    const titel = sv('title'); titel.textContent = `${x.o.name}${x.info.gesamt ? ' · ' + euro(x.info.gesamt) : ''}`; c.append(titel);
+    const waehlen = () => { filter.gewaehlt = x.nr; lagekarte(aktuelleListe); };
     c.addEventListener('click', waehlen);
     c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); waehlen(); } });
     svg.append(c);
   }
   const info = box.querySelector('.karte-info');
   info.replaceChildren();
-  const gewaehlt = sichtbar.get(zustand.gewaehlt);
+  const gewaehlt = punkte.find(x => x.nr === filter.gewaehlt);
   if (gewaehlt) {
-    const nah = punkte.filter(k => Math.hypot(px(k.lon) - px(gewaehlt.lon), py(k.lat) - py(gewaehlt.lat)) <= r * 2.6)
-      .sort((a, b) => (a === gewaehlt ? -1 : b === gewaehlt ? 1 : a.rang - b.rang)).slice(0, 5);
-    for (const k of nah) {
+    const nah = punkte.filter(x => Math.hypot(px(x.o.lon) - px(gewaehlt.o.lon), py(x.o.lat) - py(gewaehlt.o.lat)) <= r * 2.6)
+      .sort((a, b) => (a === gewaehlt ? -1 : b === gewaehlt ? 1 : 0)).slice(0, 5);
+    for (const x of nah) {
       const b = el('button'); b.type = 'button';
-      const links = el('span'); links.append(el('b', null, k.name), el('br'), el('span', 'klein', `${k.stufe_name} · ${k.gegend_name}`));
-      b.append(links, el('span', null, k.preis_text));
-      b.addEventListener('click', () => zeigeAngebot(k));
+      const l = el('span'); l.append(el('b', null, x.o.name), el('br'), el('span', 'klein', metaText(x.o)));
+      b.append(l, el('span', null, x.info.gesamt ? euro(x.info.gesamt) : '–'));
+      b.addEventListener('click', () => zeigeKarte(x.nr));
       info.append(b);
     }
-    if (nah.length > 1) info.append(el('span', 'klein', `${nah.length} Angebote an dieser Stelle · Tippen öffnet das Angebot`));
   }
   const legende = box.querySelector('.karte-legende');
   if (!legende.childElementCount) {
-    for (const [stufe, name] of STUFEN_KARTE) {
-      const s = el('span'), i = el('i'); i.style.background = FARBE[stufe] === FARBE.fair && stufe === 'keine' ? '#d6d0c5' : FARBE[stufe];
-      s.append(i, document.createTextNode(name)); legende.append(s);
+    for (const [s, name] of [['sehr_gut', 'sehr guter Preis'], ['gut', 'guter Preis'], ['fair', 'fair'], ['teuer', 'teuer'], ['keine', 'ohne Bewertung']]) {
+      const sp = el('span'), i = el('i'); i.style.background = FARBE[s]; sp.append(i, document.createTextNode(name)); legende.append(sp);
     }
     legende.append(el('span', null, 'Karte: © OpenStreetMap-Mitwirkende (ODbL), über Overture Maps'));
   }
 }
 
-function zeigeAngebot(k) {
-  const nr = zustand.liste.indexOf(k);
-  if (nr >= zustand.zeigen) { zustand.zeigen = Math.ceil((nr + 1) / SEITE) * SEITE; liste(); }
-  const c = document.querySelector(`#angebote .liste [data-schluessel="${CSS.escape(schluessel(k))}"]`);
+function zeigeKarte(nr) {
+  const pos = aktuelleListe.findIndex(x => x.nr === nr);
+  if (pos >= filter.zeigen) { filter.zeigen = Math.ceil((pos + 1) / SEITE) * SEITE; zeichnen(); }
+  const c = document.querySelector(`#h-liste [data-nr="${nr}"]`);
   if (!c) return;
   c.scrollIntoView({ behavior: 'smooth', block: 'center' });
   c.classList.add('markiert');
   setTimeout(() => c.classList.remove('markiert'), 2500);
 }
 
-function beste() {
-  const box = document.querySelector('.beste');
-  const gesehen = new Set();
-  const karten = daten.karten.filter(k => istDeal(k) && !gesehen.has(k.id) && gesehen.add(k.id)).slice(0, 6);
-  document.getElementById('beste-abschnitt').hidden = !karten.length;
-  box.replaceChildren(...karten.map(karte));
+// ---------- the form ----------
+function naechteHinweis() {
+  const n = istTag(suche.an) && istTag(suche.ab) ? tageZwischen(suche.an, suche.ab) : 0;
+  $('h-naechte').textContent = n > 0 ? nachtWort(n) : '';
+  $('h-gaeste-t').textContent = gaesteText();
 }
 
-function liste() {
-  let karten = auswahl(false);
-  if (zustand.nurDeals) karten = karten.filter(istDeal);
-  karten = sortiert(karten);
-  const deals = karten.filter(istDeal).length;
-  document.querySelector('#angebote .zusammenfassung').textContent =
-    `${karten.length} ${karten.length === 1 ? 'Angebot' : 'Angebote'} · davon ${deals} mit sehr gutem Preis` +
-    (daten.ausgebucht ? ` · ${daten.ausgebucht} bei der Prüfung ausgebucht und ausgeblendet` : '');
-  zustand.liste = karten;
-  lagekarte(karten);
-  const box = document.querySelector('#angebote .liste');
-  box.replaceChildren(...karten.slice(0, zustand.zeigen).map(karte));
-  if (!karten.length) box.append(el('p', 'leer', daten.karten.length
-    ? 'Gerade nichts in dieser Auswahl. Lockere einen Filter, zum Beispiel das Budget oder den Weg zum Strand.'
-    : 'Noch keine Preise gesammelt.'));
-  const mehr = document.querySelector('#angebote .mehr-knopf');
-  mehr.hidden = karten.length <= zustand.zeigen;
-  mehr.textContent = `Mehr anzeigen (${karten.length - zustand.zeigen})`;
+function formularLesen() {
+  suche.gegend = $('h-gegend').value;
+  let an = $('h-an').value, ab = $('h-ab').value;
+  if (!istTag(an) || an < heute()) an = heute();
+  if (!istTag(ab) || ab <= an) ab = plusTage(an, Math.max(1, naechteVorher || 3));
+  if (tageZwischen(an, ab) > 30) ab = plusTage(an, 30);
+  suche.an = an; suche.ab = ab;
+  $('h-an').value = an; $('h-ab').value = ab;
+}
+let naechteVorher = 3;
+
+function formularSetzen() {
+  $('h-gegend').value = suche.gegend;
+  $('h-an').value = suche.an; $('h-ab').value = suche.ab;
+  $('h-an').min = heute(); $('h-ab').min = plusTage(suche.an || heute(), 1); $('h-ab').max = plusTage(suche.an || heute(), 30);
+  naechteHinweis();
 }
 
-function neu() { tabs(); liste(); }
-
-function fuellen(id, eintraege) {
-  const s = document.getElementById(id);
-  for (const [wert, name] of eintraege) { const o = el('option', null, name); o.value = wert; s.append(o); }
-  return s;
+function suchen(ohneScroll) {
+  formularLesen();
+  formularSetzen();
+  filter.zeigen = SEITE;
+  adresseSchreiben();
+  zeichnen();
+  if (!ohneScroll) $('hotels').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  liveStarten();
 }
-fuellen('gegend', daten.gegenden).addEventListener('change', e => { zustand.gegend = e.target.value; zustand.zeigen = SEITE; neu(); });
-fuellen('anreise', daten.anreisen.map(([iso, text]) => [iso, `Anreise ${text}`]))
-  .addEventListener('change', e => { zustand.anreise = e.target.value; zustand.zeigen = SEITE; neu(); });
-document.getElementById('sortierung').addEventListener('change', e => { zustand.sortierung = e.target.value; liste(); });
-document.getElementById('nurdeals').addEventListener('change', e => { zustand.nurDeals = e.target.checked; zustand.zeigen = SEITE; liste(); });
-document.getElementById('budget').addEventListener('change', e => { zustand.budget = Number(e.target.value) || 0; zustand.zeigen = SEITE; neu(); });
-document.getElementById('strand').addEventListener('change', e => { zustand.strand = Number(e.target.value) || 0; zustand.zeigen = SEITE; neu(); });
-document.getElementById('eigenerpool').addEventListener('change', e => { zustand.pool = e.target.checked; zustand.zeigen = SEITE; neu(); });
-document.querySelector('#angebote .kartenknopf').addEventListener('click', () => { zustand.karte = !zustand.karte; lagekarte(zustand.liste); });
-document.querySelector('#angebote .mehr-knopf').addEventListener('click', () => { zustand.zeigen += SEITE; liste(); });
-beste();
-neu();
 
-// ---- flights ----
-const fz = { von: '', monat: '', sortierung: 'bewertung', nurDeals: false, zeigen: SEITE };
-daten.fluege = daten.fluege.filter(k => k.hin >= heute);
-const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
-const monatName = m => `${MONATE[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
-
-function flugrechnung(k) {
-  const d = el('details', 'erklaerung');
-  d.append(el('summary', null, 'So kommt der faire Preis zustande'));
-  const r = el('div', 'rechnung');
-  r.append(el('p', null, `Mittlerer Preis (Median) von ${k.vergleich}: ${k.basis_text}.`));
-  if (k.korrekturen.length) {
-    r.append(el('p', null, 'Unterschiede zu ihnen:'));
-    const ul = el('ul');
-    for (const t of k.korrekturen) ul.append(el('li', null, t));
-    r.append(ul);
-  }
-  r.append(el('p', null, `Fairer Preis: ${k.fair_text} pro Person.`));
-  r.append(el('p', null, k.normal ? `Üblicher Preis dieser Reise: ${k.normal} €.`
-    : 'Für einen üblichen Preis dieser Reise fehlen noch Beobachtungen.'));
-  if (k.vergleiche.length) {
-    r.append(el('p', null, 'Die Vergleiche (Abflug, Airline):'));
-    const t = el('table');
-    for (const [wann, airline, preis] of k.vergleiche) {
-      const z = el('tr');
-      z.append(el('td', null, airline ? `${wann}, ${airline}` : wann), el('td', null, `${preis} €`));
-      t.append(z);
+// ---------- the guest dialogs (stays and flights share the stepper) ----------
+function stepperBinden(dlg, zustand, felder, aenderung) {
+  const ausgabe = () => {
+    for (const s of dlg.querySelectorAll('.stepper')) {
+      const f = s.dataset.feld, wert = Array.isArray(zustand[f]) ? zustand[f].length : zustand[f];
+      s.querySelector('output').textContent = String(wert);
+      const [minus, plus] = s.querySelectorAll('button');
+      minus.disabled = wert <= Number(s.dataset.min);
+      plus.disabled = wert >= Number(s.dataset.max);
     }
-    r.append(t);
+    const box = dlg.querySelector('.alter');
+    if (box) {
+      box.replaceChildren();
+      zustand.kinder.forEach((alter, i) => {
+        const l = el('label', null, `Alter Kind ${i + 1}`), s = el('select');
+        for (let a = felder.minAlter; a <= felder.maxAlter; a++) { const o = el('option', null, a === 0 ? 'unter 1' : `${a} ${a === 1 ? 'Jahr' : 'Jahre'}`); o.value = String(a); s.append(o); }
+        s.value = String(alter);
+        s.addEventListener('change', () => { zustand.kinder[i] = Number(s.value); aenderung(); });
+        l.append(s); box.append(l);
+      });
+    }
+  };
+  for (const s of dlg.querySelectorAll('.stepper')) {
+    const [minus, plus] = s.querySelectorAll('button'), f = s.dataset.feld;
+    const setzen = d => {
+      if (Array.isArray(zustand[f])) { if (d > 0) zustand[f].push(felder.standardAlter); else zustand[f].pop(); }
+      else zustand[f] = Math.min(Number(s.dataset.max), Math.max(Number(s.dataset.min), zustand[f] + d));
+      if (f === 'zimmer') zustand.zimmerVonHand = true;
+      aenderung(f);
+      ausgabe();
+    };
+    minus.addEventListener('click', () => setzen(-1));
+    plus.addEventListener('click', () => setzen(1));
   }
-  d.append(r);
-  return d;
+  dlg.querySelector('.dlg-zu').addEventListener('click', () => dlg.close());
+  dlg.querySelector('[data-fertig]').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+  return ausgabe;
 }
 
-function flugkarte(k) {
-  const c = el('article', istDeal(k) ? 'karte deal' : 'karte');
-  const kopf = el('div', 'kopf');
-  const titel = el('div');
-  titel.append(el('div', 'name', `${k.von_name} → ${k.nach_name}`));
-  titel.append(el('div', 'meta', k.zurueck_text ? `${k.hin_text} bis ${k.zurueck_text} · ${k.naechte} Nächte`
-    : `${k.hin_text} · nur Hinflug`));
-  const wie = [k.airline, k.umstiege, k.dauer && `Hinflug ${k.dauer}`].filter(Boolean).join(' · ');
-  if (wie) titel.append(el('div', 'meta', wie));
-  kopf.append(titel, el('span', `stufe ${k.stufe}`, k.stufe_name));
+const gaesteAusgabe = stepperBinden($('dlg-gaeste'), suche, { minAlter: 0, maxAlter: 17, standardAlter: 8 }, feld => {
+  if (feld !== 'zimmer' && !suche.zimmerVonHand) suche.zimmer = Math.min(8, autoZimmer());
+  if (suche.zimmer > suche.erwachsene) suche.zimmer = suche.erwachsene;
+  naechteHinweis();
+});
+let gaesteVorher = '';
+$('h-gaeste').addEventListener('click', () => { gaesteVorher = liveSchluessel(); gaesteAusgabe(); $('dlg-gaeste').showModal(); });
+$('dlg-gaeste').addEventListener('close', () => { naechteHinweis(); if (liveSchluessel() !== gaesteVorher) suchen(true); });
+
+// ========================================================================================================
+// FLIGHTS
+// ========================================================================================================
+const fsuche = { von: '', hin: '', rueck: '', einfach: false, erwachsene: 2, kinder: [], babys: 0, klasse: 1 };
+const flive = { schluessel: '', tarife: null, laeuft: false, fehler: '', kalender: new Map(), bereit: null };
+const FLUEGE = D.fluege.filter(f => f.hin >= heute());
+const flugNaechte = () => (fsuche.einfach || !istTag(fsuche.rueck) ? 0 : tageZwischen(fsuche.hin, fsuche.rueck));
+const reisendeZahl = () => fsuche.erwachsene + fsuche.kinder.length;
+const reisendeText = () => [mehrzahl(fsuche.erwachsene, 'Erwachsener', 'Erwachsene'),
+  fsuche.kinder.length ? mehrzahl(fsuche.kinder.length, 'Kind', 'Kinder') : '', fsuche.babys ? mehrzahl(fsuche.babys, 'Baby', 'Babys') : ''].filter(Boolean).join(', ');
+const KLASSE = { 1: 'Economy', 2: 'Premium Economy', 3: 'Business', 4: 'First' };
+const flughafen = code => (D.flughaefen.find(([c]) => c === code) || [code, code])[1];
+const flugObjekt = () => ({ von: fsuche.von, nach: 'DPS', hin: fsuche.hin, zurueck: fsuche.einfach ? '' : fsuche.rueck,
+  erwachsene: fsuche.erwachsene, kinder: fsuche.kinder, babys: fsuche.babys, klasse: fsuche.klasse });
+
+function flugStandard() {
+  const mit = new Map();
+  for (const f of FLUEGE) mit.set(f.von, (mit.get(f.von) || 0) + 1);
+  fsuche.von = [...mit].sort((a, b) => b[1] - a[1]).map(([c]) => c)[0] || 'FRA';
+  // the cheapest known trip of that airport in the next weeks, else in a month for two weeks
+  const kandidaten = FLUEGE.filter(f => f.von === fsuche.von && f.zurueck).sort((a, b) => a.preis - b.preis);
+  if (kandidaten.length) { fsuche.hin = kandidaten[0].hin; fsuche.rueck = kandidaten[0].zurueck; }
+  else { fsuche.hin = plusTage(heute(), 30); fsuche.rueck = plusTage(fsuche.hin, 14); }
+}
+
+function flugFormularSetzen() {
+  const s = $('f-von');
+  if (!s.options.length) for (const [c, n] of D.flughaefen) { const o = el('option', null, `${n} (${c})`); o.value = c; s.append(o); }
+  s.value = fsuche.von;
+  $('f-hin').value = fsuche.hin; $('f-hin').min = heute();
+  $('f-rueck').value = fsuche.einfach ? '' : fsuche.rueck; $('f-rueck').min = plusTage(fsuche.hin, 1); $('f-rueck').disabled = fsuche.einfach;
+  $('f-einfach').checked = fsuche.einfach;
+  $('f-klasse').value = String(fsuche.klasse);
+  $('f-reisende-t').textContent = reisendeText();
+  const n = flugNaechte();
+  $('f-naechte').textContent = fsuche.einfach ? 'nur Hinflug' : n > 0 ? nachtWort(n) + ' auf Bali' : '';
+}
+
+function flugFormularLesen() {
+  fsuche.von = $('f-von').value || fsuche.von;
+  fsuche.einfach = $('f-einfach').checked;
+  fsuche.klasse = Number($('f-klasse').value) || 1;
+  let hin = $('f-hin').value, rueck = $('f-rueck').value;
+  if (!istTag(hin) || hin < heute()) hin = plusTage(heute(), 1);
+  const laenge = flugNaechte() > 0 ? flugNaechte() : 14;
+  if (!fsuche.einfach && (!istTag(rueck) || rueck <= hin)) rueck = plusTage(hin, laenge);
+  fsuche.hin = hin; fsuche.rueck = rueck || plusTage(hin, laenge);
+}
+
+function anbieterKnoepfe() {
+  const f = flugObjekt(), box = $('f-anbieter');
+  box.replaceChildren();
+  const k = (text, href, zweit) => { const a = link('', href, 'knopf' + (zweit ? ' zweit' : '')); a.append(document.createTextNode(text), icon('pfeil')); box.append(a); };
+  k('Google Flights', L.googleFlights(f));
+  k('Skyscanner', L.skyscanner(f), true);
+  k('Aviasales' + (D.partner.tp ? ' (Partner)' : ''), L.aviasales(f, D.partner.tp), true);
+  const weg = `${flughafen(fsuche.von)} → Bali`;
+  $('f-anbieter-text').textContent = `${weg}, ${tagText(fsuche.hin, true)}${fsuche.einfach ? ' (nur Hinflug)' : ` bis ${tagText(fsuche.rueck, true)}`}, ${reisendeText()}, ${KLASSE[fsuche.klasse]}: Deine Daten sind bei jedem Anbieter schon eingetragen, die Preise dort sind live.`
+    + (fsuche.klasse !== 1 ? ' Nur bei Aviasales die Klasse dort noch umstellen.' : '');
+}
+
+// price of the party: adults and children pay a seat each; babies on the lap mostly only taxes
+function partyPreis(proPerson) { return proPerson * reisendeZahl(); }
+
+function flugkarte(f, liveTarif) {
+  const c = el('article', 'karte' + (!liveTarif && istDeal(f.stufe) ? ' deal' : ''));
+  const kopf = el('div', 'k-kopf');
+  const sym = el('div', 'k-symbol'); sym.append(icon('flug'));
+  const titel = el('div', 'k-titel');
+  const hin = f.hin.slice(0, 10), rueck = (f.zurueck || '').slice(0, 10);
+  titel.append(el('h3', null, `${tagText(hin)}${rueck ? ` – ${tagText(rueck)}` : ' · nur Hinflug'}`));
+  const umstiege = f.umstiege == null ? '' : f.umstiege === 0 ? 'Direktflug' : mehrzahl(f.umstiege, 'Umstieg', 'Umstiege');
+  const dauer = f.dauer ? `${Math.floor(f.dauer / 60)} Std. ${String(f.dauer % 60).padStart(2, '0')} Min.` : '';
+  titel.append(el('div', 'k-meta', [`${flughafen(f.von)} → Bali`, rueck ? nachtWort(tageZwischen(hin, rueck)) : ''].filter(Boolean).join(' · ')));
+  const wie = [f.airline, umstiege, dauer && `Hinflug ${dauer}`].filter(Boolean).join(' · ');
+  if (wie) titel.append(el('div', 'k-meta', wie));
+  kopf.append(sym, titel);
   c.append(kopf);
-  const preise = el('div', 'preise');
-  const preis = el('span', 'preis', k.preis_text); preis.append(el('small', null, ' pro Person'));
-  preise.append(preis);
-  if (k.fair_text) preise.append(el('span', 'fair', `fair wäre ${k.fair_text}`));
-  c.append(preise);
-  const b = barometer(k, k.vergleiche.map(v => v[2]));
-  if (b) c.append(b);
-  const u = urteil(k, 'Person');
-  if (u) c.append(u);
-  hinweise(c, k);
-  c.append(aktionen(k));
-  const v = verlauf(k.verlauf, k.normal, k.preis, istDeal(k), `Preis dieser Reise, ${k.verlauf.length}× gesehen`);
-  if (v) c.append(v);
-  if (k.fair_text) c.append(flugrechnung(k));
-  c.append(el('div', 'status', `Preis gesehen ${k.gesehen} bei ${k.quelle}; er kann inzwischen weg sein`));
+  const p = el('div', 'k-preis'), zeile = el('div', 'k-zeile');
+  if (liveTarif) zeile.append(el('span', 'stufe gut', 'Live gefunden'));
+  else zeile.append(el('span', `stufe ${f.stufe}`, STUFE_NAME[f.stufe]));
+  const betrag = el('div', 'betrag');
+  betrag.append(el('b', null, euro(partyPreis(f.preis))));
+  betrag.append(el('small', null, reisendeZahl() > 1 ? `${euro(f.preis)} pro Person · ${reisendeZahl()} Plätze${fsuche.babys ? ' + Babys' : ''}` : 'pro Person, hin und zurück'));
+  zeile.append(betrag);
+  p.append(zeile);
+  if (!liveTarif && f.fair) {
+    const bar = barometer(f.preis, f.fair, f.vg.map(v => v[3]), f.stufe);
+    if (bar) p.append(bar);
+    const u = el('div', 'urteil');
+    u.append(el('b', f.markt < -0.05 ? 'teurer' : f.markt < 0.05 ? 'neutral' : null, `${prozent(f.markt)} ${f.markt >= 0 ? 'unter' : 'über'} ähnlichen Flügen`));
+    if (f.markt >= 0.05) u.append(document.createTextNode(` · du sparst ca. ${euro(partyPreis(f.fair - f.preis))}`));
+    p.append(u);
+  }
+  if (!liveTarif && f.hinweis) p.append(el('div', 'hinweis', f.hinweis));
+  c.append(p);
+  // the same trip at the providers, with the party and class of the search
+  // a live fare opens where it was found (its own link only fits a single adult); stored trips open at Google Flights
+  const reiseF = { ...flugObjekt(), hin, zurueck: rueck };
+  const neben = el('div', 'k-links');
+  let haupt;
+  if (liveTarif) {
+    const eigen = f.link && sicher(f.link) && reisendeZahl() === 1 && !fsuche.babys && fsuche.klasse === 1 ? sicher(f.link) : '';
+    haupt = link('', eigen || L.aviasales(reiseF, D.partner.tp), 'knopf');
+    haupt.append(document.createTextNode('Bei Aviasales ansehen'), icon('pfeil'));
+    neben.append(link('Google Flights', L.googleFlights(reiseF)), link('Skyscanner', L.skyscanner(reiseF)));
+  } else {
+    haupt = link('', L.googleFlights(reiseF), 'knopf');
+    haupt.append(document.createTextNode('Diese Reise bei Google Flights'), icon('pfeil'));
+    neben.append(link('Skyscanner', L.skyscanner(reiseF)), link('Aviasales', L.aviasales(reiseF, D.partner.tp)));
+    if (f.link && sicher(f.link)) neben.append(link(`Angebot bei ${f.quelle}`, sicher(f.link)));
+  }
+  c.append(haupt, neben);
+  const s = el('div', 'stand' + (liveTarif ? ' live' : ''));
+  s.append(el('i'), el('span', null, liveTarif ? `Bei Aviasales in den letzten 48 Stunden gesehen, abgefragt ${vorText(f.t)}; der Preis kann inzwischen anders sein`
+    : `Preis gesehen ${zeitText(f.t)} Bali-Zeit (${vorText(f.t)}) bei ${f.quelle}, für 1 Erwachsenen in Economy; er kann inzwischen anders sein`));
+  c.append(s);
+  if (!liveTarif && f.fair && f.vg.length) {
+    const d = el('details', 'mehr-info');
+    d.append(el('summary', null, 'So rechnen wir den fairen Preis'));
+    const r = el('div', 'rechnung');
+    r.append(el('p', null, `Mittlerer Preis (Median) von ${f.vg.length} ähnlichen Flügen (gleicher Abflughafen, Abflug höchstens ${D.flug_regeln.TAGE_FENSTER} Tage früher oder später, ähnlich lange Reise): ${euro(f.basis)}.`));
+    if (f.korr.length) { const ul = el('ul'); for (const [t, w] of f.korr) ul.append(el('li', null, `${t}: ${w > 0 ? '+' : '−'}${Math.round(Math.abs(w) * 100)} %`)); r.append(ul); }
+    r.append(el('p', null, `Fairer Preis: ${euro(f.fair)} pro Person.${f.normal ? ` Üblicher Preis dieser Reise: ${euro(f.normal)}.` : ''}`));
+    const t = el('table');
+    for (const [tag, n, airline, preis] of f.vg) { const z = el('tr'); z.append(el('td', null, `${tagText(tag)}${n ? `, ${nachtWort(n)}` : ''}${airline ? `, ${airline}` : ''}`), el('td', null, euro(preis))); t.append(z); }
+    r.append(t); d.append(r); c.append(d);
+  }
   return c;
 }
 
-function flugauswahl(ohneVon) {
-  let karten = daten.fluege;
-  if (fz.monat) karten = karten.filter(k => k.monat === fz.monat);
-  if (!ohneVon && fz.von) karten = karten.filter(k => k.von === fz.von);
-  return karten;
-}
-
-function flugtabs() {
-  const box = document.querySelector('#fluege .tabs');
-  const basis = flugauswahl(true);
+function flugListe() {
+  const box = $('f-liste');
   box.replaceChildren();
-  for (const [id, name] of [['', 'Alle']].concat(daten.flughaefen)) {
-    const b = el('button', 'tab', name);
-    b.type = 'button';
-    b.append(el('small', null, String(id ? basis.filter(k => k.von === id).length : basis.length)));
-    b.setAttribute('aria-pressed', String(fz.von === id));
-    b.addEventListener('click', () => { fz.von = id; fz.zeigen = SEITE; flugneu(); });
-    box.append(b);
+  const n = flugNaechte();
+  // the price history is Economy only: for other classes only the providers' live search counts
+  const nahe = fsuche.klasse !== 1 ? [] : FLUEGE.filter(f => f.von === fsuche.von && Math.abs(tageZwischen(f.hin, fsuche.hin)) <= 3
+    && (fsuche.einfach ? !f.zurueck : f.zurueck && Math.abs((f.naechte || 0) - n) <= 4))
+    .sort((a, b) => Math.abs(tageZwischen(a.hin, fsuche.hin)) - Math.abs(tageZwischen(b.hin, fsuche.hin)) || a.preis - b.preis).slice(0, 4);
+  const liveListe = flive.schluessel === flugSchluessel() && flive.tarife ? flive.tarife.slice(0, 6) : [];
+  if (liveListe.length) {
+    box.append(el('div', 'trenner', 'Gefunden für genau deine Daten'));
+    for (const t of liveListe) box.append(flugkarte({ von: fsuche.von, hin: t.hin, zurueck: t.zurueck, airline: (D.airlines || {})[t.airline] || t.airline,
+      umstiege: Math.max(t.umstiege ?? 0, t.rueck_umstiege ?? 0), dauer: t.dauer_hin, preis: t.preis, quelle: 'Aviasales',
+      link: t.link ? L.mitMarker(t.link, D.partner.tp) : '', t: flive.zeit }, true));
+  }
+  if (nahe.length) {
+    const t = el('div', 'trenner', liveListe.length ? 'Bewertet: ähnliche Reisen aus unserer Preisgeschichte' : 'Reisen um deine Daten, bewertet');
+    t.append(el('small', null, 'Abflug bis 3 Tage früher oder später, ähnlich lange. Tippe eine Reise an, um sie mit deinen Reisenden bei den Anbietern zu öffnen.'));
+    box.append(t);
+    for (const f of nahe) box.append(flugkarte(f, false));
+  }
+  if (!nahe.length && !liveListe.length) {
+    box.append(el('p', 'leer', fsuche.klasse !== 1
+      ? `Unsere Preisgeschichte gibt es bisher nur für Economy. Die Anbieter oben suchen ${KLASSE[fsuche.klasse]} live für deine Daten und Reisenden.`
+      : FLUEGE.some(f => f.von === fsuche.von)
+      ? 'Für genau diese Daten haben wir keinen gespeicherten Preis. Die Anbieter oben zeigen dir die Live-Preise; im Kalender unten siehst du günstige Tage.'
+      : `Für ${flughafen(fsuche.von)} haben wir noch keine gespeicherten Preise. Die Anbieter oben zeigen dir die Live-Preise.`));
   }
 }
 
-function flugliste() {
-  let karten = flugauswahl(false);
-  if (fz.nurDeals) karten = karten.filter(istDeal);
-  if (fz.sortierung === 'preis') karten = karten.slice().sort((a, b) => a.preis - b.preis);
-  else if (fz.sortierung === 'ersparnis') karten = karten.slice().sort((a, b) => ersparnis(b) - ersparnis(a));
-  else if (fz.sortierung === 'datum') karten = karten.slice().sort((a, b) => a.hin < b.hin ? -1 : a.hin > b.hin ? 1 : a.preis - b.preis);
-  const deals = karten.filter(istDeal).length;
-  document.querySelector('#fluege .zusammenfassung').textContent =
-    `${karten.length} ${karten.length === 1 ? 'Reise' : 'Reisen'} · davon ${deals} mit sehr gutem Preis`;
-  const box = document.querySelector('#fluege .liste');
-  box.replaceChildren(...karten.slice(0, fz.zeigen).map(flugkarte));
-  if (!karten.length) box.append(el('p', 'leer', 'Gerade nichts in dieser Auswahl.'));
-  const mehr = document.querySelector('#fluege .mehr-knopf');
-  mehr.hidden = karten.length <= fz.zeigen;
-  mehr.textContent = `Mehr anzeigen (${karten.length - fz.zeigen})`;
+function flugKalender() {
+  const box = $('f-kalender');
+  box.replaceChildren();
+  const tage = new Map();
+  for (const f of FLUEGE) if (f.von === fsuche.von && f.zurueck) { const alt = tage.get(f.hin); if (!alt || f.preis < alt.preis) tage.set(f.hin, f); }
+  for (const [tag, t] of flive.kalender) if (!tage.has(tag) || t.preis < tage.get(tag).preis) tage.set(tag, { hin: tag, zurueck: t.zurueck.slice(0, 10), preis: t.preis, naechte: tageZwischen(tag, t.zurueck.slice(0, 10)) });
+  const kalBox = $('f-kalender-box');
+  if (!tage.size) { kalBox.hidden = true; return; }
+  kalBox.hidden = false;
+  const preise = [...tage.values()].map(t => t.preis).sort((a, b) => a - b);
+  const q = p => preise[Math.min(preise.length - 1, Math.floor(p * preise.length))];
+  const billig = q(0.33), teuer = q(0.67);
+  const laengen = [...tage.values()].map(t => t.naechte).filter(Boolean);
+  const laenge = laengen.length ? M.median(laengen) : 14;
+  const stand = D.flug_stand ? `Stand ${zeitText(D.flug_stand)} Bali-Zeit` : '';
+  $('f-kalender-text').textContent = `Günstigster Preis pro Person für Hin- und Rückflug in Economy ab ${flughafen(fsuche.von)}, Reisen um ${nachtWort(Math.round(laenge))}. ${stand}`;
+  const erster = [...tage.keys()].sort()[0].slice(0, 7), letzter = [...tage.keys()].sort().pop().slice(0, 7);
+  let monat = erster;
+  for (let i = 0; i < 4 && monat <= letzter; i++) {
+    const m = el('div', 'monat');
+    m.append(el('h4', null, new Date(monat + '-15T12:00:00Z').toLocaleDateString('de-DE', { month: 'long', year: 'numeric', timeZone: 'UTC' })));
+    const raster = el('div', 'tage');
+    for (const w of ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']) raster.append(el('span', 'wt', w));
+    const start = new Date(monat + '-01T12:00:00Z'), versatz = (start.getUTCDay() + 6) % 7;
+    for (let k = 0; k < versatz; k++) raster.append(el('span', 'tag leer'));
+    const tageImMonat = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 0)).getUTCDate();
+    for (let d = 1; d <= tageImMonat; d++) {
+      const iso = `${monat}-${String(d).padStart(2, '0')}`, t = tage.get(iso);
+      const b = el('button', 'tag'); b.type = 'button';
+      b.append(el('b', null, String(d)));
+      if (t && iso >= heute()) {
+        b.classList.add('preis', t.preis <= billig ? 'billig' : t.preis >= teuer ? 'teuer' : 'mittel');
+        b.append(el('small', null, euro(t.preis).replace(' €', '€')));
+        b.setAttribute('aria-label', `${tagText(iso, true)}: ab ${euro(t.preis)} pro Person, ${nachtWort(t.naechte || Math.round(laenge))}`);
+        b.addEventListener('click', () => { fsuche.hin = iso; if (!fsuche.einfach) fsuche.rueck = t.zurueck || plusTage(iso, Math.round(laenge)); flugSuchen(true); });
+      } else { b.disabled = true; if (iso < heute()) b.classList.add('vorbei'); }
+      if (iso === fsuche.hin) b.classList.add('gewaehlt');
+      raster.append(b);
+    }
+    m.append(raster);
+    box.append(m);
+    monat = plusTage(monat + '-28', 7).slice(0, 7);
+  }
 }
 
-function flugneu() { flugtabs(); flugliste(); }
-
-if (daten.fluege.length) {
-  document.getElementById('fluege').hidden = false;
-  document.getElementById('nav-fluege').hidden = false;
-  document.querySelector('#fluege .flug-stand').textContent =
-    `Hin und zurück, Preis pro Person mit Steuern und Gebühren. Je Reise die günstigste Verbindung. ${daten.flug_stand}`;
-  fuellen('flugmonat', daten.flugmonate.map(m => [m, monatName(m)]))
-    .addEventListener('change', e => { fz.monat = e.target.value; fz.zeigen = SEITE; flugneu(); });
-  document.getElementById('flugsortierung').addEventListener('change', e => { fz.sortierung = e.target.value; flugliste(); });
-  document.getElementById('flugdeals').addEventListener('change', e => { fz.nurDeals = e.target.checked; fz.zeigen = SEITE; flugliste(); });
-  document.querySelector('#fluege .mehr-knopf').addEventListener('click', () => { fz.zeigen += SEITE; flugliste(); });
-  flugneu();
+const flugSchluessel = () => [fsuche.von, fsuche.hin, fsuche.einfach ? '' : fsuche.rueck].join('|');
+async function flugLive() {
+  if (!D.live) return;
+  if (flive.bereit === null) {
+    try { const r = await fetch(`${D.live}/`); flive.bereit = r.ok && (await r.json()).fluege === true; } catch (_) { flive.bereit = false; }
+  }
+  if (!flive.bereit) return;
+  const schluessel = flugSchluessel();
+  flive.schluessel = schluessel; flive.tarife = null; flive.laeuft = true;
+  flugModus();
+  try {
+    const p = new URLSearchParams({ von: fsuche.von, hin: fsuche.hin, zurueck: fsuche.einfach ? '' : fsuche.rueck });
+    const [r, k] = await Promise.all([fetch(`${D.live}/fluege?${p}`), fetch(`${D.live}/kalender?${new URLSearchParams({ von: fsuche.von, monat: fsuche.hin.slice(0, 7) })}`)]);
+    if (schluessel !== flugSchluessel()) return;
+    const d = r.ok ? await r.json() : { tarife: [] };
+    flive.tarife = d.tarife || []; flive.zeit = d.zeit || new Date().toISOString();
+    if (k.ok) { const kd = await k.json(); for (const [tag, t] of Object.entries(kd.tage || {})) flive.kalender.set(tag, t); }
+    flive.fehler = '';
+  } catch (_) { flive.fehler = 'nicht erreichbar'; }
+  flive.laeuft = false;
+  flugModus(); flugListe(); flugKalender();
 }
+
+function flugModus() {
+  const m = $('f-modus');
+  m.hidden = !D.live || !flive.bereit;
+  if (m.hidden) return;
+  m.replaceChildren();
+  m.className = 'modus' + (flive.laeuft ? ' laedt' : flive.tarife ? ' live' : '');
+  const t = el('div');
+  m.append(el('span', 'punkt-live'), t);
+  t.textContent = flive.laeuft ? 'Wir fragen gerade Aviasales nach Preisen für genau deine Daten …'
+    : flive.tarife && flive.tarife.length ? `${mehrzahl(flive.tarife.length, 'Tarif', 'Tarife')} für deine Daten gefunden (Preise der letzten 48 Stunden).`
+    : 'Für genau deine Daten hat Aviasales gerade keinen gespeicherten Preis. Die Anbieter oben suchen live.';
+}
+
+function flugZeichnen() {
+  const n = flugNaechte();
+  $('f-zusammenfassung').textContent = `${flughafen(fsuche.von)} → Bali · ${tagText(fsuche.hin)}${fsuche.einfach ? ' · nur Hinflug' : ` – ${tagText(fsuche.rueck)} (${nachtWort(n)})`} · ${reisendeText()} · ${KLASSE[fsuche.klasse]}`;
+  anbieterKnoepfe();
+  flugModus();
+  flugListe();
+  flugKalender();
+}
+
+function flugSuchen(ohneScroll) {
+  flugFormularLesen();
+  flugFormularSetzen();
+  adresseSchreiben();
+  flugZeichnen();
+  if (!ohneScroll) $('fluege').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  flugLive();
+}
+
+const reisendeAusgabe = stepperBinden($('dlg-reisende'), fsuche, { minAlter: 2, maxAlter: 11, standardAlter: 6 }, feld => {
+  if (feld === 'babys' && fsuche.babys > fsuche.erwachsene) fsuche.babys = fsuche.erwachsene;
+  flugFormularSetzen();
+});
+$('f-reisende').addEventListener('click', () => { reisendeAusgabe(); $('dlg-reisende').showModal(); });
+$('dlg-reisende').addEventListener('close', () => { flugFormularSetzen(); if (!$('fluege').hidden) flugZeichnen(); });
+
+// ========================================================================================================
+// TABS, ADDRESS, START
+// ========================================================================================================
+let reiter = 'hotels';
+function reiterWechseln(neu, ohneScroll) {
+  reiter = neu;
+  $('reiter-hotels').setAttribute('aria-selected', String(neu === 'hotels'));
+  $('reiter-fluege').setAttribute('aria-selected', String(neu === 'fluege'));
+  $('form-hotels').hidden = neu !== 'hotels';
+  $('form-fluege').hidden = neu !== 'fluege';
+  $('hotels').hidden = neu !== 'hotels';
+  $('fluege').hidden = neu !== 'fluege';
+  if (neu === 'fluege') { flugZeichnen(); flugLive(); }
+  adresseSchreiben();
+}
+$('reiter-hotels').addEventListener('click', () => reiterWechseln('hotels'));
+$('reiter-fluege').addEventListener('click', () => reiterWechseln('fluege'));
+for (const r of ['reiter-hotels', 'reiter-fluege']) $(r).addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const ziel = reiter === 'hotels' ? 'fluege' : 'hotels'; reiterWechseln(ziel); $('reiter-' + ziel).focus(); }
+});
+
+// the search lives in the address, so it can be shared and survives a reload
+function adresseSchreiben() {
+  const p = new URLSearchParams();
+  if (reiter === 'fluege') {
+    p.set('suche', 'fluege'); p.set('von', fsuche.von); p.set('hin', fsuche.hin);
+    if (!fsuche.einfach) p.set('rueck', fsuche.rueck);
+    p.set('erw', fsuche.erwachsene);
+    if (fsuche.kinder.length) p.set('kinder', fsuche.kinder.join(','));
+    if (fsuche.babys) p.set('babys', fsuche.babys);
+    if (fsuche.klasse > 1) p.set('klasse', fsuche.klasse);
+  } else {
+    if (suche.gegend) p.set('gegend', suche.gegend);
+    p.set('an', suche.an); p.set('ab', suche.ab); p.set('erw', suche.erwachsene);
+    if (suche.kinder.length) p.set('kinder', suche.kinder.join(','));
+    if (suche.zimmer !== autoZimmer()) p.set('zimmer', suche.zimmer);
+  }
+  try { history.replaceState(null, '', '?' + p + location.hash); } catch (_) { /* file:// in some browsers */ }
+}
+
+function adresseLesen() {
+  const p = new URLSearchParams(location.search);
+  const zahl = (wert, min, max, std) => { const n = Number(wert); return Number.isInteger(n) && n >= min && n <= max ? n : std; };
+  const alter = (wert, min, max) => (wert || '').split(',').filter(Boolean).slice(0, 8).map(a => zahl(a, min, max, null)).filter(a => a != null);
+  if (p.get('suche') === 'fluege') {
+    if (D.flughaefen.some(([c]) => c === p.get('von'))) fsuche.von = p.get('von');
+    if (istTag(p.get('hin')) && p.get('hin') >= heute()) fsuche.hin = p.get('hin');
+    if (p.has('hin')) { fsuche.einfach = !istTag(p.get('rueck')); if (!fsuche.einfach) fsuche.rueck = p.get('rueck'); }
+    fsuche.erwachsene = zahl(p.get('erw'), 1, 9, fsuche.erwachsene);
+    fsuche.kinder = alter(p.get('kinder'), 2, 11);
+    fsuche.babys = zahl(p.get('babys'), 0, 4, 0);
+    fsuche.klasse = zahl(p.get('klasse'), 1, 4, 1);
+    return 'fluege';
+  }
+  if (GEGEND[p.get('gegend')]) suche.gegend = p.get('gegend');
+  if (istTag(p.get('an')) && p.get('an') >= heute()) suche.an = p.get('an');
+  if (istTag(p.get('ab')) && p.get('ab') > suche.an) suche.ab = p.get('ab');
+  suche.erwachsene = zahl(p.get('erw'), 1, 16, suche.erwachsene);
+  suche.kinder = alter(p.get('kinder'), 0, 17);
+  suche.zimmer = Math.min(suche.erwachsene, zahl(p.get('zimmer'), 1, 8, autoZimmer()));
+  suche.zimmerVonHand = p.has('zimmer');
+  return 'hotels';
+}
+
+// static texts that depend on the data
+function texteSetzen() {
+  const g = $('h-gegend');
+  for (const [id, name, text] of D.gegenden) { const o = el('option', null, text ? `${name} · ${text}` : name); o.value = id; g.append(o); }
+  const st = $('stufen-liste');
+  for (const [s, text] of [['top', 'deutlich unter dem fairen Preis und unter dem üblichen Preis der Unterkunft, dazu gut bewertet'],
+    ['sehr_gut', 'deutlich unter dem fairen Preis und günstiger als 9 von 10 ähnlichen Unterkünften'],
+    ['gut', 'mindestens 5 % unter dem fairen Preis'], ['fair', 'bis 5 % darunter oder darüber'], ['teuer', 'mehr als 5 % über dem fairen Preis'],
+    ['keine', 'zu wenige ähnliche Unterkünfte oder unsichere Angaben: dann sagen wir lieber nichts']]) {
+    const d = el('div'); d.append(el('span', `stufe ${s}`, STUFE_NAME[s]), el('span', null, text)); st.append(d);
+  }
+  $('frage-aktuell').textContent = D.live
+    ? 'Sobald du suchst, fragen wir die Buchungsseiten live nach deinen Daten und Gästen (Antworten höchstens 30 Minuten zwischengespeichert). Wo eine Seite nicht antwortet, zeigen wir den zuletzt gesehenen Preis und sagen, wie alt er ist. Flugpreise: siehe Anbieter-Knöpfe, dort sind sie immer live.'
+    : 'Wir fragen die Preise mehrmals am Tag ab, jede Karte nennt die Uhrzeit. Preise auf Bali ändern sich schnell; der Knopf öffnet den Anbieter mit deinen Daten und Gästen, dort steht der aktuelle Preis. Bei Flügen sind die Anbieter-Knöpfe immer live.';
+  $('frage-geld').textContent = D.partner.booking || D.partner.tp
+    ? 'Ja, manche Links sind Partnerlinks: Bucht jemand darüber, bekommt FairStay eine Provision. Der Preis für dich bleibt gleich, und an der Bewertung und Reihenfolge ändert das nichts.'
+    : 'Derzeit nicht: Die Links sind normale Links ohne Provision. Kommen später Partnerlinks dazu, kennzeichnen wir sie; an Bewertung und Reihenfolge ändern sie nichts.';
+  $('fuss-quellen').textContent = 'Unterkünfte: Preisvergleich von Tripadvisor (über den Dienst Xotelo; Agoda, Booking.com, Expedia, Trip.com und weitere, meist ohne Steuern, wir rechnen 21 % dazu) und Google Hotels (mit Steuern). '
+    + 'Flüge: Google Flights und Aviasales. ' + (D.strand_quelle ? `Strände und Karte: ${D.strand_quelle}. ` : '')
+    + (D.partner.booking || D.partner.tp ? 'Partnerlinks sind gekennzeichnet; der Preis bleibt gleich.' : 'Ohne Partnerlinks: FairStay verdient an keinem Link.');
+  $('fuss-stand').textContent = (D.demo ? 'Beispieldaten, keine echten Preise. ' : D.stand ? `Gespeicherte Preise von ${zeitText(D.stand)} Bali-Zeit. ` : '')
+    + 'FairStay Bali ist ein Prototyp; maßgeblich ist der Preis beim Anbieter.';
+}
+
+// ---------- wiring ----------
+$('form-hotels').addEventListener('submit', e => { e.preventDefault(); suchen(); });
+$('form-fluege').addEventListener('submit', e => { e.preventDefault(); flugSuchen(); });
+$('h-an').addEventListener('change', () => {
+  const an = $('h-an').value;
+  if (istTag(an)) {
+    naechteVorher = istTag(suche.an) && istTag(suche.ab) ? tageZwischen(suche.an, suche.ab) : 3;
+    if (!istTag($('h-ab').value) || $('h-ab').value <= an || tageZwischen(an, $('h-ab').value) > 30) $('h-ab').value = plusTage(an, naechteVorher);
+    $('h-ab').min = plusTage(an, 1); $('h-ab').max = plusTage(an, 30);
+    suche.an = an; suche.ab = $('h-ab').value;
+  }
+  naechteHinweis();
+});
+$('h-ab').addEventListener('change', () => { if (istTag($('h-ab').value)) suche.ab = $('h-ab').value; naechteHinweis(); });
+$('h-gegend').addEventListener('change', () => suchen(true));
+$('f-hin').addEventListener('change', () => {
+  const hin = $('f-hin').value;
+  if (istTag(hin) && !fsuche.einfach) {
+    const laenge = flugNaechte() > 0 ? flugNaechte() : 14;
+    if (!istTag($('f-rueck').value) || $('f-rueck').value <= hin) $('f-rueck').value = plusTage(hin, laenge);
+    $('f-rueck').min = plusTage(hin, 1);
+  }
+  if (istTag(hin)) fsuche.hin = hin;
+  if (istTag($('f-rueck').value)) fsuche.rueck = $('f-rueck').value;
+  flugFormularSetzen();
+});
+$('f-rueck').addEventListener('change', () => { if (istTag($('f-rueck').value)) fsuche.rueck = $('f-rueck').value; flugFormularSetzen(); });
+$('f-einfach').addEventListener('change', () => { fsuche.einfach = $('f-einfach').checked; if (!fsuche.einfach && (!istTag(fsuche.rueck) || fsuche.rueck <= fsuche.hin)) fsuche.rueck = plusTage(fsuche.hin, 14); flugFormularSetzen(); });
+$('f-klasse').addEventListener('change', () => { fsuche.klasse = Number($('f-klasse').value) || 1; flugFormularSetzen(); });
+$('f-von').addEventListener('change', () => { fsuche.von = $('f-von').value; flugFormularSetzen(); });
+$('h-sortierung').addEventListener('change', e => { filter.sortierung = e.target.value; zeichnen(); });
+$('h-budget').addEventListener('change', e => { filter.budget = Number(e.target.value) || 0; filter.zeigen = SEITE; zeichnen(); });
+$('h-strand').addEventListener('change', e => { filter.strand = Number(e.target.value) || 0; filter.zeigen = SEITE; zeichnen(); });
+for (const [id, feld] of [['h-gute', 'gute'], ['h-top-note', 'topNote'], ['h-fruehstueck', 'fruehstueck'], ['h-karte', 'karte']])
+  $(id).addEventListener('click', () => { filter[feld] = !filter[feld]; $(id).setAttribute('aria-pressed', String(filter[feld])); if (feld !== 'karte') filter.zeigen = SEITE; zeichnen(); });
+$('h-mehr').addEventListener('click', () => { filter.zeigen += SEITE; zeichnen(); });
+// the "minutes ago" texts stay true while the page is open
+setInterval(() => { if (!live.laeuft && reiter === 'hotels') modusZeigen(); }, 60000);
+
+// ---------- start ----------
+texteSetzen();
+suche.an = standardAnreise(); suche.ab = plusTage(suche.an, 3);
+suche.zimmer = autoZimmer();
+flugStandard();
+filter.karte = window.matchMedia('(min-width: 1040px)').matches;
+const startReiter = adresseLesen();
+if (!istTag(suche.ab) || suche.ab <= suche.an) suche.ab = plusTage(suche.an, 3);
+formularSetzen();
+flugFormularSetzen();
+if (startReiter === 'fluege') reiterWechseln('fluege'); else { zeichnen(); liveStarten(); }
 </script>
 </body>
 </html>

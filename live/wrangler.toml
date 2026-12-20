@@ -1,0 +1,10 @@
+# Cloudflare Worker "fairstay-live": live prices for the page (see worker.js). Deployed by the workflow
+# "Preise sammeln" once the secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID exist (README, "Live-Preise").
+name = "fairstay-live"
+main = "worker.js"
+compatibility_date = "2025-06-01"
+workers_dev = true
+
+[vars]
+# pages that may ask (comma separated)
+ORIGINS = "https://hanoi96international-gif.github.io"

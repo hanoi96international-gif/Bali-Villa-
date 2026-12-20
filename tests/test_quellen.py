@@ -160,13 +160,14 @@ def test_seite_mit_xotelo_angebot():
     a = Angebot(u.id, ANREISE, 3, {"Agoda.com": 45.0, "Booking.com": 49.0}, JETZT, quelle="xotelo",
                 links={"Tripadvisor": "https://www.tripadvisor.com/Hotel_Review-g311298-d12169927.html"})
     e = modell.Ergebnis(u, a, modell.Bewertung("keine", "Agoda.com", 45, None, None, None, None, "x"), [])
-    links = seite._links(e, None)
-    assert links[0] == {"text": "Agoda.com 45 €", "link": "", "preis": True}
-    assert links[2]["text"] == "Alle Preise bei Tripadvisor" and links[2]["link"].startswith("https://www.tripadvisor")
-    # never a Google Hotels page built from TripAdvisor's key
-    assert not any("travel/hotels/entity" in l["link"] for l in links)
-    html = seite.bauen([e], {}, JETZT, demo=False)
-    assert "Tripadvisor" in html and "oft ohne Steuern" in html
+    html = seite.bauen([e], JETZT, demo=False)
+    daten = json.loads(html.split('<script id="daten" type="application/json">', 1)[1].split("</script>", 1)[0])
+    ort, angebot = daten["orte"][0], daten["angebote"][0]
+    # TripAdvisor's key for the live search and its page; never a Google Hotels page built from that key
+    assert ort["ta"] == "g311298-d12169927" and ort["g"] == ""
+    assert ort["tal"] == "https://www.tripadvisor.com/Hotel_Review-g311298-d12169927.html"
+    assert angebot["q"] == "xotelo" and angebot["p"] == [["Agoda.com", 45.0, ""], ["Booking.com", 49.0, ""]]
+    assert daten["modell"]["STEUER"] == 0.21  # the page adds the tax TripAdvisor's sites leave out
 
 
 def test_strand_zu_fuss_aus_google():
@@ -395,12 +396,14 @@ def test_ganzer_ablauf_mit_fixtures(tmp_path):
     html = (ausgabe / "index.html").read_text()
     teil = html.split('<script id="daten" type="application/json">', 1)[1].split("</script>", 1)[0]
     seite_daten = json.loads(teil)
-    karten = seite_daten["karten"]
-    assert {k["quelle"] for k in karten} == {"google", "xotelo"}
-    assert len({k["id"] for k in karten}) == len(karten)  # one card per offer
-    assert len(seite_daten["fluege"]) == 4 and "Lage der Strände" in html
-    aston = next(k for k in karten if k["name"] == "Aston Canggu Beach Resort")
-    assert aston["steuer_text"] and aston["stufe"] == "keine"  # a hotel without known class
+    orte, angebote = seite_daten["orte"], seite_daten["angebote"]
+    assert {a["q"] for a in angebote} == {"google", "xotelo"}
+    assert len({o["id"] for o in orte}) == len(orte)  # one entry per property
+    assert len({(a["o"], a["an"], a["n"]) for a in angebote}) == len(angebote)  # one offer per property and nights
+    assert len(seite_daten["fluege"]) == 4 and "OpenStreetMap" in seite_daten["strand_quelle"]
+    nr = next(i for i, o in enumerate(orte) if o["name"] == "Aston Canggu Beach Resort")
+    aston = next(a for a in angebote if a["o"] == nr)
+    assert aston["s"] == "keine" and "Hotelklasse" in aston["hinweis"]  # a hotel without known class
 
 
 def test_straende_ausweichen_und_geojson(tmp_path):

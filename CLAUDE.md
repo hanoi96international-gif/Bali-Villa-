@@ -17,12 +17,49 @@
 - `fairstay/fluege.py`: Bewertung von Flügen. `fairstay/flugdaten.py`: Sammler (Google Flights über SerpApi,
   Aviasales über Travelpayouts).
 - `fairstay/seite.py`: die Website (eine statische Seite, Daten als JSON, Text nur per textContent; „<“ im JSON
-  als \u003c). `fairstay/kuratiert.py` + `kuratiert.json`: Angaben von Hand. `fairstay/demo.py`: Beispieldaten.
+  als \u003c). Vorlage `fairstay/seite.html`; `fairstay/bewertung.js` (modell.py in JS, für Live-Preise) und
+  `fairstay/links.js` (Links mit Daten und Gästen) werden eingefügt und dürfen kein „</“ enthalten.
+  `live/worker.js`: Live-Vermittler auf Cloudflare (Xotelo und Travelpayouts für den Browser).
+  `fairstay/kuratiert.py` + `kuratiert.json`: Angaben von Hand. `fairstay/demo.py`: Beispieldaten.
 - `.github/workflows/preise-sammeln.yml`: täglicher Lauf, Daten auf dem Branch `daten` (ein einzelner Commit, per
   force-push), danach Seite auf GitHub Pages. Modi: probe, klein, voll, pruefen, xotelo, fluege, seite (nur
-  Seite, 0 Suchen; läuft auch bei jedem Push von Code oder `kuratiert.json` auf den Standard-Branch).
+  Seite, 0 Suchen; läuft auch bei jedem Push von Code, `live/` oder `kuratiert.json` auf den Standard-Branch).
+  Zeitpläne: 22:23 UTC `klein`, 03:53/09:53/15:53 UTC `xotelo` (MODUS hängt an `github.event.schedule`).
 
-## Übergabe (20.12.2026 spätabends, vierter Stand): hier anfangen
+## Übergabe (20.12.2026 nachts, fünfter Stand): hier anfangen
+
+**Letzter Auftrag des Nutzers:** „Weiter / Das Design ist Schrott / Für Kunde total unübersichtlich / Preise
+müssen immer aktuell gehalten werden die Preise können sich jederzeit ändern / Man kann keine Anzahl Personen
+auswählen, keinen Zeitraum etc / Bei Flügen genau so“. Umgesetzt auf dem Branch `claude/epic-euler-4fzqkj`
+(README „Website“ und „Live-Preise“):
+- **Neue Seite** (`seite.html` komplett neu, `seite.py` liefert Rohdaten: `orte` = Katalog aller
+  Tripadvisor-Unterkünfte plus Google-Unterkünfte mit Angebot, `angebote` = gespeicherte Angebote mit Bewertung,
+  `modell` = Konstanten für `bewertung.js`). Suche mit Gegend, Anreise, Abreise, Gäste-Fenster (Erwachsene,
+  Kinder mit Alter, Zimmer); Flugsuche mit Abflughafen, Daten, nur Hinflug, Reisende (Kinder, Babys), Klasse;
+  Suche in der Adresse. Karten mit Gesamtpreis für Nächte und Zimmer, Barometer, Hauptknopf zum günstigsten
+  Angebot (sonst Booking.com mit Daten, Gästen, Kinderalter, Zimmern), Filter, Karte, Preiskalender für Flüge.
+- **Aktuelle Preise:** Xotelo jetzt viermal am Tag (Zeitpläne oben, 0 SerpApi-Suchen), die Seite nimmt je
+  Unterkunft und Reise das neueste Angebot der letzten 26 Stunden (`__main__.FENSTER`, `neueste`), Anreise reihum
+  nach 6-Stunden-Abschnitten ab 03 Uhr Bali-Zeit (`lauf_nummer`). **Live:** Xotelo sendet kein CORS (Diagnose-Lauf
+  50644923800: kein `Access-Control-Allow-Origin`; `adults` ändert die Preise, Preis gilt pro Zimmer,
+  `age_of_children` liefert leere Preise, `children` wird ignoriert, `/heatmap` geht). Deshalb `live/worker.js`
+  (Endpunkte `/hotels`, `/fluege`, `/kalender`, `/`; nur Herkunft `ORIGINS`; 30 min Cache; Tests
+  `node --test live/worker.test.mjs`). Der Workflow verteilt ihn mit `wrangler@4`, sobald die Secrets
+  `CLOUDFLARE_API_TOKEN` und `CLOUDFLARE_ACCOUNT_ID` da sind (Adresse in `daten/live.txt`, neu nur bei Änderung),
+  und gibt die Adresse als `FAIRSTAY_LIVE_URL` an „Seite bauen“. **Noch nie echt gelaufen** (keine Secrets).
+  Die Seite fragt bis 160 Unterkünfte (Auswahl plus Vergleiche) in Paketen zu 20, Villen mit rooms=1, Hotels
+  mit der gewählten Zimmerzahl, adults = alle Personen (Kinder als Erwachsene, weil Alter leere Preise gibt).
+- Tests: `tests/test_seite.py` prüft `bewertung.js` gegen `modell.py` (Markt mit allen Stufen, gleiche Stufe,
+  Preis, fairer Preis, Vergleiche), `links.js` gegen `seite.google_flights` (Byte für Byte) und die Linkformate,
+  startet die Worker-Tests (braucht node, sonst übersprungen). `python -m pytest -q tests`: 64, 1 übersprungen.
+- Geprüft mit echten Daten vom Branch `daten` in Chromium (iPhone 13 und 1280 px, auch Live-Modus mit
+  nachgestelltem Vermittler und das Gäste-Fenster): keine JS-Fehler. Seite 631 KB.
+- `.github/workflows/diagnose.yml` (nur für den CORS-Test) wieder gelöscht.
+- **Offen, zuerst:** L1 (Cloudflare einrichten, Nutzer), E35 (am Handy prüfen, jetzt mit den neuen Links), dann A2
+  und F29. Der Stand liegt nur auf `claude/epic-euler-4fzqkj`, bis der Nutzer zustimmt, ihn auf den
+  Standard-Branch zu bringen (veröffentlicht die Seite).
+
+## Übergabe (20.12.2026 spätabends, vierter Stand)
 
 **Letzte Aufträge des Nutzers (dieser Stand):** „Airbnb muss auch mit in die Ressourcen“, „Alles muss maximal
 kundenfreundlich sein und eine deutliche Verbesserung zu anderen Apps darstellen“, „Baue die Seite optimal auf,
@@ -113,6 +150,16 @@ Push auf den Standard-Branch: `git fetch origin claude/epic-knuth-66tt7j` und
 Markierung: **[Nutzer]** kann nur der Nutzer, **[Session]** kann eine Session allein, **[Daten]** braucht erst
 einige tägliche Läufe mit dem neuen Code. Nummern wie im ersten Stand; erledigte sind gestrichen.
 
+### L. Live-Preise (neu, fünfter Stand)
+
+L1. **[Nutzer]** Cloudflare-Konto, workers.dev-Subdomain, Secrets `CLOUDFLARE_API_TOKEN` (Vorlage „Edit
+    Cloudflare Workers“) und `CLOUDFLARE_ACCOUNT_ID` (README „Live-Preise“). **[Session]** danach den ersten Lauf
+    ansehen: Schritt „Live-Vermittler verteilen“, Adresse in `daten/live.txt`, Antwort von `<adresse>/`.
+L2. **[Session]** Mit echtem Vermittler prüfen, ob Xotelo Villen mit vielen Personen und rooms=1 noch Preise gibt
+    (im CORS-Test lieferte adults=4, rooms=1 fast nichts); sonst Villen mit rooms = Schlafzimmer fragen.
+L3. **[Session]** Last: eine Suche fragt bis 160 Unterkünfte bei Xotelo (8 parallel je Aufruf). Bei vielen
+    Besuchern Cache-Treffer zählen oder die Zahl senken.
+
 ### A. Inbetriebnahme
 
 1. ~~Auf den Standard-Branch bringen~~ (erledigt, beide Sessions).
@@ -171,9 +218,9 @@ einige tägliche Läufe mit dem neuen Code. Nummern wie im ersten Stand; erledig
 
 23.–25. **[Session]** Englische Fassung, Preis-Alarm als RSS, Prüfung für Suchmaschinen (offen).
 26. **[Nutzer]** Fotos nur mit geklärten Rechten.
-35. **[Nutzer]** Die neue Seite am echten Handy ansehen (Karte, Barometer, Filter), einen Airbnb-Link und einen
-    Link zu Google Flights (C18) antippen und sagen, ob sie das Richtige zeigen. Rückmeldung zum Design abwarten,
-    bevor die Seite grundlegend umgebaut wird.
+35. **[Nutzer]** Die neue Seite (fünfter Stand) am echten Handy ansehen: Suche mit Daten und Gästen, Flugsuche mit
+    Reisenden und Klasse, und je einmal Booking.com, Airbnb, Google Flights, Skyscanner und Aviasales antippen:
+    stehen dort die richtigen Daten und Personen? (Aus der Sandbox sind alle diese Seiten gesperrt.)
 
 ### F. Betrieb und Recht
 

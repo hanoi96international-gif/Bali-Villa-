@@ -1,0 +1,101 @@
+// Links to booking sites with the visitor's own dates and party, so the price there is the live one.
+// reise = {an, ab: 'YYYY-MM-DD', erwachsene, kinder: [ages], zimmer}; flug = {von, nach, hin, zurueck ('' for one
+// way), erwachsene, kinder: [ages 2-11], babys, klasse: 1 economy, 2 premium economy, 3 business, 4 first}.
+// Formats as the sites document them or use them in their own addresses; tests/test_seite.py checks them, and
+// the Google Flights address byte for byte against seite.google_flights (checked against SerpApi's real one).
+const FairLinks = (() => {
+  const haus = name => { const i = name.lastIndexOf(' - '); return i > 0 ? name.slice(0, i) : name; };
+  const ddmm = tag => tag.slice(8, 10) + tag.slice(5, 7);
+  const yymmdd = tag => tag.slice(2, 4) + tag.slice(5, 7) + tag.slice(8, 10);
+
+  // Booking.com's search for the property with dates, guests, children's ages and rooms
+  function booking(name, reise, aid) {
+    const p = new URLSearchParams({ ss: `${haus(name)}, Bali`, checkin: reise.an, checkout: reise.ab,
+      group_adults: String(reise.erwachsene), group_children: String(reise.kinder.length), no_rooms: String(reise.zimmer) });
+    for (const alter of reise.kinder) p.append('age', String(alter));
+    if (aid) p.set('aid', aid);
+    return 'https://www.booking.com/searchresults.html?' + p;
+  }
+
+  // Airbnb's own search for whole homes around a villa, same nights and party, at least its bedrooms. Airbnb has
+  // no open interface and forbids reading its pages by program: a link to its search is what is allowed.
+  function airbnb(o, gegendName, reise) {
+    const p = new URLSearchParams({ checkin: reise.an, checkout: reise.ab, adults: String(reise.erwachsene),
+      children: String(reise.kinder.filter(a => a >= 2).length), infants: String(reise.kinder.filter(a => a < 2).length) });
+    p.append('room_types[]', 'Entire home/apt');
+    if (o.sz && !o.unbek) p.set('min_bedrooms', String(o.sz));
+    if (o.lat != null && o.lon != null) {
+      const d = 0.012; // about 1.3 km to each side
+      const r = v => String(Math.round(v * 1e4) / 1e4);
+      p.set('ne_lat', r(o.lat + d)); p.set('ne_lng', r(o.lon + d)); p.set('sw_lat', r(o.lat - d)); p.set('sw_lng', r(o.lon - d));
+      p.set('search_by_map', 'true');
+    }
+    return `https://www.airbnb.de/s/${encodeURIComponent(gegendName.replace(/ /g, '-'))}--Bali--Indonesia/homes?` + p;
+  }
+
+  // the property's page at Google Hotels: its id in Google's address is the property_token (checked 20.12.2026)
+  const googleHotels = token => `https://www.google.com/travel/hotels/entity/${encodeURIComponent(token)}?hl=de&gl=de`;
+  const googleSuche = name => 'https://www.google.com/search?' + new URLSearchParams({ q: `${haus(name)} Bali` });
+  const tripadvisor = key => `https://www.tripadvisor.de/Hotel_Review-${key}-Reviews.html`;
+
+  // --- Google Flights: the parameter tfs is a protobuf (see seite.google_flights) ---
+  function varint(n) {
+    let x = BigInt(n);
+    const aus = [];
+    do { let teil = Number(x & 0x7Fn); x >>= 7n; aus.push(teil | (x ? 0x80 : 0)); } while (x);
+    return aus;
+  }
+  function pb(feld, wert) {
+    if (typeof wert === 'number' || typeof wert === 'bigint') return [...varint(feld << 3), ...varint(wert)];
+    const roh = typeof wert === 'string' ? [...new TextEncoder().encode(wert)] : wert;
+    return [...varint((feld << 3) | 2), ...varint(roh.length), ...roh];
+  }
+  function base64url(bytes) {
+    let s = '';
+    for (const b of bytes) s += String.fromCharCode(b);
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function googleFlights(f, mitDaten = true) {
+    const strecke = (tag, von, nach) => [...(mitDaten && tag ? pb(2, tag) : []),
+      ...pb(13, [...pb(1, 1), ...pb(2, von)]), ...pb(14, [...pb(1, 1), ...pb(2, nach)])];
+    let tfs = [...pb(1, 28), ...pb(2, 1), ...pb(3, strecke(f.hin, f.von, f.nach))];
+    if (f.zurueck) tfs.push(...pb(3, strecke(f.zurueck, f.nach, f.von)));
+    // passengers: 1 adult, 2 child, 4 infant on lap; one field per person
+    const reisende = [...Array(f.erwachsene ?? 1).fill(1), ...(f.kinder || []).map(() => 2), ...Array(f.babys || 0).fill(4)];
+    for (const r of reisende) tfs.push(...pb(8, r));
+    tfs.push(...pb(9, f.klasse || 1), ...pb(14, 1), ...pb(16, pb(1, 2n ** 64n - 1n)), ...pb(19, f.zurueck ? 1 : 2));
+    return 'https://www.google.com/travel/flights?' + new URLSearchParams({ tfs: base64url(tfs), tfu: 'KgIIAw',
+      hl: 'de', gl: 'de', curr: 'EUR' });
+  }
+
+  // Skyscanner: /transport/fluge/<from>/<to>/<yymmdd>/<yymmdd>/ with adults, children's ages and cabin
+  const KABINE = { 1: 'economy', 2: 'premiumeconomy', 3: 'business', 4: 'first' };
+  function skyscanner(f) {
+    const p = new URLSearchParams({ adultsv2: String(f.erwachsene), cabinclass: KABINE[f.klasse || 1],
+      rtn: f.zurueck ? '1' : '0', preferdirects: 'false' });
+    const kinder = [...(f.kinder || []), ...Array(f.babys || 0).fill(1)];
+    if (kinder.length) p.set('childrenv2', kinder.join('|'));
+    const pfad = [f.von.toLowerCase(), f.nach.toLowerCase(), yymmdd(f.hin)].concat(f.zurueck ? [yymmdd(f.zurueck)] : []);
+    return `https://www.skyscanner.de/transport/fluge/${pfad.join('/')}/?` + p;
+  }
+
+  // Aviasales: /search/<FROM><ddmm><TO>[<ddmm>]<adults>[<children><infants>], the format of its partner links
+  function aviasales(f, marker) {
+    const kinder = (f.kinder || []).length, babys = f.babys || 0;
+    let pfad = `${f.von}${ddmm(f.hin)}${f.nach}${f.zurueck ? ddmm(f.zurueck) : ''}${f.erwachsene}`;
+    if (kinder || babys) pfad += `${kinder}${babys}`;
+    return `https://www.aviasales.com/search/${pfad}` + (marker ? '?' + new URLSearchParams({ marker }) : '');
+  }
+
+  // a link of a data source with the partner id, replacing one that may be there
+  function mitMarker(link, marker) {
+    if (!link) return '';
+    const u = new URL(link.startsWith('/') ? 'https://www.aviasales.com' + link : link);
+    if (u.protocol !== 'https:') return '';
+    if (marker) u.searchParams.set('marker', marker);
+    return u.toString();
+  }
+
+  return { booking, airbnb, googleHotels, googleSuche, tripadvisor, googleFlights, skyscanner, aviasales, mitMarker, haus };
+})();
+if (typeof module !== 'undefined') module.exports = FairLinks;

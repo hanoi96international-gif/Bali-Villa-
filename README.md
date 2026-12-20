@@ -141,27 +141,68 @@ zu kurz), × 2 ohne Zugang 2,4 Minuten, × 1,3 mit den 2 Minuten 2,1 Minuten.
 
 ## Website
 
-`python -m fairstay seite` baut eine einzelne statische Seite (`index.html`, Daten als JSON darin; Vorlage mit
-CSS und Skript in `fairstay/seite.html`). Sie ist vorerst mit `noindex` vor Suchmaschinen verborgen.
+`python -m fairstay seite` baut eine einzelne statische Seite (`index.html`; Vorlage mit CSS und Skript in
+`fairstay/seite.html`, dazu `fairstay/bewertung.js` und `fairstay/links.js`). Sie ist vorerst mit `noindex` vor
+Suchmaschinen verborgen.
 
-Aufbau seit 20.12.2026 (Neugestaltung, damit sich die Seite von Buchungsportalen abhebt):
-- Einstieg: drei Versprechen (jeder Preis mit Rechnung, kein Ranking gegen Geld, Gesamtpreis mit Steuern), die
-  Zahlen des Tages in einer Zeile (Nullen weggelassen) und eine Lesehilfe für das Barometer; danach sofort
-  „Die besten Preise gerade“ zum Wischen.
-- **Preis-Barometer** auf jeder Karte: jede Vergleichsunterkunft als Strich auf einer Skala von günstig bis
-  teuer, der faire Preis als Linie, dieser Preis als Punkt in der Farbe seiner Stufe. Darunter ein Satz mit dem
-  Abstand zum fairen Preis und der Ersparnis für den ganzen Aufenthalt in Euro.
-- Gesamtpreis für alle Nächte mit Steuern (bei Tripadvisor-Preisen mit 21 % gerechnet), ein Knopf zum günstigsten
-  Preis mit Link (sonst zu Google Hotels oder Tripadvisor, der günstigste Preis steht darunter), die übrigen
-  Preise eingeklappt, kleine Links zu Airbnb (ähnliche Villen) und zur Lage auf OpenStreetMap.
-- Filter: Klasse, Gegend, Anreise, Budget pro Nacht, Weg zum Strand, eigener Pool, nur sehr gute Preise,
-  Sortierung.
-- **Karte**: die Küste aus OpenStreetMap (Overture Maps, auf 30 m vereinfacht, im Strände-Abruf), jedes Angebot
-  der Auswahl als Punkt in der Farbe seiner Stufe; ein Tippen listet die Angebote an der Stelle, ein zweites
-  öffnet die Karte in der Liste. Am Rechner steht die Karte neben der Liste, am Handy über den Knopf „Karte“.
-  Unterkünfte, deren Koordinaten mehr als 15 km von ihrer Gegend liegen (Tripadvisor setzte „Pondok Lulik“ nach
-  Java), verlieren ihre Lage (`modell.lage_plausibel`): keine Strandminuten, kein Abgleich, kein Punkt.
-- „So bewerten wir“ und Fragen wie bisher.
+Aufbau seit dem zweiten Umbau am 20.12.2026 (Rückmeldung: unübersichtlich, keine Auswahl von Zeitraum und
+Personen, Preise nicht aktuell):
+- **Suche wie bei einem Buchungsportal**, zwei Reiter:
+  - *Unterkünfte*: Gegend, Anreise, Abreise, Gäste und Zimmer (Erwachsene, Kinder mit Alter, Zimmer, in einem
+    Fenster mit Plus und Minus).
+  - *Flüge*: Abflughafen, Hin- und Rückflug (oder nur Hinflug), Reisende (Erwachsene, Kinder 2–11 mit Alter,
+    Babys), Klasse.
+
+  Die Suche steht in der Adresse (`?gegend=canggu&an=…&ab=…&erw=2&kinder=7,12&zimmer=1`), man kann sie also
+  teilen und mit Zurück wiederholen.
+- **Preise für genau diese Suche**: mit dem Live-Vermittler (unten) fragt die Seite die Buchungsseiten in diesem
+  Moment nach den Daten und Gästen des Besuchers und bewertet die Antworten im Browser mit demselben Modell
+  (`bewertung.js`, ein Test prüft es gegen `modell.py`). Ohne Vermittler zeigt sie die gespeicherten Preise
+  (Xotelo viermal am Tag, siehe unten) und sagt bei jeder Karte, wie alt der Preis ist; für andere Daten steht
+  ein Richtwert da.
+- **Jede Karte**: Gesamtpreis für alle Nächte und Zimmer (Tripadvisor-Preise mit 21 % Steuern gerechnet), Preis
+  pro Nacht, Stufe, Preis-Barometer (Vergleiche als Striche, fairer Preis als Linie), Ersparnis in Euro, die drei
+  günstigsten Seiten, ein Hauptknopf (zum günstigsten Angebot, wenn dessen Link zu diesen Nächten passt, sonst
+  Booking.com mit Daten, Gästen, Kinderalter und Zimmern; bei Villen, die nur Google kennt, Google Hotels),
+  Nebenlinks (Tripadvisor, Google Hotels, Website, ähnliche Villen bei Airbnb mit denselben Daten und Gästen,
+  Lage auf der Karte), aufklappbar die Rechnung.
+- **Villen** erscheinen nur, wenn genug Schlafzimmer da sind (höchstens 2 Personen je Schlafzimmer; Babys
+  zählen nicht); Hotels werden mit der gewählten Zahl Zimmer gefragt.
+- **Filter**: Art (Villen, Hotels, Pensionen, Luxus), Sortierung, Budget, Weg zum Strand, nur gute Preise,
+  Bewertung ab 4,5, Frühstück, Karte (am Rechner neben der Liste).
+- **Flüge**: Knöpfe zu Google Flights, Skyscanner und Aviasales mit Strecke, Daten, Reisenden und Klasse (die
+  Preise dort sind live; Aviasales übernimmt die Klasse nicht aus der Adresse), darunter bewertete Reisen aus
+  der Preisgeschichte (Abflug ±3 Tage, ähnlich lang; nur Economy) und ein **Preiskalender** (günstig, mittel,
+  teuer; Tippen setzt den Hinflug). Mit Vermittler und Travelpayouts-Token auch Tarife für genau die gewählten
+  Tage.
+
+Die Formate der Links stehen in `fairstay/links.js`; Google Flights ist Byte für Byte wie `seite.google_flights`
+(Test), die Reisenden als wiederholtes Feld 8 (1 Erwachsener, 2 Kind, 4 Baby auf dem Schoß), die Klasse als
+Feld 9. Aus der Sandbox ließ sich keiner der Anbieter öffnen: einmal am Handy antippen.
+
+### Live-Preise (einmalig, nur du)
+
+Der Browser kann Xotelo nicht direkt fragen (Xotelo sendet keinen CORS-Kopf, geprüft am 20.12.2026), und der
+Travelpayouts-Token darf nicht in die Seite. Dafür gibt es einen kleinen Vermittler, `live/worker.js`, der
+kostenlos bei Cloudflare läuft (Gratis-Tarif: 100.000 Aufrufe am Tag). Er beantwortet nur Anfragen der eigenen
+Seite, prüft jede Eingabe, fragt höchstens 20 Unterkünfte je Aufruf und merkt sich Antworten 30 Minuten.
+
+1. Kostenloses Konto bei [Cloudflare](https://dash.cloudflare.com/sign-up) anlegen.
+2. Im Dashboard *Workers & Pages* öffnen und eine **workers.dev-Subdomain** wählen (fragt Cloudflare beim ersten
+   Mal; beliebiger Name).
+3. *My Profile → API Tokens → Create Token* → Vorlage **„Edit Cloudflare Workers“** → Konto auswählen → Token
+   kopieren.
+4. Die **Account ID** steht im Dashboard rechts unter *Workers & Pages* (oder in der Adresse nach
+   `dash.cloudflare.com/`).
+5. Im Repo unter *Settings → Secrets and variables → Actions → New repository secret* anlegen:
+   `CLOUDFLARE_API_TOKEN` (der Token) und `CLOUDFLARE_ACCOUNT_ID`.
+6. *Actions → Preise sammeln → Run workflow* mit Modus **seite**. Der Schritt „Live-Vermittler verteilen“ lädt
+   den Vermittler hoch, merkt sich seine Adresse (`live.txt` auf `daten`) und baut die Seite mit Live-Preisen.
+   Danach verteilt jeder Lauf ihn nur neu, wenn sich `live/` oder der Travelpayouts-Token geändert hat.
+
+Ist `TRAVELPAYOUTS_TOKEN` gesetzt, bekommt der Vermittler ihn als eigenes Secret und liefert auch Flugtarife.
+Eine andere Adresse (eigener Vermittler) geht über die Repository-Variable `FAIRSTAY_LIVE_URL`. Lokal testen:
+`node --test live/worker.test.mjs`.
 
 Veröffentlicht wird sie mit **GitHub Pages**: einmal unter *Settings → Pages → Build and deployment → Source*
 „GitHub Actions“ wählen. Danach stellt jeder Lauf von „Preise sammeln“ die Seite neu online, ebenso jede
@@ -171,9 +212,9 @@ https://hanoi96international-gif.github.io/Bali-Villa-/
 Verfügbarkeit und Links: Die Liste von Google sagt nicht, ob eine Unterkunft noch frei ist, und ihre Links
 sind oft nur Suchseiten. Deshalb prüft jeder Lauf die besten Angebote einzeln (`python -m fairstay pruefen`,
 eine Detail-Abfrage je Angebot): Ausgebuchte verschwinden von der Seite, freie bekommen „Noch frei, geprüft
-…“ und die Preise jeder Plattform mit Googles Link zur Unterkunft. Jede Karte hat außerdem „Bei Google Hotels
-ansehen“, die Seite der Unterkunft bei Google Hotels (die Reisedaten wählt man dort). Angebote mit Anreise in
-der Vergangenheit blendet die Seite aus. Mit einer Partner-ID von Booking.com als Repository-Variable
+…“ und die Preise jeder Plattform mit Googles Link zur Unterkunft. Karten von Google-Unterkünften verlinken
+außerdem ihre Seite bei Google Hotels (die Reisedaten wählt man dort). Angebote mit Anreise in der Vergangenheit
+blendet die Seite aus. Mit einer Partner-ID von Booking.com als Repository-Variable
 `FAIRSTAY_BOOKING_AID` (*Settings → Secrets and variables → Actions → Variables*) kommen Partnerlinks zu
 Booking.com dazu, und die Seite kennzeichnet sie. Vor einem echten Start fehlen noch ein Impressum und eine
 Datenschutzerklärung.
@@ -186,7 +227,11 @@ letzten 14 Tage, ohne Schlüssel) und `seite/index.html` (die bewertete Seite).
 
 1. Unter *Settings → Secrets and variables → Actions* das Secret `SERPAPI_KEY` anlegen.
 2. *Actions → Preise sammeln → Run workflow* mit Modus **probe**: zwei Suchen, um Antwortformat und Seitenwechsel zu prüfen.
-3. Danach läuft er jeden Morgen (Bali-Zeit) im Modus **klein**:
+3. Danach läuft er jeden Morgen (Bali-Zeit) im Modus **klein** und dreimal am Tag zusätzlich im Modus
+   **xotelo** (03:53, 09:53, 15:53 UTC; 0 Suchen bei SerpApi, je etwa 17 Minuten), damit die Preise auf der
+   Seite höchstens etwa 6 Stunden alt sind. Jeder Lauf fragt reihum eine andere Anreise
+   (`__main__.lauf_nummer`); die Seite zeigt je Unterkunft und Reise das neueste Angebot der letzten 26 Stunden.
+   Im Modus **klein**:
    - **Xotelo** (kostenlos): je 100 Unterkünfte in Canggu, Seminyak, Uluwatu und Ubud, Anreise reihum
      morgen, in 3 Tagen oder in einer Woche (gut 17 Minuten am 20.12.2026: 303 Preise, weil der Lauf den
      Gratis-Dienst schont; Variable `FAIRSTAY_XOTELO_ANREISE`, Standard `1,3,7`).

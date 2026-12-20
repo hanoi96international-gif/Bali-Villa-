@@ -4,19 +4,25 @@ name: Preise sammeln
 # the last 14 days, without keys), straende.json (beaches of OpenStreetMap), seite/index.html.
 # Sources: Xotelo (stays, free, no key), SerpApi (secret SERPAPI_KEY, 250 free searches a month: villas, hotel
 # classes, checks, Google Flights price calendar), Travelpayouts (secret TRAVELPAYOUTS_TOKEN, free: flights).
-# The page is published with GitHub Pages (Settings -> Pages -> Source: GitHub Actions).
+# The page is published with GitHub Pages (Settings -> Pages -> Source: GitHub Actions). With the secrets
+# CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID the live gateway (live/worker.js) is deployed as well: the page
+# then asks the booking sites for the guest's own dates and party (README "Live-Preise").
 on:
   schedule:
     - cron: "23 22 * * *" # daily 22:23 UTC = 06:23 on Bali; GitHub often starts schedules late
+    # Xotelo only (free, 0 searches) three more times a day: prices change all day, the page should not be a
+    # day old. Keep this string equal to the one in MODUS below.
+    - cron: "53 3,9,15 * * *"
   push: # a change to the code or to the hand-made facts rebuilds the page, without searches
     paths:
       - "fairstay/**"
+      - "live/**"
       - "kuratiert.json"
       - ".github/workflows/preise-sammeln.yml"
   workflow_dispatch:
     inputs:
       modus:
-        description: "probe = 2 Suchen zum Prüfen · klein = täglicher Lauf (8 Suchen, passt ins Gratis-Paket) · voll = 128 Suchen + Prüfung · pruefen = nur die besten Angebote prüfen · xotelo = nur Xotelo (0 Suchen) · fluege = nur Flüge · seite = nur Seite neu bauen (0 Suchen)"
+        description: "probe = 2 Suchen zum Prüfen · klein = täglicher Lauf (8 Suchen, passt ins Gratis-Paket) · voll = 128 Suchen + Prüfung · pruefen = nur die besten Angebote prüfen · xotelo = nur Xotelo (0 Suchen, läuft auch dreimal am Tag von selbst) · fluege = nur Flüge · seite = nur Seite neu bauen (0 Suchen)"
         type: choice
         options: [probe, klein, voll, pruefen, xotelo, fluege, seite]
         default: probe
@@ -42,8 +48,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
-      # scheduled runs use the repository variable FAIRSTAY_MODUS, otherwise "klein"
-      MODUS: ${{ github.event_name == 'push' && 'seite' || inputs.modus || vars.FAIRSTAY_MODUS || 'klein' }}
+      # the daily schedule uses the repository variable FAIRSTAY_MODUS, otherwise "klein"; the three extra
+      # schedules only ask Xotelo
+      MODUS: ${{ github.event_name == 'push' && 'seite' || inputs.modus || github.event.schedule == '53 3,9,15 * * *' && 'xotelo' || vars.FAIRSTAY_MODUS || 'klein' }}
       # Booking.com partner id (repository variable); without it the links earn nothing
       FAIRSTAY_BOOKING_AID: ${{ vars.FAIRSTAY_BOOKING_AID }}
       # small run at SerpApi: one area a day in turn, days until arrival (4 searches each: hotels of one class
@@ -145,10 +152,45 @@ jobs:
         if: env.MODUS != 'probe' && hashFiles('daten/fairstay.sqlite') != ''
         run: python -m fairstay einlesen --db daten/fairstay.sqlite --roh daten/roh
 
+      - name: Live-Vermittler verteilen (Cloudflare)
+        # The page asks the booking sites for the guest's dates through this small gateway (Xotelo sends no CORS
+        # header, the Travelpayouts token must stay secret). Deployed only when live/ or the token changed;
+        # its address is kept in daten/live.txt. Without the Cloudflare secrets the page shows stored prices.
+        id: live
+        if: env.MODUS != 'probe'
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "Keine Cloudflare-Secrets: die Seite zeigt gespeicherte Preise (README, Live-Preise)"; exit 0
+          fi
+          stand="$(cat live/worker.js live/wrangler.toml | sha1sum | cut -c1-12) tp=${TRAVELPAYOUTS_TOKEN:+1}"
+          if [ -f daten/live.txt ] && [ "$(sed -n 2p daten/live.txt)" = "$stand" ]; then
+            echo "url=$(sed -n 1p daten/live.txt)" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          cd live
+          npx --yes wrangler@4 deploy 2>&1 | tee ../wrangler.log
+          if [ -n "$TRAVELPAYOUTS_TOKEN" ]; then
+            printf '%s' "$TRAVELPAYOUTS_TOKEN" | npx --yes wrangler@4 secret put TRAVELPAYOUTS_TOKEN
+          fi
+          url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' ../wrangler.log | head -n 1)
+          if [ -z "$url" ]; then echo "::warning::Keine workers.dev-Adresse in der Ausgabe (Subdomain im Cloudflare-Dashboard gewählt?)"; exit 0; fi
+          # a new workers.dev address can take a few seconds to answer
+          for i in 1 2 3 4 5 6; do curl -fsS "$url/" && break; [ "$i" = 6 ] && { echo "::warning::Der Vermittler antwortet nicht"; exit 0; }; sleep 10; done
+          printf '%s\n%s\n' "$url" "$stand" > ../daten/live.txt
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "neu=true" >> "$GITHUB_OUTPUT"
+
       - name: Seite bauen
         id: seite
         if: env.MODUS != 'probe'
         continue-on-error: true # without any price yet there is no page, the data is still saved
+        env:
+          # the repository variable FAIRSTAY_LIVE_URL wins (e.g. a gateway of one's own); empty: no live prices
+          FAIRSTAY_LIVE_URL: ${{ vars.FAIRSTAY_LIVE_URL || steps.live.outputs.url }}
         run: python -m fairstay seite --db daten/fairstay.sqlite --ausgabe daten/seite --straende daten/straende.json
 
       - name: Seite für GitHub Pages bereitstellen
@@ -162,7 +204,7 @@ jobs:
         run: echo "seite=${{ steps.seite.outcome == 'success' }}" >> "$GITHUB_OUTPUT"
 
       - name: Daten speichern
-        if: env.MODUS != 'seite' || steps.straende.outputs.neu == 'true'
+        if: env.MODUS != 'seite' || steps.straende.outputs.neu == 'true' || steps.live.outputs.neu == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

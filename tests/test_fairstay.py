@@ -324,7 +324,9 @@ def test_demo_seite_baut(tmp_path):
     from fairstay.__main__ import main
     main(["demo", "--db", str(tmp_path / "d.sqlite"), "--ausgabe", str(tmp_path / "seite")])
     html = (tmp_path / "seite" / "index.html").read_text(encoding="utf-8")
-    assert "erfundenen Beispieldaten" in html and "Top-Deal" in html and "</script>" in html
+    daten = _seiten_daten(html)
+    assert daten["demo"] is True and daten["angebote"] and "Top-Deal" in html and "</script>" in html
+    assert any(a["s"] == "top" for a in daten["angebote"])
 
 
 def _seiten_daten(html):
@@ -332,37 +334,40 @@ def _seiten_daten(html):
     return json.loads(teil)
 
 
-def test_webseite_links_und_daten():
+def _seiten_angebote(daten):
+    """The stored offers of the page by property id."""
+    return {daten["orte"][a["o"]]["id"]: a for a in daten["angebote"]}
+
+
+def test_webseite_daten_und_sicherheit():
     from fairstay import seite
     villa, andere = _beispiel()
     villa.name = "Villa </script><img src=x onerror=alert(1)> - Two-Bedroom Villa"
     angebote = [a for _, a in andere] + [
         Angebot("v99", ANREISE, 3, {"Booking.com": 105.0, "Agoda": 110.0}, JETZT,
-                links={"Agoda": "javascript:alert(1)"})]
+                links={"Agoda": "javascript:alert(1)", "Booking.com": "https://www.booking.com/searchresults.html?ss=x"})]
     ergebnisse = modell.bewerte_markt({u.id: u for u, _ in andere} | {"v99": villa}, angebote, {})
-    html = seite.bauen(ergebnisse, {}, JETZT, demo=False, booking_aid="123456")
+    html = seite.bauen(ergebnisse, JETZT, demo=False, booking_aid="123456", live_url="https://live.example.test/")
     assert "<" not in html.split('<script id="daten" type="application/json">', 1)[1].split("</script>", 1)[0]
     daten = _seiten_daten(html)
-    karte = next(k for k in daten["karten"] if k["id"] == "v99")
-    assert karte["name"] == villa.name and karte["stufe"] == "sehr_gut"
-    links = {l["text"]: l["link"] for l in karte["links"]}
-    # Booking.com without its own link: a search with the dates and the partner id
-    booking = links["Booking.com 105 €"]
-    assert booking.startswith("https://www.booking.com/searchresults.html?")
-    assert "checkin=2026-12-23" in booking and "checkout=2026-12-26" in booking and "aid=123456" in booking
-    assert "ss=Villa+%3C%2Fscript" in booking and "Two-Bedroom" not in booking  # the property, not the unit
-    assert links["Agoda 110 €"] == ""  # a javascript: link from the data source is dropped
-    # comparables are numbers into one name table, sorted by price
-    namen = [daten["namen"][nr][0] for nr, _ in karte["vergleiche"]]
-    assert len(namen) == 16 and namen[0] == "Villa 0"
-    assert "Partnerlinks" in html and 'sponsored noopener' in html
-    ohne = seite.bauen(ergebnisse, {}, JETZT, demo=False)
-    assert "aid=" not in ohne and "verdient an keinem Link" in ohne and "nofollow noopener" in ohne
-    # without a partner id no search by name: the price is plain text, the link goes to the property at Google
-    karte = next(k for k in _seiten_daten(ohne)["karten"] if k["id"] == "v99")
-    assert [(l["text"], bool(l["link"])) for l in karte["links"]] == [
-        ("Booking.com 105 €", False), ("Agoda 110 €", False), ("Bei Google Hotels ansehen", True),
-        ("Ähnliche Villen bei Airbnb", True)]
+    assert daten["live"] == "https://live.example.test" and daten["partner"] == {"booking": "123456", "tp": ""}
+    assert daten["stand"] == "2026-12-19T08:00" and daten["demo"] is False
+    ort = next(o for o in daten["orte"] if o["id"] == "v99")
+    assert ort["name"] == villa.name and ort["sz"] == 2 and ort["pool"] == "eigener" and ort["seg"] == "villa"
+    a = _seiten_angebote(daten)["v99"]
+    assert a["s"] == "sehr_gut" and a["preis"] == 105 and a["an"] == "2026-12-23" and a["n"] == 3
+    # a javascript: link is dropped, a search page is no link to the property
+    assert a["p"] == [["Booking.com", 105.0, ""], ["Agoda", 110.0, ""]]
+    # comparables are numbers into the catalog, sorted by price
+    namen = [daten["orte"][nr]["name"] for nr, _ in a["vg"]]
+    assert len(namen) == 16 and namen[0] == "Villa 0" and [p for _, p in a["vg"]] == sorted(p for _, p in a["vg"])
+    assert a["fair"] and a["korr"] and a["billiger"] == 0
+    assert "sponsored noopener" in html
+    ohne = seite.bauen(ergebnisse, JETZT, demo=False, live_url="http://unsicher.example")
+    assert "aid=" not in ohne and "nofollow noopener" in ohne
+    assert _seiten_daten(ohne)["live"] == "" and _seiten_daten(ohne)["partner"]["booking"] == ""  # only https
+    # the scripts are inlined and the markers replaced
+    assert "{{" not in ohne.replace("{{DATEN}}", "") and "const FairBewertung" in ohne and "const FairLinks" in ohne
 
 
 def test_schluessel_landet_nirgends(tmp_path):
@@ -447,15 +452,13 @@ def test_pruefen_und_auswahl(tmp_path):
     assert {u.id for u, _ in auswahl_pruefen(ergebnisse, 5, ANREISE)} & {"v1", "v99"} == set()
 
     from fairstay import seite
-    daten = _seiten_daten(seite.bauen(ergebnisse, {}, JETZT, demo=False))
-    karten = {k["id"]: k for k in daten["karten"]}
-    assert "v1" not in karten and daten["ausgebucht"] == 1  # sold out: not shown
-    assert karten["v99"]["verfuegbar"] and karten["v99"]["links"] == [
-        {"text": "Agoda 99 €", "link": "https://www.google.com/travel/clk?x=1", "preis": True},
-        {"text": "Bei Google Hotels ansehen", "link": "https://www.google.com/travel/hotels/entity/tok99?hl=de&gl=de",
-         "preis": False}, {"text": "Ähnliche Villen bei Airbnb", "link": seite.airbnb_vergleich(villa, neu["v99"]),
-                           "preis": False}]
-    assert karten["v99"]["geprueft_zeit"] == "19.12., 16:00 Uhr"  # Bali time
+    daten = _seiten_daten(seite.bauen(ergebnisse, JETZT, demo=False))
+    angebote = _seiten_angebote(daten)
+    assert angebote["v1"]["v"] is False  # sold out: the page hides it for these dates
+    assert angebote["v99"]["v"] is True and angebote["v99"]["vt"] == "2026-12-19T08:00"
+    # a checked offer keeps Google's link to the property per site
+    assert angebote["v99"]["p"] == [["Agoda", 99.0, "https://www.google.com/travel/clk?x=1"]]
+    assert next(o for o in daten["orte"] if o["id"] == "v99")["g"] == "tok99"  # its page at Google Hotels
 
 
 def test_alte_datenbank_bekommt_neue_spalten(tmp_path):
@@ -505,25 +508,6 @@ def test_lauf_pruefen_meldet_fehlende_quellen(tmp_path, capsys):
     assert ende.value.code == 0 and "::warning::Google Flights" in capsys.readouterr().out
 
 
-def test_vergleich_mit_airbnb_lage_und_gesamtpreis():
-    from urllib.parse import parse_qs, urlsplit
-    from fairstay import seite
-    villa = _villa(99, lat=-8.6431, lon=115.1286, schlafzimmer=3)
-    a = _angebot("v99", 120)
-    teile = urlsplit(seite.airbnb_vergleich(villa, a))
-    q = parse_qs(teile.query)
-    # Airbnb's search around the villa for the same nights: whole homes with at least its bedrooms
-    assert teile.netloc == "www.airbnb.de" and teile.path == "/s/Pererenan--Bali--Indonesia/homes"
-    assert q["checkin"] == ["2026-12-23"] and q["checkout"] == ["2026-12-26"] and q["min_bedrooms"] == ["3"]
-    assert q["room_types[]"] == ["Entire home/apt"] and float(q["ne_lat"][0]) > -8.6431 > float(q["sw_lat"][0])
-    assert seite.airbnb_vergleich(_villa(1, art="hotel"), a) == ""  # hotels have no match there
-    assert seite.osm_lage(villa) == "https://www.openstreetmap.org/?mlat=-8.6431&mlon=115.1286#map=17/-8.6431/115.1286"
-    assert seite.osm_lage(_villa(1)) == ""
-    assert seite._gesamt_text(120, a) == "3 Nächte zusammen 360 € mit Steuern"
-    xotelo = _angebot("v99", 100, quelle="xotelo")
-    assert seite._gesamt_text(100, xotelo) == "3 Nächte zusammen ca. 363 € mit Steuern"  # TripAdvisor without the 21 %
-
-
 def test_seite_mit_karte_und_barometer():
     from fairstay import seite
     villa, andere = _beispiel()
@@ -532,15 +516,15 @@ def test_seite_mit_karte_und_barometer():
     unterkuenfte = {u.id: u for u, _ in andere} | {villa.id: villa, weit.id: weit}
     ergebnisse = bewerte_markt(unterkuenfte, [a for _, a in andere] + [_angebot("v99", 105), _angebot("v98", 140)], {})
     kueste = [[[-8.70, 115.10], [-8.60, 115.10], [-8.60, 115.20]]]
-    html = seite.bauen(ergebnisse, {}, JETZT, demo=False, kueste=kueste)
+    html = seite.bauen(ergebnisse, JETZT, demo=False, kueste=kueste)
     daten = _seiten_daten(html)
-    karten = {k["id"]: k for k in daten["karten"]}
+    orte = {o["id"]: o for o in daten["orte"]}
     assert daten["kueste"] == kueste and daten["rahmen"] == list(seite.KARTE)
-    assert karten["v99"]["lat"] == -8.6431 and karten["v98"]["lat"] is None  # outside the map: not drawn
-    assert karten["v99"]["gesamt_text"] == "3 Nächte zusammen 315 € mit Steuern" and karten["v99"]["pool"] == "eigener"
-    # the page draws the barometer and the map from these fields
-    for teil in ("function barometer(", "function lagekarte(", 'id="budget"', 'id="strand"', 'id="eigenerpool"',
-                 "So liest du jede Karte"):
+    assert orte["v99"]["lat"] == -8.6431 and orte["v98"]["lat"] is None  # outside the map: not drawn
+    assert orte["v99"]["strand"] == 8 and orte["v99"]["fr"] is False
+    # the page draws the search, the barometer and the map from these fields
+    for teil in ("function barometer(", "function lagekarte(", 'id="h-budget"', 'id="h-strand"', 'id="h-an"',
+                 'id="dlg-gaeste"', 'id="dlg-reisende"', 'id="f-klasse"'):
         assert teil in html
     # a stay far outside its area loses its coordinates before the beach and the match
     from fairstay import modell as m

@@ -184,10 +184,11 @@ def test_flugkarten_auf_der_seite():
     # one card per trip: the cheaper airline of the same dates
     reise = [k for k in karten if k["hin"] == HIN.isoformat()]
     assert len(reise) == 1 and reise[0]["airline"] == "Qatar Airways" and reise[0]["stufe"] == "sehr_gut"
-    links = reise[0]["links"]
-    assert links[0]["link"].endswith("marker=12345") and "marker=alt" not in links[0]["link"]
-    assert links[1]["link"].startswith("https://www.google.com/travel/flights?tfs=")
-    assert karten[0]["stufe"] == "sehr_gut"  # best first
+    # the source's link with the partner id; links with the visitor's party are made by the page (links.js)
+    assert reise[0]["link"].endswith("marker=12345") and "marker=alt" not in reise[0]["link"]
+    assert reise[0]["quelle"] == "Aviasales" and reise[0]["preis"] == 600 and reise[0]["fair"]
+    assert reise[0]["vg"] and all(len(v) == 4 for v in reise[0]["vg"])  # day, nights, airline, price
+    assert [k["hin"] for k in karten] == sorted(k["hin"] for k in karten)  # by date: the page finds nearby trips
 
 
 def test_demo_mit_fluegen(tmp_path):
@@ -195,7 +196,7 @@ def test_demo_mit_fluegen(tmp_path):
     main(["demo", "--db", str(tmp_path / "d.sqlite"), "--ausgabe", str(tmp_path / "seite")])
     text = (tmp_path / "seite" / "index.html").read_text()
     daten = json.loads(text.split('<script id="daten" type="application/json">')[1].split("</script>")[0])
-    assert daten["fluege"] and daten["flughaefen"] and "Flugreisen bewertet" in text
+    assert daten["fluege"] and daten["flughaefen"] and daten["flug_stand"] and daten["flug_regeln"]["TAGE_FENSTER"]
 
 
 def test_google_flights_link():
@@ -210,6 +211,6 @@ def test_google_flights_link():
     tfs = parse_qs(urlsplit(seite.google_flights(f)).query)["tfs"][0]
     roh = base64.urlsafe_b64decode(tfs + "=" * (-len(tfs) % 4))
     assert b"\x12\n2027-01-05" in roh and b"\x12\n2027-01-19" in roh
-    # a calendar flight has no link of its own: the card links to the same trip at Google Flights
+    # a calendar flight has no link of its own: the page links the same trip at Google Flights (links.js)
     karte = seite._flugkarte(fluege.FlugErgebnis(f, fluege.bewerten(f, None, None), []), None)
-    assert karte["links"][0]["text"] == "Bei Google Flights ansehen" and karte["links"][0]["preis"]
+    assert karte["link"] == "" and karte["quelle"] == "Google Flights" and karte["hin"] == "2027-01-05"

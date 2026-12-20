@@ -7,7 +7,7 @@ import json
 import os
 import sys
 from collections import Counter
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -19,14 +19,44 @@ PRUEFEN_STUFEN = ("top", "sehr_gut")  # then too good to believe, then "gut"
 from .speicher import Speicher
 
 
+# The page shows the offers of the last day: Xotelo runs every 6 hours (one arrival each, in turn), Google Hotels
+# once a day. Of an offer seen more than once in that time (property, arrival, nights) the latest counts.
+FENSTER = timedelta(hours=26)
+
+
+@dataclass
+class Markt:
+    ergebnisse: list[Ergebnis]
+    unterkuenfte: dict[str, Unterkunft]
+    paare: dict[str, str]
+    stand: datetime
+    lauf_start: datetime
+
+
+def neueste(angebote: list[Angebot]) -> list[Angebot]:
+    """The latest offer of every property, arrival and length of stay."""
+    beste: dict[tuple, Angebot] = {}
+    for a in angebote:
+        schluessel = (a.unterkunft_id, a.anreise, a.naechte)
+        if schluessel not in beste or a.abgefragt > beste[schluessel].abgefragt:
+            beste[schluessel] = a
+    return list(beste.values())
+
+
 def _bewerten(speicher: Speicher, von_hand: Path | None,
               straende: Path | None = None) -> tuple[list[Ergebnis], datetime, datetime]:
-    """Rate the offers of the last run against the history before it; also returns its time and start."""
+    """Rate the offers of the last day against the history before it; also returns the time of the latest
+    offer and the start of the window."""
+    m = markt_bewerten(speicher, von_hand, straende)
+    return m.ergebnisse, m.stand, m.lauf_start
+
+
+def markt_bewerten(speicher: Speicher, von_hand: Path | None, straende: Path | None = None) -> Markt:
     stand = speicher.letzter_lauf()
     if stand is None:
         sys.exit("Keine Preise gespeichert. Erst 'sammeln' oder 'demo' ausführen.")
-    lauf_start = stand.replace(second=0, microsecond=0) - timedelta(hours=6)
-    angebote = speicher.angebote(lauf_start)
+    lauf_start = stand.replace(second=0, microsecond=0) - FENSTER
+    angebote = neueste(speicher.angebote(lauf_start))
     unterkuenfte = speicher.unterkuenfte()
     falsch = [i for i, u in unterkuenfte.items() if not lage_plausibel(u)]
     for i in falsch:  # coordinates far outside the stay's area: not used for the beach, the match or the map
@@ -55,7 +85,7 @@ def _bewerten(speicher: Speicher, von_hand: Path | None,
         print(f"Strandminuten aus {len(punkte)} Strandpunkten von OpenStreetMap geschätzt"
               + (f", {treppen} Wege über Klippen" if klippen else ""))
     ergebnisse = bewerte_markt(unterkuenfte, angebote, speicher.historie(lauf_start))
-    return xotelo.doppelte_entfernen(ergebnisse, paare), stand, lauf_start
+    return Markt(xotelo.doppelte_entfernen(ergebnisse, paare), unterkuenfte, paare, stand, lauf_start)
 
 
 def zaehlen(ergebnisse: list[Ergebnis]) -> list[str]:
@@ -75,6 +105,14 @@ def zaehlen(ergebnisse: list[Ergebnis]) -> list[str]:
 
 def bali_heute() -> date:
     return (datetime.now(timezone.utc) + timedelta(hours=8)).date()
+
+
+def lauf_nummer(jetzt: datetime | None = None) -> int:
+    """Counts sections of 6 hours, so that runs every 6 hours each take the next arrival in turn. The sections
+    start at 03, 09, 15 and 21 o'clock on Bali: the schedules (06:23, 11:53, 17:53, 23:53 there) lie well inside,
+    a start late by up to 3 hours still counts for its own section."""
+    b = (jetzt or datetime.now(timezone.utc).replace(tzinfo=None)) + timedelta(hours=8 - 3)
+    return b.date().toordinal() * 4 + b.hour // 6
 
 
 def _pruefen_rang(e: Ergebnis) -> int | None:
@@ -124,14 +162,25 @@ def lauf_pruefen(speicher: Speicher, seit: datetime, erwartet: list[str]) -> tup
     return zeilen, [q for q in erwartet if not zahl[q]]
 
 
+FLUG_FENSTER = timedelta(days=4)
+
+
 def _fluege_bewerten(speicher: Speicher) -> tuple[list[fluege.FlugErgebnis], datetime | None]:
     """Rate the fares of the last flight run against the earlier ones; nothing when none were collected."""
     stand = speicher.letzter_fluglauf()
     if stand is None:
         return [], None
-    lauf_start = stand.replace(second=0, microsecond=0) - timedelta(hours=6)
-    frueher = speicher.fluege(lauf_start - timedelta(days=fluege.HISTORIE_TAGE), lauf_start)
-    ergebnisse = fluege.bewerte_fluege(speicher.fluege(lauf_start), frueher, stand)
+    # the airports come in turn (two calendars a day): the latest sighting of each fare of the last days
+    alle = speicher.fluege(stand - timedelta(days=fluege.HISTORIE_TAGE))
+    aktuell: dict[tuple, fluege.Flug] = {}
+    for f in alle:
+        schluessel = (f.reise, f.airline, f.umstiege, f.quelle)
+        if (stand - f.abgefragt) <= FLUG_FENSTER and (schluessel not in aktuell
+                                                      or f.abgefragt > aktuell[schluessel].abgefragt):
+            aktuell[schluessel] = f
+    gezeigt = {id(f) for f in aktuell.values()}
+    frueher = [f for f in alle if id(f) not in gezeigt]
+    ergebnisse = fluege.bewerte_fluege(list(aktuell.values()), frueher, stand)
     zaehlung = Counter(e.bewertung.stufe for e in ergebnisse)
     print(f"{len(ergebnisse)} Flugpreise bewertet: " +
           ", ".join(f"{fluege.STUFEN[s]} {zaehlung[s]}" for s in fluege.STUFEN if zaehlung[s]))
@@ -140,11 +189,11 @@ def _fluege_bewerten(speicher: Speicher) -> tuple[list[fluege.FlugErgebnis], dat
 
 def _bewerten_und_bauen(speicher: Speicher, ausgabe: Path, demo_daten: bool, von_hand: Path | None = None,
                         straende: Path | None = None) -> None:
-    ergebnisse, stand, lauf_start = _bewerten(speicher, von_hand, straende)
-    zaehlung = Counter(e.bewertung.stufe for e in ergebnisse)
-    print(f"{len(ergebnisse)} Angebote bewertet: " +
+    m = markt_bewerten(speicher, von_hand, straende)
+    zaehlung = Counter(e.bewertung.stufe for e in m.ergebnisse)
+    print(f"{len(m.ergebnisse)} Angebote bewertet: " +
           ", ".join(f"{STUFEN[s]} {zaehlung[s]}" for s in STUFEN if zaehlung[s]))
-    for zeile in zaehlen(ergebnisse):
+    for zeile in zaehlen(m.ergebnisse):
         print("  " + zeile)
     ausgabe.mkdir(parents=True, exist_ok=True)
     datei = ausgabe / "index.html"
@@ -152,12 +201,14 @@ def _bewerten_und_bauen(speicher: Speicher, ausgabe: Path, demo_daten: bool, von
     aid = os.environ.get("FAIRSTAY_BOOKING_AID", "").strip() or None
     # Travelpayouts partner id (repository variable): turns the Aviasales links into partner links
     marker = os.environ.get("FAIRSTAY_TP_MARKER", "").strip() or None
+    # address of the live gateway (live/worker.js on Cloudflare): live prices for the visitor's own dates
+    live = os.environ.get("FAIRSTAY_LIVE_URL", "").strip()
     flug_ergebnisse, flug_stand = _fluege_bewerten(speicher)
-    datei.write_text(seite.bauen(ergebnisse, speicher.tagesverlauf(lauf_start), stand, demo_daten, aid,
-                                 flug_ergebnisse, marker, flug_stand, strand.namensnennung(straende),
-                                 strand.kueste_laden(straende)),
+    datei.write_text(seite.bauen(m.ergebnisse, m.stand, demo_daten, aid, flug_ergebnisse, marker, flug_stand,
+                                 strand.namensnennung(straende), strand.kueste_laden(straende),
+                                 unterkuenfte=m.unterkuenfte, paare=m.paare, live_url=live),
                      encoding="utf-8")
-    print(f"Seite geschrieben: {datei}")
+    print(f"Seite geschrieben: {datei} ({datei.stat().st_size // 1024} KB" + (", mit Live-Preisen" if live else "") + ")")
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -256,7 +307,7 @@ def main(argv: list[str] | None = None) -> None:
         speicher = Speicher(args.db)
         tage = tuple(int(t) for t in args.anreisetage.split(",") if t)
         if args.reihum and tage:
-            tage = (tage[bali_heute().toordinal() % len(tage)],)
+            tage = (tage[lauf_nummer() % len(tage)],)
         anzahl = xotelo.sammeln(speicher, [g for g in args.gegenden.split(",") if g], tage,
                                 jetzt=datetime.now(timezone.utc).replace(tzinfo=None), pro_gegend=args.anzahl,
                                 roh=Path(args.roh) if args.roh else None, heute=bali_heute())
@@ -339,13 +390,13 @@ def main(argv: list[str] | None = None) -> None:
         anreise = bali_heute() + timedelta(days=3)
         # two pages of the villa search: shows the format and checks that paging works (2 searches)
         weiter, props, antwort = None, [], {}
-        for seite in (1, 2):
+        for seite_nr in (1, 2):
             antwort = serpapi.http_abruf(serpapi.such_parameter(gegenden[0], anreise, serpapi.NAECHTE, "villen",
                                                                 schluessel, weiter))
             if roh is not None:
-                serpapi.roh_speichern(roh, jetzt, f"probe-{gegenden[0]}-{anreise}-villen-{seite}", antwort, schluessel)
+                serpapi.roh_speichern(roh, jetzt, f"probe-{gegenden[0]}-{anreise}-villen-{seite_nr}", antwort, schluessel)
             neu = antwort.get("properties") or []
-            print(f"Seite {seite}: {len(neu)} Unterkünfte, Schlüssel der Antwort: {sorted(antwort)}")
+            print(f"Seite {seite_nr}: {len(neu)} Unterkünfte, Schlüssel der Antwort: {sorted(antwort)}")
             if antwort.get("error"):
                 print("Fehler:", serpapi.entschaerfen(antwort["error"], schluessel))
             props += neu
