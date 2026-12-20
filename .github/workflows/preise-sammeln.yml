@@ -73,10 +73,14 @@ jobs:
           fi
 
       - name: Strände holen
-        # beaches of OpenStreetMap for the walk to the beach, once a month (free)
+        # beaches of OpenStreetMap for the walk to the beach, once a month (free): from Overture Maps (needs
+        # pyarrow, installed only when the file is due), else from the Overpass API
         if: env.MODUS != 'probe' && env.MODUS != 'seite'
         continue-on-error: true
-        run: python -m fairstay straende --ausgabe daten/straende.json --alter 30
+        run: |
+          if python -m fairstay straende --ausgabe daten/straende.json --alter 30 --nur-pruefen; then exit 0; fi
+          pip install -q pyarrow || echo "pyarrow nicht installiert: nur Overpass"
+          python -m fairstay straende --ausgabe daten/straende.json
 
       - name: Preise sammeln (SerpApi)
         if: env.MODUS == 'probe' || env.MODUS == 'klein' || env.MODUS == 'voll' || env.MODUS == 'pruefen'

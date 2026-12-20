@@ -404,7 +404,7 @@ def _fragen(partner: bool, mit_fluegen: bool = False) -> str:
 
 def bauen(ergebnisse: list[Ergebnis], tagesverlauf: dict, stand: datetime, demo: bool,
           booking_aid: str | None = None, flug_ergebnisse: list | None = None, flug_marker: str | None = None,
-          flug_stand: datetime | None = None, mit_osm: bool = False) -> str:
+          flug_stand: datetime | None = None, strand_quelle: str = "") -> str:
     nummer: dict[str, int] = {}
     namen: list[list] = []
     for e in ergebnisse:
@@ -461,8 +461,7 @@ def bauen(ergebnisse: list[Ergebnis], tagesverlauf: dict, stand: datetime, demo:
         "{{ZAHLEN}}": zahlen,
         "{{METHODE}}": _methode(),
         "{{FRAGEN}}": _fragen(bool(booking_aid or flug_marker), bool(fluege)),
-        "{{FUSS}}": html.escape(fuss + flugquellen + (" Lage der Strände: © OpenStreetMap-Mitwirkende (ODbL)."
-                                                     if mit_osm else "")),
+        "{{FUSS}}": html.escape(fuss + flugquellen + (f" Lage der Strände: {strand_quelle}." if strand_quelle else "")),
         "{{REL}}": "sponsored noopener" if booking_aid or flug_marker else "nofollow noopener",
         "{{DATEN}}": json_text,  # last: the data may contain any of the markers above
     }

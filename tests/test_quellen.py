@@ -184,9 +184,11 @@ def test_strand_zu_fuss_aus_google():
 
 def test_straende_von_openstreetmap(tmp_path):
     punkte = strand.punkte_aus(json.loads((FIXTURES / "osm-straende.json").read_text()))
-    assert len(punkte) == 4  # the repeated point once
+    # the way's two corners 150 m apart get points in between (there and back, rounded to 10 m), the
+    # repeated corner counts once
+    assert len(punkte) == 11 and [-8.659, 115.1295] in punkte and [-8.6581, 115.1285] in punkte
     nah = strand.gehminuten(-8.6560, 115.1310, punkte)  # about 400 m inland of Batu Bolong
-    assert 5 <= nah <= 9
+    assert 7 <= nah <= 10
     assert strand.gehminuten(-8.5069, 115.2625, punkte) is None  # Ubud: no walk to the beach
     unterkuenfte = {"a": Unterkunft("a", "A", "canggu", "villa", lat=-8.6560, lon=115.1310),
                     "b": Unterkunft("b", "B", "canggu", "villa", lat=-8.6560, lon=115.1310, strand_minuten=3),
@@ -201,6 +203,93 @@ def test_straende_von_openstreetmap(tmp_path):
     assert strand.aktuell(datei, 30, date(2026, 12, 20)) and not strand.aktuell(datei, 10, date(2026, 12, 20))
     assert not strand.aktuell(tmp_path / "fehlt.json", 30, date(2026, 12, 20))
     assert "natural" in strand.abfrage() and "114.4" in strand.abfrage()
+
+
+def _wkb_polygon(ringe):
+    import struct
+    teile = [struct.pack("<BII", 1, 3, len(ringe))]
+    for ring in ringe:
+        teile.append(struct.pack("<I", len(ring)) + b"".join(struct.pack("<dd", lon, lat) for lat, lon in ring))
+    return b"".join(teile)
+
+
+def test_wkb_und_verdichten():
+    import struct
+    ring = [(-8.659, 115.1295), (-8.6581, 115.1285), (-8.659, 115.1295)]
+    assert strand.wkb_umrisse(_wkb_polygon([ring])) == [ring]
+    punkt = struct.pack("<BIdd", 1, 1, 115.12, -8.64)
+    multi = struct.pack("<BII", 1, 6, 2) + _wkb_polygon([ring]) + _wkb_polygon([ring[:2]])
+    assert strand.wkb_umrisse(punkt) == [[(-8.64, 115.12)]]
+    assert strand.wkb_umrisse(multi) == [ring, ring[:2]]
+    # big-endian, as WKB allows
+    assert strand.wkb_umrisse(struct.pack(">BIdd", 0, 1, 115.12, -8.64)) == [[(-8.64, 115.12)]]
+    dicht = strand.verdichten(ring[:2], 25)
+    assert dicht[0] == ring[0] and dicht[-1] == ring[1] and len(dicht) == 7
+    assert max(strand.meter(*a, *b) for a, b in zip(dicht, dicht[1:])) <= 25
+    assert strand.verdichten([(1.0, 2.0)]) == [(1.0, 2.0)]
+
+
+def test_straende_von_overture(tmp_path):
+    pa = __import__("pytest").importorskip("pyarrow")
+    import pyarrow.parquet as pq
+
+    batu_bolong = [(-8.659, 115.1295), (-8.6581, 115.1285), (-8.659, 115.1295)]
+    lombok = [(-8.60, 116.10), (-8.61, 116.11), (-8.60, 116.10)]  # outside Bali
+    zeilen = [("beach", batu_bolong), ("tree", batu_bolong), ("beach", lombok)]
+
+    def bbox(r):
+        return {"xmin": min(p[1] for p in r), "ymin": min(p[0] for p in r),
+                "xmax": max(p[1] for p in r), "ymax": max(p[0] for p in r)}
+
+    tabelle = pa.table({"class": [k for k, _ in zeilen], "bbox": [bbox(r) for _, r in zeilen],
+                        "geometry": [_wkb_polygon([r]) for _, r in zeilen]})
+    datei = tmp_path / "part-00000.zstd.parquet"
+    pq.write_table(tabelle, datei, row_group_size=1)  # three row groups: two are skipped by their statistics
+    gelesen = []
+
+    def liste(prefix, trenner=""):
+        if prefix == "release/":
+            return ["release/2026-11-18.0/", "release/2026-12-16.0/", "release/2027-01-20.0/"]
+        # the newest release is still being uploaded: no land files yet
+        return [] if "2027" in prefix else [prefix + "part-00000.zstd.parquet"]
+
+    def oeffnen(url):
+        gelesen.append(url)
+        return open(datei, "rb", buffering=0)
+
+    umrisse, herkunft = strand.overture_umrisse(liste=liste, datei=oeffnen, protokoll=lambda _: None)
+    assert umrisse == [batu_bolong] and herkunft == "Overture Maps 2026-12-16.0"
+    assert gelesen == [strand.OVERTURE_URL + "release/2026-12-16.0/theme=base/type=land/part-00000.zstd.parquet"]
+
+
+def test_straende_zweite_quelle(tmp_path):
+    def kaputt(bbox, protokoll):
+        raise RuntimeError("overpass-api.de: HTTP 200, keine JSON-Antwort ('<html>')")
+
+    def ohne_pyarrow(bbox, protokoll):
+        raise ImportError("No module named 'pyarrow'")
+
+    def gut(bbox, protokoll):
+        return [[(-8.659, 115.1295)]], "Overpass test"
+
+    ziel = tmp_path / "s.json"
+    meldungen = []
+    n = strand.holen(ziel, heute=date(2026, 12, 20), protokoll=meldungen.append,
+                     quellen=(("A", ohne_pyarrow), ("B", kaputt), ("C", gut)))
+    assert n == 1 and "keine JSON-Antwort" in meldungen[0]
+    daten = json.loads(ziel.read_text())
+    assert daten["herkunft"] == "Overpass test" and daten["stand"] == "2026-12-20"
+    assert strand.namensnennung(ziel) == strand.NAMEN
+    daten["herkunft"] = "Overture Maps 2026-12-16.0"
+    ziel.write_text(json.dumps(daten))
+    assert "Overture" in strand.namensnennung(ziel) and strand.namensnennung(tmp_path / "fehlt.json") == ""
+    try:
+        strand.holen(tmp_path / "x.json", quellen=(("A", ohne_pyarrow),), protokoll=lambda _: None)
+    except RuntimeError as e:
+        assert "pip install pyarrow" in str(e)
+    else:
+        raise AssertionError("keine Quelle: Fehler erwartet")
+    assert not (tmp_path / "x.json").exists()
 
 
 def test_hotelklasse_reihum():

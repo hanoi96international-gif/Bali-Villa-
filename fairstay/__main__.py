@@ -96,7 +96,7 @@ def _bewerten_und_bauen(speicher: Speicher, ausgabe: Path, demo_daten: bool, von
     marker = os.environ.get("FAIRSTAY_TP_MARKER", "").strip() or None
     flug_ergebnisse, flug_stand = _fluege_bewerten(speicher)
     datei.write_text(seite.bauen(ergebnisse, speicher.tagesverlauf(lauf_start), stand, demo_daten, aid,
-                                 flug_ergebnisse, marker, flug_stand, bool(strand.laden(straende))),
+                                 flug_ergebnisse, marker, flug_stand, strand.namensnennung(straende)),
                      encoding="utf-8")
     print(f"Seite geschrieben: {datei}")
 
@@ -156,6 +156,8 @@ def main(argv: list[str] | None = None) -> None:
     st = unter.add_parser("straende", help="Strände Balis von OpenStreetMap holen (kostenlos, einmal im Monat)")
     st.add_argument("--ausgabe", default="straende.json")
     st.add_argument("--alter", type=int, default=0, help="nur holen, wenn die Datei älter ist als so viele Tage")
+    st.add_argument("--nur-pruefen", action="store_true",
+                    help="nichts holen; Exit-Code 0, wenn die Datei nach --alter aktuell ist, sonst 3")
 
     args = p.parse_args(argv)
 
@@ -194,6 +196,9 @@ def main(argv: list[str] | None = None) -> None:
         if args.alter and strand.aktuell(Path(args.ausgabe), args.alter, bali_heute()):
             print(f"{args.ausgabe} ist aktuell")
             return
+        if args.nur_pruefen:
+            print(f"{args.ausgabe} fehlt oder ist älter als {args.alter} Tage")
+            sys.exit(3)
         print(f"{strand.holen(Path(args.ausgabe), heute=bali_heute())} Strandpunkte gespeichert in {args.ausgabe}")
         return
 

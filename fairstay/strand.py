@@ -1,38 +1,62 @@
 """Walking minutes to the nearest beach, from the beaches of OpenStreetMap.
 
 Google's answers name a beach with walking time only for a few stays (4 of 109 in the run of 20.12.2026), so
-the distance comes from the outlines of every beach on Bali (natural=beach). They are fetched once a month
-over the Overpass API in the GitHub workflow and kept next to the price data; the rating fills in the
-minutes where neither the hand-made facts nor Google's answer have them. The estimate is the straight line
-to the nearest point of a beach, times a detour factor, at walking speed; the page writes it as "ca.".
+the distance comes from the outlines of every beach on Bali (natural=beach). They are fetched once a month in
+the GitHub workflow and kept next to the price data; the rating fills in the minutes where neither the
+hand-made facts nor Google's answer have them. The estimate is the straight line to the nearest point of a
+beach, times a detour factor, at walking speed, plus two minutes to get from the room onto the sand; the page
+writes it as "ca.". Against Google's walking times of 7 stays in Canggu (20.12.2026: 4 to 10 minutes for 160 to
+430 m) the two minutes halve the error (mean 2.1 instead of 3.6 minutes); the straight line alone was always too
+short.
 
-Data: © OpenStreetMap contributors, ODbL (named on the page).
+Two sources, both with the beaches of OpenStreetMap:
+1. Overture Maps (base theme, type land, class "beach"): monthly GeoParquet files on a public S3 bucket, read
+   with HTTP range requests, so only the footers and the row groups around Bali are downloaded (20.12.2026,
+   release 2026-12-16.0: 64 files, 2 with Bali, 158 beaches, 54 s and 109 MB). Needs pyarrow; the workflow
+   installs it only when the file is due.
+2. The Overpass API (no extra package). On the GitHub runner of 20.12.2026 overpass-api.de was unreachable
+   and both mirrors answered without JSON within 3 seconds, so it is only the second choice.
+
+Data: © OpenStreetMap contributors, ODbL (named on the page), through Overture Maps Foundation.
 """
 
 from __future__ import annotations
 
 import bisect
+import io
 import json
 import math
+import re
+import struct
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
+from typing import Callable
 
 from .modell import Unterkunft
 
+AGENT = "FairStay-Bali (github.com/hanoi96international-gif)"
 # the main Overpass server, then two public mirrors (a busy server answers 429 or 504)
 OVERPASS_URLS = ("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter",
                  "https://overpass.private.coffee/api/interpreter")
+OVERTURE_URL = "https://overturemaps-us-west-2.s3.us-west-2.amazonaws.com/"
+OVERTURE_TYP = "theme=base/type=land/"
 # all of Bali; Nusa Penida and the Gilis are outside or far from every stay
-BALI = (-8.90, 114.40, -8.05, 115.75)
+BALI = (-8.90, 114.40, -8.05, 115.75)  # south, west, north, east
 ABFRAGE = ('[out:json][timeout:120];(way["natural"="beach"]({b});relation["natural"="beach"]({b});'
            'node["natural"="beach"]({b}););out geom;')
 UMWEG = 1.3  # streets are longer than the straight line
 METER_PRO_MINUTE = 75
+ZUGANG_MINUTEN = 2  # out of the property, across the road and the sand: Google's short walks need it
 MAX_MINUTEN = 40  # farther than this, nobody walks to the beach: no value
+DICHTE_M = 25  # outline points at most this far apart (the maps have edges of up to 650 m along a beach)
 NAMEN = "© OpenStreetMap-Mitwirkende (ODbL)"
+
+Umriss = list[tuple[float, float]]  # (lat, lon) along a beach outline, or one point
 
 
 def abfrage(bbox: tuple[float, float, float, float] = BALI) -> str:
@@ -48,55 +72,298 @@ def aktuell(pfad: Path, tage: int, heute: date) -> bool:
     return (heute - stand).days <= tage
 
 
-def holen(ziel: Path, bbox: tuple[float, float, float, float] = BALI, heute: date | None = None) -> int:
-    """Download the beaches and keep only their points: [[lat, lon], ...]. Returns the number of points."""
-    daten = urllib.parse.urlencode({"data": abfrage(bbox)}).encode()
-    fehler: list[str] = []
-    punkte: list[list[float]] = []
-    for url in OVERPASS_URLS:
-        anfrage = urllib.request.Request(url, data=daten,
-                                         headers={"User-Agent": "FairStay-Bali (github.com/hanoi96international-gif)"})
+# ---------------------------------------------------------------- HTTP
+
+
+def _oeffnen(anfrage: urllib.request.Request | str, timeout: int = 120, versuche: int = 3):
+    """urlopen with two more tries for passing errors (timeouts, 5xx, 429)."""
+    for versuch in range(versuche):
         try:
-            with urllib.request.urlopen(anfrage, timeout=180) as antwort:
-                punkte = punkte_aus(json.load(antwort))
-        except Exception as e:  # try the next server
-            fehler.append(f"{urllib.parse.urlsplit(url).hostname}: {type(e).__name__} {e}")
-            continue
-        if punkte:
+            return urllib.request.urlopen(anfrage, timeout=timeout)
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 500, 502, 503, 504) or versuch == versuche - 1:
+                raise
+        except (urllib.error.URLError, TimeoutError, ConnectionError):
+            if versuch == versuche - 1:
+                raise
+        time.sleep(2 + 4 * versuch)
+    raise AssertionError("unreachable")
+
+
+class BereichsDatei(io.RawIOBase):
+    """A remote file read with HTTP range requests; seekable, for pyarrow's Parquet reader."""
+
+    def __init__(self, url: str):
+        super().__init__()
+        self.url, self.pos = url, 0
+        with _oeffnen(urllib.request.Request(url, method="HEAD", headers={"User-Agent": AGENT})) as antwort:
+            self.groesse = int(antwort.headers["Content-Length"])
+        self.geladen = 0  # bytes downloaded, for the log
+
+    def readable(self) -> bool:
+        return True
+
+    def seekable(self) -> bool:
+        return True
+
+    def tell(self) -> int:
+        return self.pos
+
+    def seek(self, versatz: int, woher: int = io.SEEK_SET) -> int:
+        self.pos = {io.SEEK_SET: 0, io.SEEK_CUR: self.pos, io.SEEK_END: self.groesse}[woher] + versatz
+        return self.pos
+
+    def readinto(self, puffer) -> int:
+        n = min(len(puffer), self.groesse - self.pos)
+        if n <= 0:
+            return 0
+        anfrage = urllib.request.Request(self.url, headers={"Range": f"bytes={self.pos}-{self.pos + n - 1}",
+                                                            "User-Agent": AGENT})
+        with _oeffnen(anfrage) as antwort:
+            daten = antwort.read()
+        puffer[:len(daten)] = daten
+        self.pos += len(daten)
+        self.geladen += len(daten)
+        return len(daten)
+
+
+def s3_liste(prefix: str, trenner: str = "") -> list[str]:
+    """Keys (or, with a delimiter, sub-prefixes) of the public Overture bucket under a prefix."""
+    ergebnis, weiter = [], None
+    while True:
+        params = {"list-type": "2", "prefix": prefix}
+        if trenner:
+            params["delimiter"] = trenner
+        if weiter:
+            params["continuation-token"] = weiter
+        with _oeffnen(urllib.request.Request(OVERTURE_URL + "?" + urllib.parse.urlencode(params),
+                                             headers={"User-Agent": AGENT}), timeout=60) as antwort:
+            text = antwort.read().decode()
+        teile = re.findall(r"<Prefix>([^<]*)</Prefix>", text) if trenner else re.findall(r"<Key>([^<]*)</Key>", text)
+        ergebnis += [t for t in teile if t != prefix]
+        weiter_m = re.search(r"<NextContinuationToken>([^<]*)</NextContinuationToken>", text)
+        if "<IsTruncated>true</IsTruncated>" not in text or not weiter_m:
+            return ergebnis
+        weiter = weiter_m.group(1)
+
+
+# ---------------------------------------------------------------- Overture
+
+
+def wkb_umrisse(daten: bytes) -> list[Umriss]:
+    """Points, lines and rings of a WKB geometry as (lat, lon) lists; WKB stores x = lon, y = lat."""
+    pos = 0
+
+    def lesen(format_: str):
+        nonlocal pos
+        werte = struct.unpack_from(format_, daten, pos)
+        pos += struct.calcsize(format_)
+        return werte
+
+    def geometrie() -> list[Umriss]:
+        (reihenfolge,) = lesen("B")
+        e = "<" if reihenfolge == 1 else ">"
+        (typ,) = lesen(e + "I")
+        typ %= 1000  # ISO codes for Z and M; the extra values are not read, Overture writes 2D
+
+        def folge() -> Umriss:
+            (n,) = lesen(e + "I")
+            return [(y, x) for x, y in (lesen(e + "dd") for _ in range(n))]
+
+        if typ == 1:
+            x, y = lesen(e + "dd")
+            return [] if math.isnan(x) else [[(y, x)]]
+        if typ == 2:
+            return [folge()]
+        if typ == 3:
+            (n,) = lesen(e + "I")
+            return [folge() for _ in range(n)]
+        if typ in (4, 5, 6, 7):  # multi geometries and collections hold whole geometries
+            (n,) = lesen(e + "I")
+            teile: list[Umriss] = []
+            for _ in range(n):
+                teile += geometrie()
+            return teile
+        raise ValueError(f"WKB-Typ {typ} unbekannt")
+
+    return geometrie()
+
+
+def _ueberlappt(a: tuple[float, float, float, float], bbox: tuple[float, float, float, float]) -> bool:
+    """a = (xmin, ymin, xmax, ymax) against bbox = (south, west, north, east)."""
+    s, w, n, o = bbox
+    return a[0] <= o and a[2] >= w and a[1] <= n and a[3] >= s
+
+
+def overture_umrisse(bbox: tuple[float, float, float, float] = BALI, liste: Callable = s3_liste,
+                     datei: Callable = BereichsDatei, protokoll: Callable[[str], None] = print
+                     ) -> tuple[list[Umriss], str]:
+    """Beaches (class "beach") of the newest Overture release that has the land type; and the release."""
+    import pyarrow.compute as pc  # only this source needs pyarrow
+    import pyarrow.parquet as pq
+
+    ausgaben = sorted((p for p in liste("release/", "/") if re.fullmatch(r"release/[^/]+/", p)), reverse=True)
+    for ausgabe in ausgaben[:3]:
+        schluessel = [k for k in liste(ausgabe + OVERTURE_TYP) if k.endswith(".parquet")]
+        if schluessel:
             break
-        fehler.append(f"{urllib.parse.urlsplit(url).hostname}: keine Strände")
-    if not punkte:
-        raise RuntimeError("Overpass: " + "; ".join(fehler))
-    ziel.parent.mkdir(parents=True, exist_ok=True)
-    stand = (heute or date.today()).isoformat()
-    ziel.write_text(json.dumps({"quelle": NAMEN, "stand": stand, "punkte": punkte}, separators=(",", ":")),
-                    encoding="utf-8")
-    return len(punkte)
+    else:
+        raise RuntimeError("keine Ausgabe mit Strand-Daten gefunden")
+    name = ausgabe.split("/")[1]
+    umrisse: list[Umriss] = []
+    geladen = 0
+    for k in schluessel:
+        quelle = datei(OVERTURE_URL + k)
+        f = pq.ParquetFile(io.BufferedReader(quelle, 1 << 20))
+        md = f.metadata
+        pfade = [md.schema.column(i).path for i in range(md.num_columns)]
+        spalten = [pfade.index(f"bbox.{x}") for x in ("xmin", "ymin", "xmax", "ymax")]
+        gruppen = []
+        for g in range(md.num_row_groups):
+            st = [md.row_group(g).column(i).statistics for i in spalten]
+            if any(s is None or not s.has_min_max for s in st):
+                gruppen.append(g)  # without statistics: read it to be sure
+            elif _ueberlappt((st[0].min, st[1].min, st[2].max, st[3].max), bbox):
+                gruppen.append(g)
+        for g in gruppen:
+            t = f.read_row_group(g, columns=["class", "bbox", "geometry"])
+            t = t.filter(pc.equal(t.column("class"), "beach"))
+            for b, geo in zip(t.column("bbox").to_pylist(), t.column("geometry").to_pylist()):
+                if b and geo and _ueberlappt((b["xmin"], b["ymin"], b["xmax"], b["ymax"]), bbox):
+                    umrisse += wkb_umrisse(geo)
+        geladen += getattr(quelle, "geladen", 0)
+    protokoll(f"Overture {name}: {len(umrisse)} Umrisse aus {len(schluessel)} Dateien, "
+              f"{geladen / 1e6:.0f} MB geladen")
+    return umrisse, f"Overture Maps {name}"
 
 
-def punkte_aus(antwort: dict) -> list[list[float]]:
-    """Every point of every beach outline, rounded to about 10 m, without repeats."""
-    gesehen: set[tuple[float, float]] = set()
+# ---------------------------------------------------------------- Overpass
 
-    def dazu(lat, lon):
-        if isinstance(lat, (int, float)) and isinstance(lon, (int, float)):
-            gesehen.add((round(lat, 4), round(lon, 4)))
+
+def overpass_umrisse_aus(antwort: dict) -> list[Umriss]:
+    """Outlines of an Overpass answer with 'out geom': ways, the ways of relations, single nodes."""
+    umrisse: list[Umriss] = []
+
+    def folge(geometrie) -> Umriss:
+        return [(p["lat"], p["lon"]) for p in geometrie or []
+                if isinstance(p.get("lat"), (int, float)) and isinstance(p.get("lon"), (int, float))]
 
     for e in antwort.get("elements") or []:
         if e.get("type") == "node":
-            dazu(e.get("lat"), e.get("lon"))
-        for p in e.get("geometry") or []:
-            dazu(p.get("lat"), p.get("lon"))
+            umrisse.append(folge([e]))
+        if e.get("geometry"):
+            umrisse.append(folge(e["geometry"]))
         for m in e.get("members") or []:  # relations: outlines of their ways
-            for p in m.get("geometry") or []:
-                dazu(p.get("lat"), p.get("lon"))
+            umrisse.append(folge(m.get("geometry")))
+    return [u for u in umrisse if u]
+
+
+def overpass_umrisse(bbox: tuple[float, float, float, float] = BALI, protokoll: Callable[[str], None] = print
+                     ) -> tuple[list[Umriss], str]:
+    daten = urllib.parse.urlencode({"data": abfrage(bbox)}).encode()
+    fehler: list[str] = []
+    for url in OVERPASS_URLS:
+        host = urllib.parse.urlsplit(url).hostname
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, data=daten, headers={"User-Agent": AGENT}),
+                                        timeout=180) as antwort:
+                text = antwort.read()
+                status = antwort.status
+        except urllib.error.HTTPError as e:
+            fehler.append(f"{host}: HTTP {e.code}")
+            continue
+        except Exception as e:  # try the next server
+            fehler.append(f"{host}: {type(e).__name__} {e}")
+            continue
+        try:
+            umrisse = overpass_umrisse_aus(json.loads(text))
+        except ValueError:
+            anfang = " ".join(text[:80].decode("utf-8", "replace").split())
+            fehler.append(f"{host}: HTTP {status}, keine JSON-Antwort ({anfang!r})")
+            continue
+        if umrisse:
+            return umrisse, "Overpass " + str(host)
+        fehler.append(f"{host}: keine Strände")
+    raise RuntimeError("; ".join(fehler))
+
+
+QUELLEN: tuple[tuple[str, Callable], ...] = (("Overture", overture_umrisse), ("Overpass", overpass_umrisse))
+
+
+# ---------------------------------------------------------------- points
+
+
+def verdichten(umriss: Umriss, abstand_m: float = DICHTE_M) -> Umriss:
+    """Extra points along each edge, so that no two neighbours are more than `abstand_m` apart."""
+    if len(umriss) < 2:
+        return list(umriss)
+    neu = [umriss[0]]
+    for (lat1, lon1), (lat2, lon2) in zip(umriss, umriss[1:]):
+        schritte = max(1, math.ceil(meter(lat1, lon1, lat2, lon2) / abstand_m))
+        neu += [(lat1 + (lat2 - lat1) * i / schritte, lon1 + (lon2 - lon1) * i / schritte)
+                for i in range(1, schritte + 1)]
+    return neu
+
+
+def punkte_aus_umrissen(umrisse: list[Umriss]) -> list[list[float]]:
+    """Every point of every outline, densified, rounded to about 10 m, without repeats."""
+    gesehen: set[tuple[float, float]] = set()
+    for umriss in umrisse:
+        for lat, lon in verdichten(umriss):
+            gesehen.add((round(lat, 4), round(lon, 4)))
     return [list(p) for p in sorted(gesehen)]
+
+
+def punkte_aus(antwort: dict) -> list[list[float]]:
+    """The points of an Overpass answer."""
+    return punkte_aus_umrissen(overpass_umrisse_aus(antwort))
+
+
+def holen(ziel: Path, bbox: tuple[float, float, float, float] = BALI, heute: date | None = None,
+          quellen: tuple[tuple[str, Callable], ...] | None = None, protokoll: Callable[[str], None] = print) -> int:
+    """Download the beaches from the first source that has them and keep their points. Returns the number."""
+    fehler: list[str] = []
+    for name, abruf in quellen or QUELLEN:
+        try:
+            umrisse, herkunft = abruf(bbox, protokoll=protokoll)
+        except ImportError as e:
+            fehler.append(f"{name}: {e} (pip install pyarrow)")
+            continue
+        except Exception as e:  # the next source
+            fehler.append(f"{name}: {type(e).__name__} {e}")
+            protokoll(fehler[-1])
+            continue
+        punkte = punkte_aus_umrissen(umrisse)
+        if punkte:
+            break
+        fehler.append(f"{name}: keine Strände")
+    else:
+        raise RuntimeError("Strände nicht geladen: " + "; ".join(fehler))
+    ziel.parent.mkdir(parents=True, exist_ok=True)
+    stand = (heute or date.today()).isoformat()
+    ziel.write_text(json.dumps({"quelle": NAMEN, "herkunft": herkunft, "stand": stand, "punkte": punkte},
+                               separators=(",", ":")), encoding="utf-8")
+    return len(punkte)
 
 
 def laden(pfad: Path | None) -> list[tuple[float, float]]:
     if pfad is None or not pfad.exists():
         return []
     return sorted(tuple(p) for p in json.loads(pfad.read_text(encoding="utf-8")).get("punkte") or [])
+
+
+def namensnennung(pfad: Path | None) -> str:
+    """The credit for the page: OpenStreetMap, and Overture Maps when the beaches came from there."""
+    if pfad is None or not pfad.exists():
+        return ""
+    try:
+        daten = json.loads(pfad.read_text(encoding="utf-8"))
+    except ValueError:
+        return ""
+    if not daten.get("punkte"):
+        return ""
+    herkunft = str(daten.get("herkunft") or "")
+    return NAMEN + (", über Overture Maps Foundation" if herkunft.startswith("Overture") else "")
 
 
 def meter(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -116,7 +383,7 @@ def gehminuten(lat: float, lon: float, punkte: list[tuple[float, float]]) -> flo
     if von >= bis:
         return None
     naechster = min(meter(lat, lon, p[0], p[1]) for p in punkte[von:bis])
-    minuten = max(1.0, round(naechster * UMWEG / METER_PRO_MINUTE))
+    minuten = float(round(ZUGANG_MINUTEN + naechster * UMWEG / METER_PRO_MINUTE))
     return minuten if minuten <= MAX_MINUTEN else None
 
 
