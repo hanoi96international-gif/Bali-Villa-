@@ -290,6 +290,10 @@ def test_webseite_links_und_daten():
     assert "Partnerlinks" in html and 'sponsored noopener' in html
     ohne = seite.bauen(ergebnisse, {}, JETZT, demo=False)
     assert "aid=" not in ohne and "verdient an keinem Link" in ohne and "nofollow noopener" in ohne
+    # without a partner id no search by name: the price is plain text, the link goes to the property at Google
+    karte = next(k for k in _seiten_daten(ohne)["karten"] if k["id"] == "v99")
+    assert [(l["text"], bool(l["link"])) for l in karte["links"]] == [
+        ("Booking.com 105 €", False), ("Agoda 110 €", False), ("Bei Google Hotels ansehen", True)]
 
 
 def test_schluessel_landet_nirgends(tmp_path):
@@ -378,7 +382,9 @@ def test_pruefen_und_auswahl(tmp_path):
     karten = {k["id"]: k for k in daten["karten"]}
     assert "v1" not in karten and daten["ausgebucht"] == 1  # sold out: not shown
     assert karten["v99"]["verfuegbar"] and karten["v99"]["links"] == [
-        {"text": "Agoda 99 €", "link": "https://www.google.com/travel/clk?x=1", "preis": True}]
+        {"text": "Agoda 99 €", "link": "https://www.google.com/travel/clk?x=1", "preis": True},
+        {"text": "Bei Google Hotels ansehen", "link": "https://www.google.com/travel/hotels/entity/tok99?hl=de&gl=de",
+         "preis": False}]
     assert karten["v99"]["geprueft_zeit"] == "19.12., 16:00 Uhr"  # Bali time
 
 

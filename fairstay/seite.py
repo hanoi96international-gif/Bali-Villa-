@@ -9,7 +9,7 @@ from __future__ import annotations
 import html
 import json
 from datetime import date, datetime, timedelta
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import quote, urlencode, urlsplit
 
 from .modell import (EIGENABSCHLAG_TOP, FAIR_BAND, GEGEND_NAMEN, KORREKTUR_GRENZE, MAX_VERGLEICHE,
                      MIN_BEWERTUNGEN, MIN_HISTORIE, MIN_VERGLEICHE, SCHWELLEN, SEGMENT_NAMEN, STUFEN, ZU_GUT,
@@ -85,39 +85,45 @@ def google_suche(name: str) -> str:
     return "https://www.google.com/search?" + urlencode({"q": f"{name.rsplit(' - ', 1)[0]} Bali"})
 
 
-def _links(e: Ergebnis, aid: str | None) -> list[dict]:
-    """Prices with their booking page where one is known (a price without a link is plain text), then searches.
+def google_hotels(token: str) -> str:
+    """The property's page at Google Hotels. Checked 20.12.2026: the page id in Google's own address for a
+    property is exactly the property_token of the search results. The dates are chosen on that page."""
+    return f"https://www.google.com/travel/hotels/entity/{quote(token, safe='')}?hl=de&gl=de"
 
-    Links of a checked offer come from Google's detail page and lead to the property on each platform; links
-    from the list are kept only where they look like the property's page.
+
+def _links(e: Ergebnis, aid: str | None) -> list[dict]:
+    """Prices with a link where it leads to the property (otherwise plain text), then the property's page at
+    Google Hotels.
+
+    A checked offer has Google's links to the property on each platform. From the list only links that look
+    like the property's page are kept; a search by name led elsewhere too often and stays only for Booking.com
+    with a partner id.
     """
     u, a = e.unterkunft, e.angebot
+    seite_google = google_hotels(u.quelle) if u.quelle else ""
     links = []
-    if a.verfuegbar:
-        for plattform, preis in sorted(a.preise.items(), key=lambda kv: kv[1]):
-            links.append({"text": f"{plattform} {_euro(preis)}", "link": sicherer_link(a.links.get(plattform)),
-                          "preis": True})
-        if not any(l["link"] for l in links):
-            links.append({"text": "Bei Google suchen", "link": google_suche(u.name), "preis": False})
-        return links
     for plattform, preis in sorted(a.preise.items(), key=lambda kv: kv[1]):
-        if plattform == "Google":
-            # Google's lowest price over its partners: Google's search shows them; the stored link is the
-            # property's own page
-            links.append({"text": f"Google Hotels {_euro(preis)}", "link": google_suche(u.name), "preis": True})
-            eigene = sicherer_link(a.links.get("Google"))
+        if a.verfuegbar:
+            link = sicherer_link(a.links.get(plattform))
+        elif plattform == "Google":
+            # Google's lowest price over its partners: its property page shows them
+            links.append({"text": f"Google Hotels {_euro(preis)}", "link": seite_google or google_suche(u.name),
+                          "preis": True})
+            eigene = unterkunftslink(a.links.get("Google"))
             if eigene:
-                links.append({"text": "Website", "link": eigene, "preis": False})
+                links.append({"text": "Website der Unterkunft", "link": eigene, "preis": False})
             continue
-        link = unterkunftslink(a.links.get(plattform))
-        if not link and plattform == "Booking.com":
-            link = booking_suche(u.name, a.anreise, a.naechte, aid)
+        else:
+            link = unterkunftslink(a.links.get(plattform))
+            if not link and plattform == "Booking.com" and aid:
+                link = booking_suche(u.name, a.anreise, a.naechte, aid)
         links.append({"text": f"{plattform} {_euro(preis)}", "link": link, "preis": True})
-    if "Booking.com" not in a.preise:
+    if aid and not a.verfuegbar and "Booking.com" not in a.preise:
         links.append({"text": "Bei Booking.com suchen", "link": booking_suche(u.name, a.anreise, a.naechte, aid),
                       "preis": False})
-    if not any(l["link"] for l in links if l["preis"]):
-        links.append({"text": "Bei Google suchen", "link": google_suche(u.name), "preis": False})
+    if "Google" not in a.preise or a.verfuegbar:
+        links.append({"text": "Bei Google Hotels ansehen", "link": seite_google or google_suche(u.name),
+                      "preis": False})
     return links
 
 

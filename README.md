@@ -51,10 +51,14 @@ Veröffentlicht wird sie mit **GitHub Pages**: einmal unter *Settings → Pages 
 Änderung am Code oder an `kuratiert.json` (Modus **seite**, kostet keine Suche). Adresse:
 https://hanoi96international-gif.github.io/Bali-Villa-/
 
-Links: Hat Google einen Link zur Buchungsseite, führt der Preis dorthin; sonst gibt es eine Suche bei
-Booking.com mit den Reisedaten. Mit einer Partner-ID von Booking.com als Repository-Variable
-`FAIRSTAY_BOOKING_AID` (*Settings → Secrets and variables → Actions → Variables*) werden diese Links zu
-Partnerlinks, und die Seite kennzeichnet sie. Vor einem echten Start fehlen noch ein Impressum und eine
+Verfügbarkeit und Links: Die Liste von Google sagt nicht, ob eine Unterkunft noch frei ist, und ihre Links
+sind oft nur Suchseiten. Deshalb prüft jeder Lauf die besten Angebote einzeln (`python -m fairstay pruefen`,
+eine Detail-Abfrage je Angebot): Ausgebuchte verschwinden von der Seite, freie bekommen „Noch frei, geprüft
+…“ und die Preise jeder Plattform mit Googles Link zur Unterkunft. Jede Karte hat außerdem „Bei Google Hotels
+ansehen“, die Seite der Unterkunft bei Google Hotels (die Reisedaten wählt man dort). Angebote mit Anreise in
+der Vergangenheit blendet die Seite aus. Mit einer Partner-ID von Booking.com als Repository-Variable
+`FAIRSTAY_BOOKING_AID` (*Settings → Secrets and variables → Actions → Variables*) kommen Partnerlinks zu
+Booking.com dazu, und die Seite kennzeichnet sie. Vor einem echten Start fehlen noch ein Impressum und eine
 Datenschutzerklärung.
 
 ## Preise sammeln mit GitHub Actions
@@ -65,11 +69,15 @@ letzten 14 Tage, ohne Schlüssel) und `seite/index.html` (die bewertete Seite).
 
 1. Unter *Settings → Secrets and variables → Actions* das Secret `SERPAPI_KEY` anlegen.
 2. *Actions → Preise sammeln → Run workflow* mit Modus **probe**: zwei Suchen, um Antwortformat und Seitenwechsel zu prüfen.
-3. Danach läuft er jeden Morgen (Bali-Zeit) im Modus **klein**: Canggu, Anreise heute und in 3 Tagen,
-   je eine Suche nach Hotels und nach Villen mit 2 Seiten = 8 Suchen am Tag, rund 250 im Monat.
-   Das passt in das Gratis-Paket von SerpApi; jeder Lauf von Hand zählt mit.
+3. Danach läuft er jeden Morgen (Bali-Zeit) im Modus **klein**: Canggu, Anreise in 3 Tagen, je eine Suche
+   nach Hotels und nach Villen mit 2 Seiten (4 Suchen), dann die 4 besten Angebote einzeln prüfen
+   (4 Suchen) = 8 Suchen am Tag, rund 250 im Monat. Das passt in das Gratis-Paket von SerpApi; jeder Lauf
+   von Hand zählt mit. Ändern lässt sich das mit den Variablen `FAIRSTAY_ANREISETAGE` (z. B. `1,3`, jeder Tag
+   kostet 4 Suchen) und `FAIRSTAY_PRUEFEN` (Anzahl der Prüfungen).
 4. Mit einem bezahlten Paket die Variable `FAIRSTAY_MODUS` auf `voll` setzen
-   (3 Gegenden × 8 Anreisetage × 2 Suchen × 2 Seiten = 96 Suchen am Tag).
+   (3 Gegenden × 8 Anreisetage × 2 Suchen × 2 Seiten = 96 Suchen am Tag, dazu die Prüfungen).
+5. Von Hand: Modus **pruefen** prüft nur die besten Angebote des letzten Laufs, Modus **seite** baut nur die
+   Seite neu (keine Suche).
 
 Die Suchen haben bewusst **keine Obergrenze beim Preis**. Im ersten Lauf gab es vier Suchen mit sich
 überlappenden Preisbändern; die Luxus-Suche ab 250 € brachte 18 von 60 teuren Villen, die Villen-Suche 18 von

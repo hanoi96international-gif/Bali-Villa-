@@ -25,26 +25,24 @@ sichern und Übergabe mit offenen Punkten und dann weiter“.
 **Stand:** Sammler, Bewertung und Website laufen (Prototyp). Täglicher Lauf im Modus „klein“ (8 Suchen), Daten auf
 dem Branch `daten`, Website wird nach jedem Lauf gebaut. GitHub Pages ist noch **nicht eingeschaltet** (nur der
 Nutzer: Settings → Pages → Source „GitHub Actions“); bis dahin scheitert der Job „veroeffentlichen“ (404). Danach
-Modus `seite` starten (0 Suchen). Verbraucht bis 20.12.2026: 19 von 250 Gratis-Suchen des Monats.
+Modus `seite` starten (0 Suchen). Verbraucht bis 20.12.2026: 21 von 250 Gratis-Suchen des Monats.
 
 **Offen, der Reihe nach:**
-1. **Ausgebuchte Angebote** (Rückmeldung des Nutzers): Die Liste von Google zeigt Preise ohne Verfügbarkeit, und
-   die Seite zeigt Angebote bis zum nächsten Lauf, auch mit Anreise in der Vergangenheit. Lösung: vergangene
-   Anreisen ausblenden, Uhrzeit des Preises auf jeder Karte, die besten Angebote je Lauf mit einer Detail-Abfrage
-   (`property_token`) prüfen (verfügbar? Preise je Plattform mit Link).
-2. **Links, die nicht zur Unterkunft führen** (Rückmeldung): Google-Suche, Booking-Suche nach Namen und die Links
-   aus der Liste (oft Such-Seiten von Bluepillow, freecancellations) treffen die Unterkunft nicht sicher. Lösung:
-   Links aus der Detail-Abfrage (je Plattform), sonst klar als „Suche“ beschriftet.
-3. Budget: 250 Suchen im Monat reichen für Liste + Prüfung nur mit weniger Anreisetagen. Mit einem bezahlten
-   Paket von SerpApi `FAIRSTAY_MODUS=voll`.
-4. Anteil „sehr guter Preise“ zu hoch (17 % statt etwa 5 %): Schwellen nach einigen Wochen Daten nachstellen.
-5. Was noch fehlt (Rückmeldung „da fehlt noch viel“): Fotos (rechtlich klären: Bilder gehören Gastgebern und
-   Plattformen), Karte bzw. Lage, weitere Gegenden (Uluwatu, Ubud, Seminyak; Budget), Strandentfernung aus
-   OpenStreetMap, Luxusvillen in `kuratiert.json` (Nutzer oder Scout), englische Fassung (Frage im
-   Konzept-Dokument offen), Preis-Alarm/Newsletter, Preismodell Stufe 2 nach etwa 3 Monaten Daten.
-6. Vor einem echten Start (nur der Nutzer): Impressum und Datenschutzerklärung, Partnerkonto bei Booking.com
-   (ID als Variable `FAIRSTAY_BOOKING_AID`), ggf. weitere Partnerprogramme; Repo privat oder öffentlich
-   (Pages für private Repos nur mit bezahltem GitHub-Konto).
+1. ~~Ausgebuchte Angebote~~ und ~~Links, die nicht zur Unterkunft führen~~ (Rückmeldung des Nutzers, 20.12.2026):
+   umgesetzt, siehe Verlauf. Am nächsten täglichen Lauf prüfen, ob die 4 Prüfungen sinnvoll gewählt werden und
+   wie viele ausgebucht sind. Offen bleibt: Google Hotels hat in der Liste oft nur Metasuchen (Bluepillow,
+   freecancellations) als Preisquelle, auch in der Detail-Abfrage; deren Seiten leiten erst weiter.
+2. Budget: 250 Suchen im Monat = 1 Anreisetag (4 Suchen) + 4 Prüfungen. Mit einem bezahlten Paket von SerpApi
+   `FAIRSTAY_MODUS=voll`, mehr Anreisetage, mehr Prüfungen.
+3. Anteil „sehr guter Preise“ zu hoch (17 % statt etwa 5 %): Schwellen nach einigen Wochen Daten nachstellen.
+4. Was noch fehlt (Rückmeldung „da fehlt noch viel“): Fotos (rechtlich klären: Bilder gehören Gastgebern und
+   Plattformen; die Antworten enthalten `images`), Karte bzw. Lage, weitere Gegenden (Uluwatu, Ubud, Seminyak;
+   Budget), Strandentfernung aus OpenStreetMap, Luxusvillen in `kuratiert.json` (Nutzer oder Scout), englische
+   Fassung (Frage im Konzept-Dokument offen), Preis-Alarm/Newsletter, Preismodell Stufe 2 nach etwa 3 Monaten.
+5. Vor einem echten Start (nur der Nutzer): GitHub Pages einschalten (Settings → Pages → Source „GitHub
+   Actions“, bis dahin scheitert der Job „veroeffentlichen“ mit 404), Impressum und Datenschutzerklärung,
+   Partnerkonto bei Booking.com (ID als Variable `FAIRSTAY_BOOKING_AID`), ggf. weitere Partnerprogramme; Repo
+   privat oder öffentlich (Pages für private Repos nur mit bezahltem GitHub-Konto).
 
 ## Verlauf
 
@@ -68,3 +66,13 @@ Modus `seite` starten (0 Suchen). Verbraucht bis 20.12.2026: 19 von 250 Gratis-S
   überschreiben bekannte nicht (`LUECKEN` im Speicher).
 - 20.12.2026, Lauf mit neuem Aufbau (08:29 UTC): 134 Angebote, faire Preise realistisch (2-SZ-Villa ≈ 93–121 €),
   23 „sehr gute Preise“. Website gebaut (`fairstay/seite.py`), Workflow mit Modus `seite` und Pages-Job.
+- 20.12.2026, nach der Rückmeldung (ausgebucht, falsche Links): Befehl `pruefen` (Detail-Abfrage mit
+  `property_token` für die besten ungeprüften Angebote des letzten Laufs, Anreise ab heute, je Unterkunft eins;
+  `Angebot.verfuegbar`/`geprueft_um`, neue Spalten im Speicher). Probe mit 2 Angeboten: beide frei; die Antwort
+  hat `prices` mit `source`, `rate_per_night`, `link` (Googles Weiterleitung `google.com/travel/lodging/clk?…`,
+  Parameter nicht kürzen), kein `featured_prices`. `search_metadata.google_hotels_url` ist
+  `google.com/travel/hotels/entity/<property_token>`: daraus der Link „Bei Google Hotels ansehen“ für jede
+  Karte (ohne Suche). Seite: ausgebuchte ausgeblendet, vergangene Anreisen ausgeblendet (Bali-Datum im Browser),
+  Uhrzeiten in Bali-Zeit, Links aus der Liste nur ohne „search“ im Pfad, Suche nach Namen nur noch bei
+  Booking.com mit Partner-ID. Täglicher Lauf: `FAIRSTAY_ANREISETAGE` (Standard 3) und `FAIRSTAY_PRUEFEN`
+  (Standard 4), Modus `pruefen` mit Eingabe `anzahl`.
