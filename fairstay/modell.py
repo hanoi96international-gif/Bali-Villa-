@@ -82,6 +82,7 @@ class Unterkunft:
     pool: str = "keiner"  # "eigener", "gemeinsam" or "keiner"
     strand_minuten: float | None = None  # walking minutes to the beach
     strand_geschaetzt: bool = False  # the minutes are an estimate from the map (straight line), not a route
+    strand_treppe: bool = False  # the estimated way goes down a cliff (stairs or a steep path)
     bewertung: float | None = None  # guest rating 0-10
     anzahl_bewertungen: int = 0
     fruehstueck: bool = False
@@ -302,7 +303,8 @@ def gruende(u: Unterkunft) -> list[str]:
     if u.pool == "eigener":
         liste.append("eigener Pool")
     if u.strand_minuten and u.strand_minuten <= 10:
-        liste.append(f"{'ca. ' if u.strand_geschaetzt else ''}{u.strand_minuten:.0f} Gehminuten zum Strand")
+        liste.append(f"{'ca. ' if u.strand_geschaetzt else ''}{u.strand_minuten:.0f} Gehminuten zum Strand"
+                     + (", über Treppen" if u.strand_treppe else ""))
     if u.personal:
         liste.append("mit Personal")
     if u.blick:

@@ -43,8 +43,11 @@ def _bewerten(speicher: Speicher, von_hand: Path | None,
                   + (f", ohne Treffer: {', '.join(fehlen)}" if fehlen else ""))
     punkte = strand.laden(straende)
     if punkte:
-        unterkuenfte = strand.anwenden(unterkuenfte, punkte)
-        print(f"Strandminuten aus {len(punkte)} Strandpunkten von OpenStreetMap geschätzt")
+        klippen = strand.klippen_laden(straende)
+        unterkuenfte = strand.anwenden(unterkuenfte, punkte, klippen)
+        treppen = sum(u.strand_treppe for u in unterkuenfte.values())
+        print(f"Strandminuten aus {len(punkte)} Strandpunkten von OpenStreetMap geschätzt"
+              + (f", {treppen} Wege über Klippen" if klippen else ""))
     ergebnisse = bewerte_markt(unterkuenfte, angebote, speicher.historie(lauf_start))
     return xotelo.doppelte_entfernen(ergebnisse, paare), stand, lauf_start
 

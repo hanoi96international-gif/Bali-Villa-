@@ -32,7 +32,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from dataclasses import replace
+from dataclasses import dataclass, field, replace
 from datetime import date
 from pathlib import Path
 from typing import Callable
@@ -48,15 +48,27 @@ OVERTURE_TYP = "theme=base/type=land/"
 # all of Bali; Nusa Penida and the Gilis are outside or far from every stay
 BALI = (-8.90, 114.40, -8.05, 115.75)  # south, west, north, east
 ABFRAGE = ('[out:json][timeout:120];(way["natural"="beach"]({b});relation["natural"="beach"]({b});'
-           'node["natural"="beach"]({b}););out geom;')
+           'node["natural"="beach"]({b});way["natural"="cliff"]({b}););out geom;')
 UMWEG = 1.3  # streets are longer than the straight line
 METER_PRO_MINUTE = 75
 ZUGANG_MINUTEN = 2  # out of the property, across the road and the sand: Google's short walks need it
 MAX_MINUTEN = 40  # farther than this, nobody walks to the beach: no value
 DICHTE_M = 25  # outline points at most this far apart (the maps have edges of up to 650 m along a beach)
 NAMEN = "© OpenStreetMap-Mitwirkende (ODbL)"
+# Many beaches of the Bukit (Uluwatu, Bingin, Padang Padang, Nyang Nyang) lie below cliffs: from the stays on
+# top the way down is a staircase or a steep path. When the straight line to the nearest beach crosses a
+# mapped cliff (natural=cliff), the walk counts this much longer and the card says "über Treppen".
+TREPPE_MINUTEN = 5
 
-Umriss = list[tuple[float, float]]  # (lat, lon) along a beach outline, or one point
+Umriss = list[tuple[float, float]]  # (lat, lon) along a beach outline or a cliff, or one point
+
+
+@dataclass
+class Fund:
+    """What a source found: beach outlines, cliff lines, and where it came from."""
+    strand: list[Umriss]
+    herkunft: str
+    klippen: list[Umriss] = field(default_factory=list)
 
 
 def abfrage(bbox: tuple[float, float, float, float] = BALI) -> str:
@@ -197,9 +209,10 @@ def _ueberlappt(a: tuple[float, float, float, float], bbox: tuple[float, float, 
 
 def overture_umrisse(bbox: tuple[float, float, float, float] = BALI, liste: Callable = s3_liste,
                      datei: Callable = BereichsDatei, protokoll: Callable[[str], None] = print
-                     ) -> tuple[list[Umriss], str]:
-    """Beaches (class "beach") of the newest Overture release that has the land type; and the release."""
-    import pyarrow.compute as pc  # only this source needs pyarrow
+                     ) -> Fund:
+    """Beaches (class "beach") and cliffs of the newest Overture release that has the land type."""
+    import pyarrow as pa  # only this source needs pyarrow
+    import pyarrow.compute as pc
     import pyarrow.parquet as pq
 
     ausgaben = sorted((p for p in liste("release/", "/") if re.fullmatch(r"release/[^/]+/", p)), reverse=True)
@@ -210,7 +223,7 @@ def overture_umrisse(bbox: tuple[float, float, float, float] = BALI, liste: Call
     else:
         raise RuntimeError("keine Ausgabe mit Strand-Daten gefunden")
     name = ausgabe.split("/")[1]
-    umrisse: list[Umriss] = []
+    umrisse: dict[str, list[Umriss]] = {"beach": [], "cliff": []}
     geladen = 0
     for k in schluessel:
         quelle = datei(OVERTURE_URL + k)
@@ -227,21 +240,23 @@ def overture_umrisse(bbox: tuple[float, float, float, float] = BALI, liste: Call
                 gruppen.append(g)
         for g in gruppen:
             t = f.read_row_group(g, columns=["class", "bbox", "geometry"])
-            t = t.filter(pc.equal(t.column("class"), "beach"))
-            for b, geo in zip(t.column("bbox").to_pylist(), t.column("geometry").to_pylist()):
+            t = t.filter(pc.is_in(t.column("class"), value_set=pa.array(list(umrisse))))
+            for klasse, b, geo in zip(t.column("class").to_pylist(), t.column("bbox").to_pylist(),
+                                      t.column("geometry").to_pylist()):
                 if b and geo and _ueberlappt((b["xmin"], b["ymin"], b["xmax"], b["ymax"]), bbox):
-                    umrisse += wkb_umrisse(geo)
+                    umrisse[klasse] += wkb_umrisse(geo)
         geladen += getattr(quelle, "geladen", 0)
-    protokoll(f"Overture {name}: {len(umrisse)} Umrisse aus {len(schluessel)} Dateien, "
-              f"{geladen / 1e6:.0f} MB geladen")
-    return umrisse, f"Overture Maps {name}"
+    protokoll(f"Overture {name}: {len(umrisse['beach'])} Strände und {len(umrisse['cliff'])} Klippen aus "
+              f"{len(schluessel)} Dateien, {geladen / 1e6:.0f} MB geladen")
+    return Fund(umrisse["beach"], f"Overture Maps {name}", umrisse["cliff"])
 
 
 # ---------------------------------------------------------------- Overpass
 
 
-def overpass_umrisse_aus(antwort: dict) -> list[Umriss]:
-    """Outlines of an Overpass answer with 'out geom': ways, the ways of relations, single nodes."""
+def overpass_umrisse_aus(antwort: dict, klippen: bool = False) -> list[Umriss]:
+    """Beach outlines of an Overpass answer with 'out geom' (ways, the ways of relations, single nodes); with
+    klippen the cliff lines instead."""
     umrisse: list[Umriss] = []
 
     def folge(geometrie) -> Umriss:
@@ -249,6 +264,8 @@ def overpass_umrisse_aus(antwort: dict) -> list[Umriss]:
                 if isinstance(p.get("lat"), (int, float)) and isinstance(p.get("lon"), (int, float))]
 
     for e in antwort.get("elements") or []:
+        if ((e.get("tags") or {}).get("natural") == "cliff") != klippen:
+            continue
         if e.get("type") == "node":
             umrisse.append(folge([e]))
         if e.get("geometry"):
@@ -259,7 +276,7 @@ def overpass_umrisse_aus(antwort: dict) -> list[Umriss]:
 
 
 def overpass_umrisse(bbox: tuple[float, float, float, float] = BALI, protokoll: Callable[[str], None] = print
-                     ) -> tuple[list[Umriss], str]:
+                     ) -> Fund:
     daten = urllib.parse.urlencode({"data": abfrage(bbox)}).encode()
     fehler: list[str] = []
     for url in OVERPASS_URLS:
@@ -276,13 +293,14 @@ def overpass_umrisse(bbox: tuple[float, float, float, float] = BALI, protokoll: 
             fehler.append(f"{host}: {type(e).__name__} {e}")
             continue
         try:
-            umrisse = overpass_umrisse_aus(json.loads(text))
+            daten_json = json.loads(text)
+            umrisse = overpass_umrisse_aus(daten_json)
         except ValueError:
             anfang = " ".join(text[:80].decode("utf-8", "replace").split())
             fehler.append(f"{host}: HTTP {status}, keine JSON-Antwort ({anfang!r})")
             continue
         if umrisse:
-            return umrisse, "Overpass " + str(host)
+            return Fund(umrisse, "Overpass " + str(host), overpass_umrisse_aus(daten_json, klippen=True))
         fehler.append(f"{host}: keine Strände")
     raise RuntimeError("; ".join(fehler))
 
@@ -321,11 +339,12 @@ def punkte_aus(antwort: dict) -> list[list[float]]:
 
 def holen(ziel: Path, bbox: tuple[float, float, float, float] = BALI, heute: date | None = None,
           quellen: tuple[tuple[str, Callable], ...] | None = None, protokoll: Callable[[str], None] = print) -> int:
-    """Download the beaches from the first source that has them and keep their points. Returns the number."""
+    """Download the beaches (and cliffs) from the first source that has them and keep their points. Returns
+    the number of beach points."""
     fehler: list[str] = []
     for name, abruf in quellen or QUELLEN:
         try:
-            umrisse, herkunft = abruf(bbox, protokoll=protokoll)
+            fund = abruf(bbox, protokoll=protokoll)
         except ImportError as e:
             fehler.append(f"{name}: {e} (pip install pyarrow)")
             continue
@@ -333,16 +352,18 @@ def holen(ziel: Path, bbox: tuple[float, float, float, float] = BALI, heute: dat
             fehler.append(f"{name}: {type(e).__name__} {e}")
             protokoll(fehler[-1])
             continue
-        punkte = punkte_aus_umrissen(umrisse)
+        punkte = punkte_aus_umrissen(fund.strand)
         if punkte:
             break
         fehler.append(f"{name}: keine Strände")
     else:
         raise RuntimeError("Strände nicht geladen: " + "; ".join(fehler))
+    # cliffs to about a metre: only whether a line crosses them counts
+    klippen = [[[round(lat, 5), round(lon, 5)] for lat, lon in k] for k in fund.klippen if len(k) >= 2]
     ziel.parent.mkdir(parents=True, exist_ok=True)
     stand = (heute or date.today()).isoformat()
-    ziel.write_text(json.dumps({"quelle": NAMEN, "herkunft": herkunft, "stand": stand, "punkte": punkte},
-                               separators=(",", ":")), encoding="utf-8")
+    ziel.write_text(json.dumps({"quelle": NAMEN, "herkunft": fund.herkunft, "stand": stand, "punkte": punkte,
+                                "klippen": klippen}, separators=(",", ":")), encoding="utf-8")
     return len(punkte)
 
 
@@ -350,6 +371,12 @@ def laden(pfad: Path | None) -> list[tuple[float, float]]:
     if pfad is None or not pfad.exists():
         return []
     return sorted(tuple(p) for p in json.loads(pfad.read_text(encoding="utf-8")).get("punkte") or [])
+
+
+def klippen_laden(pfad: Path | None) -> "Klippen":
+    if pfad is None or not pfad.exists():
+        return Klippen([])
+    return Klippen([[tuple(p) for p in k] for k in json.loads(pfad.read_text(encoding="utf-8")).get("klippen") or []])
 
 
 def namensnennung(pfad: Path | None) -> str:
@@ -376,26 +403,72 @@ def meter(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 FENSTER = MAX_MINUTEN * METER_PRO_MINUTE / UMWEG / 111_000  # degrees of latitude that can still be walked
 
 
-def gehminuten(lat: float, lon: float, punkte: list[tuple[float, float]]) -> float | None:
-    """Minutes to the nearest beach point; `punkte` sorted by latitude (as laden and punkte_aus give them)."""
+class Klippen:
+    """Cliff lines, for the question whether the straight way to the beach goes over one."""
+
+    def __init__(self, linien: list[Umriss]):
+        self.segmente = []
+        for linie in linien:
+            for a, b in zip(linie, linie[1:]):
+                self.segmente.append((min(a[0], b[0]), max(a[0], b[0]), min(a[1], b[1]), max(a[1], b[1]), a, b))
+        self.segmente.sort()
+
+    def __len__(self) -> int:
+        return len(self.segmente)
+
+    def kreuzt(self, a: tuple[float, float], b: tuple[float, float]) -> bool:
+        """Does the segment a-b (lat, lon) cross a cliff line?"""
+        lat_min, lat_max = min(a[0], b[0]), max(a[0], b[0])
+        lon_min, lon_max = min(a[1], b[1]), max(a[1], b[1])
+        # segments are sorted by their lowest latitude: none after lat_max can reach the line
+        bis = bisect.bisect_right(self.segmente, (lat_max, math.inf))
+        for s_min, s_max, o_min, o_max, c, d in self.segmente[:bis]:
+            if s_max >= lat_min and o_min <= lon_max and o_max >= lon_min and _schneiden(a, b, c, d):
+                return True
+        return False
+
+
+def _schneiden(a, b, c, d) -> bool:
+    """Proper crossing of the segments a-b and c-d; flat, longitudes scaled to metres like latitudes."""
+    k = math.cos(math.radians(a[0]))
+
+    def seite(p, q, r) -> float:
+        return (q[1] - p[1]) * k * (r[0] - p[0]) - (q[0] - p[0]) * (r[1] - p[1]) * k
+
+    return seite(a, b, c) * seite(a, b, d) < 0 and seite(c, d, a) * seite(c, d, b) < 0
+
+
+def strandweg(lat: float, lon: float, punkte: list[tuple[float, float]],
+              klippen: Klippen | None = None) -> tuple[float, bool] | None:
+    """Minutes to the nearest beach point and whether the way goes down a cliff; None beyond a walk.
+    `punkte` sorted by latitude (as laden and punkte_aus give them)."""
     von = bisect.bisect_left(punkte, lat - FENSTER, key=lambda p: p[0])
     bis = bisect.bisect_right(punkte, lat + FENSTER, key=lambda p: p[0])
     if von >= bis:
         return None
-    naechster = min(meter(lat, lon, p[0], p[1]) for p in punkte[von:bis])
-    minuten = float(round(ZUGANG_MINUTEN + naechster * UMWEG / METER_PRO_MINUTE))
-    return minuten if minuten <= MAX_MINUTEN else None
+    abstand, naechster = min((meter(lat, lon, p[0], p[1]), p) for p in punkte[von:bis])
+    treppe = bool(klippen) and klippen.kreuzt((lat, lon), tuple(naechster))
+    minuten = float(round(ZUGANG_MINUTEN + abstand * UMWEG / METER_PRO_MINUTE + (TREPPE_MINUTEN if treppe else 0)))
+    return (minuten, treppe) if minuten <= MAX_MINUTEN else None
 
 
-def anwenden(unterkuenfte: dict[str, Unterkunft], punkte: list[tuple[float, float]]) -> dict[str, Unterkunft]:
+def gehminuten(lat: float, lon: float, punkte: list[tuple[float, float]],
+               klippen: Klippen | None = None) -> float | None:
+    """Minutes to the nearest beach point."""
+    weg = strandweg(lat, lon, punkte, klippen)
+    return weg[0] if weg else None
+
+
+def anwenden(unterkuenfte: dict[str, Unterkunft], punkte: list[tuple[float, float]],
+             klippen: Klippen | None = None) -> dict[str, Unterkunft]:
     """Fill in the walk to the beach where nothing better is known; such values are marked as estimates."""
     if not punkte:
         return unterkuenfte
     ergebnis = {}
     for i, u in unterkuenfte.items():
         if u.strand_minuten is None and u.lat is not None and u.lon is not None:
-            minuten = gehminuten(u.lat, u.lon, punkte)
-            if minuten is not None:
-                u = replace(u, strand_minuten=minuten, strand_geschaetzt=True)
+            weg = strandweg(u.lat, u.lon, punkte, klippen)
+            if weg is not None:
+                u = replace(u, strand_minuten=weg[0], strand_geschaetzt=True, strand_treppe=weg[1])
         ergebnis[i] = u
     return ergebnis

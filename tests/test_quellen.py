@@ -235,7 +235,8 @@ def test_straende_von_overture(tmp_path):
 
     batu_bolong = [(-8.659, 115.1295), (-8.6581, 115.1285), (-8.659, 115.1295)]
     lombok = [(-8.60, 116.10), (-8.61, 116.11), (-8.60, 116.10)]  # outside Bali
-    zeilen = [("beach", batu_bolong), ("tree", batu_bolong), ("beach", lombok)]
+    klippe = [(-8.8150, 115.0870), (-8.8160, 115.0890)]
+    zeilen = [("beach", batu_bolong), ("tree", batu_bolong), ("beach", lombok), ("cliff", klippe)]
 
     def bbox(r):
         return {"xmin": min(p[1] for p in r), "ymin": min(p[0] for p in r),
@@ -244,7 +245,7 @@ def test_straende_von_overture(tmp_path):
     tabelle = pa.table({"class": [k for k, _ in zeilen], "bbox": [bbox(r) for _, r in zeilen],
                         "geometry": [_wkb_polygon([r]) for _, r in zeilen]})
     datei = tmp_path / "part-00000.zstd.parquet"
-    pq.write_table(tabelle, datei, row_group_size=1)  # three row groups: two are skipped by their statistics
+    pq.write_table(tabelle, datei, row_group_size=1)  # four row groups: the one near Lombok is skipped
     gelesen = []
 
     def liste(prefix, trenner=""):
@@ -257,9 +258,30 @@ def test_straende_von_overture(tmp_path):
         gelesen.append(url)
         return open(datei, "rb", buffering=0)
 
-    umrisse, herkunft = strand.overture_umrisse(liste=liste, datei=oeffnen, protokoll=lambda _: None)
-    assert umrisse == [batu_bolong] and herkunft == "Overture Maps 2026-12-16.0"
+    fund = strand.overture_umrisse(liste=liste, datei=oeffnen, protokoll=lambda _: None)
+    assert fund.strand == [batu_bolong] and fund.klippen == [klippe] and fund.herkunft == "Overture Maps 2026-12-16.0"
     assert gelesen == [strand.OVERTURE_URL + "release/2026-12-16.0/theme=base/type=land/part-00000.zstd.parquet"]
+
+
+def test_strand_unter_der_klippe():
+    # Bingin (made up, shaped like it): the beach below, a cliff line along the coast, the stay on top
+    strand_punkte = sorted(strand.punkte_aus_umrissen([[(-8.8060, 115.1000), (-8.8060, 115.1030)]]))
+    klippen = strand.Klippen([[(-8.8055, 115.0990), (-8.8055, 115.1040)]])
+    oben = strand.strandweg(-8.8046, 115.1015, strand_punkte, klippen)  # 155 m inland, behind the cliff
+    eben = strand.strandweg(-8.8046, 115.1015, strand_punkte)
+    assert oben[1] and not eben[1] and oben[0] == eben[0] + strand.TREPPE_MINUTEN
+    # past the cliff's end the way does not cross it
+    assert not strand.strandweg(-8.8040, 115.1080, strand_punkte, klippen)[1]
+    u = strand.anwenden({"u": Unterkunft("u", "U", "uluwatu", "villa", lat=-8.8046, lon=115.1015)},
+                        strand_punkte, klippen)["u"]
+    assert u.strand_treppe and any("über Treppen" in g for g in modell.gruende(u))
+    # the Overpass reader keeps beaches and cliffs apart
+    antwort = {"elements": [{"type": "way", "tags": {"natural": "cliff"}, "geometry": [{"lat": 1, "lon": 2},
+                                                                                         {"lat": 1, "lon": 3}]},
+                            {"type": "node", "tags": {"natural": "beach"}, "lat": 4, "lon": 5}]}
+    assert strand.overpass_umrisse_aus(antwort) == [[(4, 5)]]
+    assert strand.overpass_umrisse_aus(antwort, klippen=True) == [[(1, 2), (1, 3)]]
+    assert "cliff" in strand.abfrage()
 
 
 def test_straende_zweite_quelle(tmp_path):
@@ -270,7 +292,7 @@ def test_straende_zweite_quelle(tmp_path):
         raise ImportError("No module named 'pyarrow'")
 
     def gut(bbox, protokoll):
-        return [[(-8.659, 115.1295)]], "Overpass test"
+        return strand.Fund([[(-8.659, 115.1295)]], "Overpass test", [[(-8.8, 115.08), (-8.81, 115.09)], [(1, 2)]])
 
     ziel = tmp_path / "s.json"
     meldungen = []
@@ -279,6 +301,7 @@ def test_straende_zweite_quelle(tmp_path):
     assert n == 1 and "keine JSON-Antwort" in meldungen[0]
     daten = json.loads(ziel.read_text())
     assert daten["herkunft"] == "Overpass test" and daten["stand"] == "2026-12-20"
+    assert daten["klippen"] == [[[-8.8, 115.08], [-8.81, 115.09]]] and len(strand.klippen_laden(ziel)) == 1
     assert strand.namensnennung(ziel) == strand.NAMEN
     daten["herkunft"] = "Overture Maps 2026-12-16.0"
     ziel.write_text(json.dumps(daten))
