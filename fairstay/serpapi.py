@@ -45,6 +45,9 @@ SUCHEN = {
     "villen": {"vacation_rentals": "true", "min_price": 50, "rating": 8},  # below 50 EUR nearly only rooms
 }
 SEITEN = 2  # pages per search, about 20 results each; every page counts as one search at SerpApi
+# The hotel search asks one hotel class a day, in turn: the prices of most hotels come from Xotelo, which does
+# not know the class, and every Google answer adds the class of about 20 hotels (matched by name and place).
+KLASSEN = ("2,3", "4", "5")
 PENSION_WOERTER = ("homestay", "guest house", "guesthouse", "losmen", "hostel")
 ZAHLWOERTER = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8}
 # "3BR", "3 BDR", "Three-Bedroom", "2 Bed Villa"
@@ -72,9 +75,11 @@ def _basis(gegend: str, anreise: date, naechte: int, schluessel: str) -> dict:
 
 
 def such_parameter(gegend: str, anreise: date, naechte: int, suche: str, schluessel: str,
-                   seite: str | None = None) -> dict:
+                   seite: str | None = None, heute: date | None = None) -> dict:
     p = _basis(gegend, anreise, naechte, schluessel)
     p.update(SUCHEN[suche])
+    if suche == "hotels" and heute is not None:
+        p["hotel_class"] = KLASSEN[heute.toordinal() % len(KLASSEN)]
     if seite:
         p["next_page_token"] = seite
     return p
@@ -157,6 +162,24 @@ def _schlafzimmer(name: str, einheit: str, info: str) -> int:
     return max(1, min(10, zimmer))
 
 
+STRAND = re.compile(r"\b(beach|pantai)\b", re.I)
+DAUER = re.compile(r"^(?:(\d+)\s*hr)?\s*(?:(\d+)\s*min)?$")
+
+
+def strand_zu_fuss(prop: dict) -> float | None:
+    """Walking minutes to the nearest beach Google names among the nearby places (it names few)."""
+    beste = None
+    for ort in prop.get("nearby_places") or []:
+        if not STRAND.search(ort.get("name") or ""):
+            continue
+        for weg in ort.get("transportations") or []:
+            treffer = DAUER.match((weg.get("duration") or "").strip())
+            if weg.get("type") == "Walking" and treffer and any(treffer.groups()):
+                minuten = 60 * int(treffer.group(1) or 0) + int(treffer.group(2) or 0)
+                beste = minuten if beste is None else min(beste, minuten)
+    return float(max(1, beste)) if beste is not None else None
+
+
 def unterkunft_aus(prop: dict, gegend: str) -> Unterkunft | None:
     name = (prop.get("name") or "").strip()
     if not name:
@@ -192,6 +215,7 @@ def unterkunft_aus(prop: dict, gegend: str) -> Unterkunft | None:
         art=art,
         schlafzimmer=_schlafzimmer(name, einheit, info),
         pool=pool,
+        strand_minuten=strand_zu_fuss(prop),
         bewertung=round(note * 2, 1) if isinstance(note, (int, float)) else None,
         anzahl_bewertungen=int(prop.get("reviews") or 0),
         fruehstueck="breakfast" in ausstattung,
@@ -264,7 +288,8 @@ def sammeln(schluessel: str, speicher, jetzt: datetime | None = None, gegenden: 
                 for seite in range(1, seiten + 1):
                     name = f"{gegend}-{anreise}-{suche}-{seite}"
                     try:
-                        antwort = abruf(such_parameter(gegend, anreise, NAECHTE, suche, schluessel, weiter))
+                        antwort = abruf(such_parameter(gegend, anreise, NAECHTE, suche, schluessel, weiter,
+                                                       jetzt.date()))
                     except Exception as fehler:  # one failed search must not stop the run
                         text = entschaerfen(str(fehler), schluessel)
                         protokoll(f"{name}: {type(fehler).__name__} {text}".strip())

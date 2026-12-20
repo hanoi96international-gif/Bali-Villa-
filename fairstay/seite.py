@@ -9,8 +9,9 @@ from __future__ import annotations
 import html
 import json
 from datetime import date, datetime, timedelta
-from urllib.parse import quote, urlencode, urlsplit
+from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
 
+from . import fluege as fl
 from .modell import (EIGENABSCHLAG_TOP, FAIR_BAND, GEGEND_NAMEN, KORREKTUR_GRENZE, MAX_VERGLEICHE,
                      MIN_BEWERTUNGEN, MIN_HISTORIE, MIN_VERGLEICHE, SCHWELLEN, SEGMENT_NAMEN, STUFEN, ZU_GUT,
                      Ergebnis, gruende)
@@ -100,7 +101,20 @@ def _links(e: Ergebnis, aid: str | None) -> list[dict]:
     with a partner id.
     """
     u, a = e.unterkunft, e.angebot
-    seite_google = google_hotels(u.quelle) if u.quelle else ""
+    if a.quelle == "xotelo":
+        # TripAdvisor's comparison names the sites but gives no links: the prices as text, then the property's
+        # page at TripAdvisor (all prices there) and a search at Google
+        links = [{"text": f"{p} {_euro(v)}", "link": "", "preis": True}
+                 for p, v in sorted(a.preise.items(), key=lambda kv: kv[1])[:4]]
+        ta = sicherer_link(a.links.get("Tripadvisor"))
+        if ta:
+            links.append({"text": "Alle Preise bei Tripadvisor", "link": ta, "preis": False})
+        if aid:
+            links.append({"text": "Bei Booking.com suchen", "link": booking_suche(u.name, a.anreise, a.naechte, aid),
+                          "preis": False})
+        links.append({"text": "Bei Google Hotels suchen", "link": google_suche(u.name), "preis": False})
+        return links
+    seite_google = google_hotels(u.quelle) if u.quelle and not u.quelle.startswith("ta:") else ""
     links = []
     for plattform, preis in sorted(a.preise.items(), key=lambda kv: kv[1]):
         if a.verfuegbar:
@@ -171,6 +185,8 @@ def _karte(e: Ergebnis, verlauf: list[tuple[str, float]], nummer: dict, preise: 
         "gruende": gruende(u),
         "geprueft": u.geprueft,
         "verfuegbar": a.verfuegbar,
+        "quelle": a.quelle,
+        "plattformen": len(a.preise),
         "preis_zeit": _uhrzeit(a.abgefragt),
         "geprueft_zeit": _uhrzeit(a.geprueft_um) if a.geprueft_um else "",
         "anreise": a.anreise.isoformat(),
@@ -181,6 +197,111 @@ def _karte(e: Ergebnis, verlauf: list[tuple[str, float]], nummer: dict, preise: 
         "verlauf": [round(v) for _, v in verlauf][-28:],
         "normal": round(b.normalpreis) if b.normalpreis else None,
     }
+
+
+AIRLINES = {
+    "TK": "Turkish Airlines", "QR": "Qatar Airways", "EK": "Emirates", "SQ": "Singapore Airlines",
+    "EY": "Etihad", "CX": "Cathay Pacific", "KL": "KLM", "LH": "Lufthansa", "LX": "Swiss", "OS": "Austrian",
+    "AF": "Air France", "BA": "British Airways", "MH": "Malaysia Airlines", "GA": "Garuda Indonesia",
+    "TG": "Thai Airways", "VN": "Vietnam Airlines", "CI": "China Airlines", "BR": "EVA Air", "JL": "Japan Airlines",
+    "NH": "ANA", "KE": "Korean Air", "OZ": "Asiana", "CA": "Air China", "MU": "China Eastern",
+    "CZ": "China Southern", "SV": "Saudia", "WY": "Oman Air", "GF": "Gulf Air", "UL": "SriLankan",
+    "AI": "Air India", "6E": "IndiGo", "TR": "Scoot", "AK": "AirAsia", "D7": "AirAsia X", "QZ": "AirAsia Indonesia",
+    "ID": "Batik Air", "OD": "Batik Air Malaysia", "JT": "Lion Air", "QF": "Qantas", "JQ": "Jetstar",
+    "FZ": "flydubai", "PC": "Pegasus", "DE": "Condor", "EW": "Eurowings", "MS": "Egyptair", "ET": "Ethiopian",
+    "PR": "Philippine Airlines", "HU": "Hainan Airlines", "3U": "Sichuan Airlines", "MF": "Xiamen Air",
+}
+QUELLEN = {"aviasales": "Aviasales", "google": "Google Flights", "demo": "Beispiel"}
+
+
+def google_flights(f: "fl.Flug") -> str:
+    """Google Flights with the trip filled in; the price there is live."""
+    frage = f"Flights to {f.nach} from {f.von} on {f.hin.isoformat()}"
+    if f.zurueck:
+        frage += f" through {f.zurueck.isoformat()}"
+    return "https://www.google.com/travel/flights?" + urlencode({"q": frage, "curr": "EUR", "hl": "de", "gl": "de"})
+
+
+def mit_marker(link: str, marker: str | None) -> str:
+    """Travelpayouts partner id on a link of the source, replacing one that may be there."""
+    link = sicherer_link(link)
+    if not link or not marker:
+        return link
+    teile = urlsplit(link)
+    werte = [(k, v) for k, v in parse_qsl(teile.query, keep_blank_values=True) if k != "marker"]
+    return urlunsplit(teile._replace(query=urlencode(werte + [("marker", marker)])))
+
+
+def _umstiege(n: int | None) -> str:
+    return "" if n is None else "Direktflug" if n == 0 else "1 Umstieg" if n == 1 else f"{n} Umstiege"
+
+
+def _dauer(minuten: int | None) -> str:
+    return f"{minuten // 60} Std. {minuten % 60:02d} Min." if minuten else ""
+
+
+def _flugkarte(e: "fl.FlugErgebnis", marker: str | None) -> dict:
+    f, b = e.flug, e.bewertung
+    vergleiche = []
+    if b.fair:
+        for g in sorted(b.fair.vergleiche, key=lambda g: g.preis):
+            vergleiche.append([_tag(g.hin) + (f" · {g.naechte} N." if g.naechte is not None else ""),
+                               AIRLINES.get(g.airline, g.airline), round(g.preis)])
+    quelle = QUELLEN.get(f.quelle, f.quelle.title())
+    links = []
+    eigener = mit_marker(f.link, marker if f.quelle == "aviasales" else None)
+    if eigener:
+        links.append({"text": f"Bei {quelle} {_euro(f.preis)}", "link": eigener, "preis": True})
+    if f.quelle != "google":
+        links.append({"text": "Bei Google Flights vergleichen", "link": google_flights(f), "preis": not eigener})
+    return {
+        "id": "|".join(str(x) for x in (f.von, f.hin, f.zurueck or "")),
+        "von": f.von,
+        "von_name": fl.FLUGHAEFEN.get(f.von, f.von),
+        "nach_name": fl.FLUGHAEFEN.get(f.nach, f.nach),
+        "hin": f.hin.isoformat(),
+        "monat": f.hin.isoformat()[:7],
+        "hin_text": _tag(f.hin),
+        "zurueck_text": _tag(f.zurueck) if f.zurueck else "",
+        "naechte": f.naechte,
+        "airline": AIRLINES.get(f.airline, f.airline),
+        "umstiege": _umstiege(f.umstiege),
+        "dauer": _dauer(f.dauer),
+        "stufe": b.stufe,
+        "stufe_name": b.stufe_name,
+        "rang": RANG[b.stufe],
+        "preis": round(b.preis),
+        "preis_text": _euro(b.preis),
+        "fair_text": _euro(b.fair.wert) if b.fair else "",
+        "basis_text": _euro(b.fair.basis) if b.fair else "",
+        "markt": round(b.marktabschlag, 3) if b.marktabschlag is not None else None,
+        "markt_text": _abstand(b.marktabschlag, "dem fairen Preis"),
+        "ersparnis_text": (f"{_euro(b.fair.wert - b.preis)} günstiger" if b.fair and b.fair.wert - b.preis >= 1 else ""),
+        "eigen_text": (_abstand(b.eigenabschlag, f"dem üblichen Preis dieser Reise ({_euro(b.normalpreis)})")
+                       if b.normalpreis else ""),
+        "normal": round(b.normalpreis) if b.normalpreis else None,
+        "verlauf": [round(v) for v in e.historie][-28:],
+        "vergleich": f"{len(b.fair.vergleiche)} ähnlichen Flügen" if b.fair else "",
+        "vergleiche": vergleiche,
+        "korrekturen": [f"{text}: {'+' if w > 0 else '−'}{abs(w) * 100:.0f} %" for text, w in
+                        (b.fair.korrekturen if b.fair else [])],
+        "hinweis": b.hinweis,
+        "gesehen": _uhrzeit(f.gefunden or f.abgefragt),
+        "quelle": quelle,
+        "links": links,
+    }
+
+
+def flugkarten(ergebnisse: list["fl.FlugErgebnis"], marker: str | None = None) -> list[dict]:
+    """One card per trip (departure airport and dates): its cheapest fare; dearer airlines are comparables."""
+    beste: dict[tuple, "fl.FlugErgebnis"] = {}
+    for e in ergebnisse:
+        reise = e.flug.reise
+        if reise not in beste or e.flug.preis < beste[reise].flug.preis:
+            beste[reise] = e
+    karten = [_flugkarte(e, marker) for e in beste.values()]
+    karten.sort(key=lambda k: (k["rang"], -(k["markt"] if k["markt"] is not None else -9), k["hin"]))
+    return karten
 
 
 def _methode() -> str:
@@ -195,6 +316,10 @@ def _methode() -> str:
     <li><b>Ähnliche Unterkünfte finden.</b> Für dieselben Nächte suchen wir {MIN_VERGLEICHE} bis {MAX_VERGLEICHE}
       Unterkünfte derselben Klasse in derselben oder einer benachbarten Gegend: gleiche Art von Pool, höchstens ein
       Schlafzimmer und bei Hotels höchstens ein Stern Unterschied.</li>
+    <li><b>Nur Gleiches vergleichen.</b> Die Preise kommen aus Google Hotels (mit Steuern) und aus dem
+      Preisvergleich von Tripadvisor (oft ohne Steuern). Ein Preis wird nur mit Preisen derselben Quelle verglichen.
+      Hotels, deren Sterne wir noch nicht kennen, bewerten wir nicht: Ein Surfcamp und ein Luxushotel wären sonst
+      Vergleiche füreinander.</li>
     <li><b>Fairen Preis rechnen.</b> Der mittlere ihrer Preise (Median) ist der Ausgangspunkt. Unterschiede rechnen
       wir heraus: mehr Schlafzimmer, näher am Strand, Frühstück, Personal, Blick, bessere Bewertung. Zusammen
       ändern diese Korrekturen den Preis um höchstens {_prozent(KORREKTUR_GRENZE)}.</li>
@@ -225,13 +350,22 @@ def _methode() -> str:
   </table></div>
   <p class="klein">Die Klasse richtet sich nach der Ausstattung, nie nach dem Preis: Eine günstige Luxusvilla bleibt
     eine Luxusvilla und wird mit Luxusvillen verglichen.</p>
+  <h3>Flüge</h3>
+  <p>Ein Flug wird genauso bewertet. Die Vergleiche sind Flüge vom selben Flughafen, die höchstens
+    {fl.TAGE_FENSTER} Tage früher oder später starten, ähnlich lange bleiben und höchstens einen Umstieg mehr oder
+    weniger haben, gesehen in den letzten {fl.MARKT_TAGE} Tagen. Der Median ihrer Preise, korrigiert um die
+    Reisezeit, ist der faire Preis. <b>Sehr guter Preis</b>: mindestens {_prozent(fl.MARKTABSCHLAG)} und
+    {_euro(fl.EURO_ABSCHLAG)} pro Person darunter. <b>Top-Deal</b>: dazu mindestens {_prozent(fl.EIGENABSCHLAG_TOP)}
+    unter dem üblichen Preis derselben Reise aus unserer Preisgeschichte. Mehr als {_prozent(fl.ZU_GUT)} unter
+    ähnlichen Flügen bewerten wir nicht: Dann ist der Preis meist veraltet oder unvollständig.</p>
 </section>"""
 
 
 FRAGEN = [
     ("Woher kommen die Preise?",
-     "Aus Google Hotels, jeden Morgen (Bali-Zeit) für Anreise heute und in drei Tagen, für 3 Nächte und 2 "
-     "Personen, mit Steuern und Gebühren. Preise ändern sich schnell: Maßgeblich ist der Preis auf der "
+     "Aus Google Hotels (mit Steuern und Gebühren) und aus dem Preisvergleich von Tripadvisor, den der freie "
+     "Dienst Xotelo ausliest (Agoda, Booking.com, Expedia, Trip.com und andere, oft ohne Steuern). Jeden Morgen "
+     "(Bali-Zeit), für 3 Nächte und 2 Personen. Preise ändern sich schnell: Maßgeblich ist der Preis auf der "
      "Buchungsseite."),
     ("Kann ich hier buchen?",
      "Nein. FairStay zeigt, ob ein Preis gut ist, und verlinkt zur Buchungsseite. Gebucht wird dort."),
@@ -246,20 +380,31 @@ FRAGEN = [
 ]
 
 
-def _fragen(partner: bool) -> str:
+FLUG_FRAGEN = [
+    ("Woher kommen die Flugpreise?",
+     "Aus dem Preis-Speicher von Aviasales (über Travelpayouts): die günstigsten Preise, die Reisende dort in den "
+     "letzten Tagen gefunden haben, pro Person für Hin- und Rückflug. Ein solcher Preis kann inzwischen weg sein. "
+     "Jede Karte nennt, wann er gesehen wurde, und verlinkt Google Flights zum Vergleich mit dem aktuellen Preis."),
+]
+
+
+def _fragen(partner: bool, mit_fluegen: bool = False) -> str:
     geld = ("Ja: Links zu Buchungsseiten sind Partnerlinks. Bucht jemand darüber, bekommt FairStay eine Provision; "
             "der Preis bleibt gleich, und an der Bewertung ändert das nichts."
             if partner else
             "Im Prototyp nicht: Die Links sind normale Links ohne Provision. Später werden Partnerlinks "
             "gekennzeichnet, an der Bewertung ändern sie nichts.")
     eintraege = FRAGEN[:2] + [("Verdient FairStay an den Links?", geld)] + FRAGEN[2:]
+    if mit_fluegen:
+        eintraege[1:1] = FLUG_FRAGEN
     teile = "".join(f"<details><summary>{html.escape(f)}</summary><p>{html.escape(a)}</p></details>"
                     for f, a in eintraege)
     return f'<section id="fragen" class="abschnitt"><h2>Fragen</h2>{teile}</section>'
 
 
 def bauen(ergebnisse: list[Ergebnis], tagesverlauf: dict, stand: datetime, demo: bool,
-          booking_aid: str | None = None) -> str:
+          booking_aid: str | None = None, flug_ergebnisse: list | None = None, flug_marker: str | None = None,
+          flug_stand: datetime | None = None, mit_osm: bool = False) -> str:
     nummer: dict[str, int] = {}
     namen: list[list] = []
     for e in ergebnisse:
@@ -283,6 +428,11 @@ def bauen(ergebnisse: list[Ergebnis], tagesverlauf: dict, stand: datetime, demo:
         "anreisen": anreisen,
         "ausgebucht": ausgebucht,
     }
+    fluege = flugkarten(flug_ergebnisse or [], flug_marker)
+    daten["fluege"] = fluege
+    daten["flughaefen"] = sorted({(k["von"], k["von_name"]) for k in fluege}, key=lambda v: v[1])
+    daten["flugmonate"] = sorted({k["monat"] for k in fluege})
+    daten["flug_stand"] = f"Flugpreise von {_uhrzeit(flug_stand)} (Bali-Zeit)" if flug_stand and fluege else ""
     # no "<" at all inside the script element: names from the data source cannot end it or open a comment
     json_text = json.dumps(daten, ensure_ascii=False).replace("<", "\\u003c")
     unterkuenfte = len({k["id"] for k in karten})
@@ -297,16 +447,23 @@ def bauen(ergebnisse: list[Ergebnis], tagesverlauf: dict, stand: datetime, demo:
     zahlen = (f'<div><b>{unterkuenfte}</b><span>Unterkünfte geprüft</span></div>'
               f'<div><b>{deals}</b><span>sehr gute Preise</span></div>'
               f'<div><b>{len(anreisen)}</b><span>{"Anreisetag" if len(anreisen) == 1 else "Anreisetage"}</span></div>')
+    if fluege:
+        flugdeals = sum(k["stufe"] in ("top", "sehr_gut") for k in fluege)
+        zahlen += (f'<div><b>{len(fluege)}</b><span>Flugreisen bewertet</span></div>'
+                   f'<div><b>{flugdeals}</b><span>sehr gute Flugpreise</span></div>')
     fuss = ("Links zu Buchungsseiten sind Partnerlinks: FairStay erhält eine Provision, der Preis bleibt gleich."
-            if booking_aid else "Prototyp ohne Partnerlinks: FairStay verdient an keinem Link.")
+            if booking_aid or flug_marker else "Prototyp ohne Partnerlinks: FairStay verdient an keinem Link.")
+    quellen = sorted({k["quelle"] for k in fluege})
+    flugquellen = (f" Flugpreise pro Person, Hin- und Rückflug, Quelle: {' und '.join(quellen)}." if fluege else "")
     ersetzen = {
         "{{HINWEIS}}": html.escape(hinweis),
         "{{STAND}}": html.escape(stand_text),
         "{{ZAHLEN}}": zahlen,
         "{{METHODE}}": _methode(),
-        "{{FRAGEN}}": _fragen(bool(booking_aid)),
-        "{{FUSS}}": html.escape(fuss),
-        "{{REL}}": "sponsored noopener" if booking_aid else "nofollow noopener",
+        "{{FRAGEN}}": _fragen(bool(booking_aid or flug_marker), bool(fluege)),
+        "{{FUSS}}": html.escape(fuss + flugquellen + (" Lage der Strände: © OpenStreetMap-Mitwirkende (ODbL)."
+                                                     if mit_osm else "")),
+        "{{REL}}": "sponsored noopener" if booking_aid or flug_marker else "nofollow noopener",
         "{{DATEN}}": json_text,  # last: the data may contain any of the markers above
     }
     seite = SEITE
@@ -429,12 +586,12 @@ footer p { margin: 0 0 6px; }
 <body>
 <div class="leiste"><div class="innen">
   <a class="marke" href="#">Fair<span>Stay</span> Bali</a>
-  <nav aria-label="Abschnitte"><a href="#angebote">Angebote</a><a href="#methode">So bewerten wir</a><a href="#fragen">Fragen</a></nav>
+  <nav aria-label="Abschnitte"><a href="#angebote">Unterkünfte</a><a href="#fluege" id="nav-fluege" hidden>Flüge</a><a href="#methode">Methode</a><a href="#fragen">Fragen</a></nav>
 </div></div>
 <header class="held"><div class="innen">
   <h1>Ist der Preis für deine Unterkunft auf Bali gut?</h1>
   <p>Wir vergleichen jeden Preis mit ähnlichen Unterkünften für dieselben Nächte und mit dem üblichen Preis derselben
-    Unterkunft. Von der Pension bis zur Luxusvilla, jeden Morgen neu.</p>
+    Unterkunft. Von der Pension bis zur Luxusvilla, jeden Morgen neu. Für Flüge nach Bali genauso.</p>
   <div class="zahlen">{{ZAHLEN}}</div>
   <div class="stand">{{STAND}}</div>
 </div></header>
@@ -461,11 +618,30 @@ footer p { margin: 0 0 6px; }
     <div class="liste"></div>
     <button class="mehr-knopf" type="button" hidden>Mehr anzeigen</button>
   </section>
+  <section class="abschnitt" id="fluege" hidden>
+    <h2>Flüge nach Bali</h2>
+    <p class="klein flug-stand"></p>
+    <div class="tabs" role="group" aria-label="Abflughafen"></div>
+    <div class="filter">
+      <select id="flugmonat" aria-label="Monat"><option value="">Jeder Monat</option></select>
+      <select id="flugsortierung" aria-label="Sortierung der Flüge">
+        <option value="bewertung">Beste Bewertung zuerst</option>
+        <option value="ersparnis">Größte Ersparnis zuerst</option>
+        <option value="preis">Niedrigster Preis zuerst</option>
+        <option value="datum">Frühester Abflug zuerst</option>
+      </select>
+      <label><input type="checkbox" id="flugdeals"> nur sehr gute Preise</label>
+    </div>
+    <p class="zusammenfassung" aria-live="polite"></p>
+    <div class="liste"></div>
+    <button class="mehr-knopf" type="button" hidden>Mehr anzeigen</button>
+  </section>
   {{METHODE}}
   {{FRAGEN}}
 </main>
 <footer><div class="innen">
-  <p>Preise pro Nacht für 2 Personen, mit Steuern und Gebühren, Quelle: Google Hotels. {{FUSS}}</p>
+  <p>Unterkünfte: Preise pro Nacht für 2 Personen, aus Google Hotels (mit Steuern und Gebühren) und aus dem
+    Preisvergleich von Tripadvisor über Xotelo (oft ohne Steuern); verglichen wird nur innerhalb einer Quelle. {{FUSS}}</p>
   <p>FairStay Bali ist ein Prototyp. {{STAND}}</p>
 </div></footer>
 <script id="daten" type="application/json">{{DATEN}}</script>
@@ -496,7 +672,7 @@ function auswahl(ohneSegment) {
 }
 
 function tabs() {
-  const box = document.querySelector('.tabs');
+  const box = document.querySelector('#angebote .tabs');
   const basis = auswahl(true);
   box.replaceChildren();
   for (const [id, name] of [['', 'Alle']].concat(Object.entries(daten.segmente))) {
@@ -519,7 +695,7 @@ function linie(svg, attrs) {
 }
 
 // Daily prices of the last weeks, the usual price dashed, today's price as the last point.
-function verlauf(werte, normal, heute, deal) {
+function verlauf(werte, normal, heute, deal, text) {
   if (werte.length < 2) return null;
   const box = el('div');
   const svg = document.createElementNS(SVG, 'svg');
@@ -535,7 +711,7 @@ function verlauf(werte, normal, heute, deal) {
   const farbe = deal ? '#0b6b3a' : '#1b2428', n = reihe.length - 1;
   linie(svg, { x1: x(n - 1), y1: y(werte[n - 1]), x2: x(n), y2: y(heute), stroke: farbe, 'stroke-width': 1.5 });
   linie(svg, { x1: x(n), y1: y(heute), x2: x(n), y2: y(heute), stroke: farbe, 'stroke-width': 7, 'stroke-linecap': 'round' });
-  box.append(el('div', 'legende', `Preis der letzten ${werte.length} Tage · gestrichelt: üblicher Preis · Punkt: heute`));
+  box.append(el('div', 'legende', `${text || `Preis der letzten ${werte.length} Tage`} · gestrichelt: üblicher Preis · Punkt: heute`));
   return box;
 }
 
@@ -584,17 +760,12 @@ function karte(k) {
   if (k.fair_text) preise.append(el('span', 'fair', `fairer Preis ${k.fair_text}`));
   c.append(preise);
 
-  if (k.markt_text) {
-    const a = el('div', 'abschlag');
-    a.append(el('b', k.markt < -0.05 ? 'mehr' : k.markt < 0.05 ? 'neutral' : null, k.markt_text));
-    if (k.ersparnis_text && k.markt >= 0.05) a.append(document.createTextNode(` · ${k.ersparnis_text}`));
-    if (k.eigen_text) a.append(document.createTextNode(` · ${k.eigen_text}`));
-    c.append(a);
-  }
-  if (k.hinweis) c.append(el('div', 'hinweis', `Keine Bewertung: ${k.hinweis}`));
+  abschlag(c, k);
 
   const status = el('div', 'status');
   if (k.verfuegbar) status.append(el('span', 'frei', `✓ Noch frei, geprüft ${k.geprueft_zeit}`));
+  else if (k.quelle === 'xotelo') status.append(el('span', null,
+    `Preise von ${k.plattformen} Buchungsseiten laut Tripadvisor, ${k.preis_zeit}; oft ohne Steuern (auf Bali 21 %)`));
   else status.append(el('span', null, `Preis von ${k.preis_zeit}, Verfügbarkeit nicht geprüft`));
   c.append(status);
 
@@ -607,6 +778,23 @@ function karte(k) {
   const v = verlauf(k.verlauf, k.normal, k.preis, istDeal(k));
   if (v) c.append(v);
 
+  c.append(linkleiste(k));
+  if (k.fair_text) c.append(rechnung(k));
+  return c;
+}
+
+function abschlag(c, k) {
+  if (k.markt_text) {
+    const a = el('div', 'abschlag');
+    a.append(el('b', k.markt < -0.05 ? 'mehr' : k.markt < 0.05 ? 'neutral' : null, k.markt_text));
+    if (k.ersparnis_text && k.markt >= 0.05) a.append(document.createTextNode(` · ${k.ersparnis_text}`));
+    if (k.eigen_text) a.append(document.createTextNode(` · ${k.eigen_text}`));
+    c.append(a);
+  }
+  if (k.hinweis) c.append(el('div', 'hinweis', `Keine Bewertung: ${k.hinweis}`));
+}
+
+function linkleiste(k) {
   const links = el('div', 'links');
   for (const l of k.links) {
     if (!l.link) { links.append(el('span', 'ohne-link', l.text)); continue; }
@@ -614,9 +802,7 @@ function karte(k) {
     a.href = l.link; a.rel = REL; a.target = '_blank';
     links.append(a);
   }
-  c.append(links);
-  if (k.fair_text) c.append(rechnung(k));
-  return c;
+  return links;
 }
 
 function sortiert(karten) {
@@ -638,13 +824,13 @@ function liste() {
   if (zustand.nurDeals) karten = karten.filter(istDeal);
   karten = sortiert(karten);
   const deals = karten.filter(istDeal).length;
-  document.querySelector('.zusammenfassung').textContent =
+  document.querySelector('#angebote .zusammenfassung').textContent =
     `${karten.length} ${karten.length === 1 ? 'Angebot' : 'Angebote'} · davon ${deals} mit sehr gutem Preis` +
     (daten.ausgebucht ? ` · ${daten.ausgebucht} bei der Prüfung ausgebucht und ausgeblendet` : '');
-  const box = document.querySelector('.liste');
+  const box = document.querySelector('#angebote .liste');
   box.replaceChildren(...karten.slice(0, zustand.zeigen).map(karte));
   if (!karten.length) box.append(el('p', 'leer', daten.karten.length ? 'Gerade nichts in dieser Auswahl.' : 'Noch keine Preise gesammelt.'));
-  const mehr = document.querySelector('.mehr-knopf');
+  const mehr = document.querySelector('#angebote .mehr-knopf');
   mehr.hidden = karten.length <= zustand.zeigen;
   mehr.textContent = `Mehr anzeigen (${karten.length - zustand.zeigen})`;
 }
@@ -661,9 +847,120 @@ fuellen('anreise', daten.anreisen.map(([iso, text]) => [iso, `Anreise ${text}`])
   .addEventListener('change', e => { zustand.anreise = e.target.value; zustand.zeigen = SEITE; neu(); });
 document.getElementById('sortierung').addEventListener('change', e => { zustand.sortierung = e.target.value; liste(); });
 document.getElementById('nurdeals').addEventListener('change', e => { zustand.nurDeals = e.target.checked; zustand.zeigen = SEITE; liste(); });
-document.querySelector('.mehr-knopf').addEventListener('click', () => { zustand.zeigen += SEITE; liste(); });
+document.querySelector('#angebote .mehr-knopf').addEventListener('click', () => { zustand.zeigen += SEITE; liste(); });
 beste();
 neu();
+// ---- flights ----
+const fz = { von: '', monat: '', sortierung: 'bewertung', nurDeals: false, zeigen: SEITE };
+daten.fluege = daten.fluege.filter(k => k.hin >= heute);
+const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const monatName = m => `${MONATE[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
+
+function flugrechnung(k) {
+  const d = el('details');
+  d.append(el('summary', null, 'So kommt der faire Preis zustande'));
+  const r = el('div', 'rechnung');
+  r.append(el('p', null, `Mittlerer Preis (Median) von ${k.vergleich}: ${k.basis_text}.`));
+  if (k.korrekturen.length) {
+    r.append(el('p', null, 'Unterschiede zu ihnen:'));
+    const ul = el('ul');
+    for (const t of k.korrekturen) ul.append(el('li', null, t));
+    r.append(ul);
+  }
+  r.append(el('p', null, `Fairer Preis: ${k.fair_text} pro Person.`));
+  r.append(el('p', null, k.normal ? `Üblicher Preis dieser Reise: ${k.normal} €.`
+    : 'Für einen üblichen Preis dieser Reise fehlen noch Beobachtungen.'));
+  if (k.vergleiche.length) {
+    r.append(el('p', null, 'Die Vergleiche (Abflug, Airline):'));
+    const t = el('table');
+    for (const [wann, airline, preis] of k.vergleiche) {
+      const z = el('tr');
+      z.append(el('td', null, airline ? `${wann}, ${airline}` : wann), el('td', null, `${preis} €`));
+      t.append(z);
+    }
+    r.append(t);
+  }
+  d.append(r);
+  return d;
+}
+
+function flugkarte(k) {
+  const c = el('article', istDeal(k) ? 'karte deal' : 'karte');
+  const kopf = el('div', 'kopf');
+  const titel = el('div');
+  titel.append(el('div', 'name', `${k.von_name} → ${k.nach_name}`));
+  titel.append(el('div', 'meta', k.zurueck_text ? `${k.hin_text} bis ${k.zurueck_text} · ${k.naechte} Nächte`
+    : `${k.hin_text} · nur Hinflug`));
+  const wie = [k.airline, k.umstiege, k.dauer && `Hinflug ${k.dauer}`].filter(Boolean).join(' · ');
+  if (wie) titel.append(el('div', 'meta', wie));
+  kopf.append(titel, el('span', `stufe ${k.stufe}`, k.stufe_name));
+  c.append(kopf);
+  const preise = el('div', 'preise');
+  const preis = el('span', 'preis', k.preis_text); preis.append(el('small', null, ' pro Person'));
+  preise.append(preis);
+  if (k.fair_text) preise.append(el('span', 'fair', `fairer Preis ${k.fair_text}`));
+  c.append(preise);
+  abschlag(c, k);
+  c.append(el('div', 'status', `Preis gesehen ${k.gesehen} bei ${k.quelle}; er kann inzwischen weg sein`));
+  const v = verlauf(k.verlauf, k.normal, k.preis, istDeal(k), `Preis dieser Reise, ${k.verlauf.length}× gesehen`);
+  if (v) c.append(v);
+  c.append(linkleiste(k));
+  if (k.fair_text) c.append(flugrechnung(k));
+  return c;
+}
+
+function flugauswahl(ohneVon) {
+  let karten = daten.fluege;
+  if (fz.monat) karten = karten.filter(k => k.monat === fz.monat);
+  if (!ohneVon && fz.von) karten = karten.filter(k => k.von === fz.von);
+  return karten;
+}
+
+function flugtabs() {
+  const box = document.querySelector('#fluege .tabs');
+  const basis = flugauswahl(true);
+  box.replaceChildren();
+  for (const [id, name] of [['', 'Alle']].concat(daten.flughaefen)) {
+    const b = el('button', 'tab', name);
+    b.type = 'button';
+    b.append(el('small', null, String(id ? basis.filter(k => k.von === id).length : basis.length)));
+    b.setAttribute('aria-pressed', String(fz.von === id));
+    b.addEventListener('click', () => { fz.von = id; fz.zeigen = SEITE; flugneu(); });
+    box.append(b);
+  }
+}
+
+function flugliste() {
+  let karten = flugauswahl(false);
+  if (fz.nurDeals) karten = karten.filter(istDeal);
+  if (fz.sortierung === 'preis') karten = karten.slice().sort((a, b) => a.preis - b.preis);
+  else if (fz.sortierung === 'ersparnis') karten = karten.slice().sort((a, b) => ersparnis(b) - ersparnis(a));
+  else if (fz.sortierung === 'datum') karten = karten.slice().sort((a, b) => a.hin < b.hin ? -1 : a.hin > b.hin ? 1 : a.preis - b.preis);
+  const deals = karten.filter(istDeal).length;
+  document.querySelector('#fluege .zusammenfassung').textContent =
+    `${karten.length} ${karten.length === 1 ? 'Reise' : 'Reisen'} · davon ${deals} mit sehr gutem Preis`;
+  const box = document.querySelector('#fluege .liste');
+  box.replaceChildren(...karten.slice(0, fz.zeigen).map(flugkarte));
+  if (!karten.length) box.append(el('p', 'leer', 'Gerade nichts in dieser Auswahl.'));
+  const mehr = document.querySelector('#fluege .mehr-knopf');
+  mehr.hidden = karten.length <= fz.zeigen;
+  mehr.textContent = `Mehr anzeigen (${karten.length - fz.zeigen})`;
+}
+
+function flugneu() { flugtabs(); flugliste(); }
+
+if (daten.fluege.length) {
+  document.getElementById('fluege').hidden = false;
+  document.getElementById('nav-fluege').hidden = false;
+  document.querySelector('#fluege .flug-stand').textContent =
+    `Hin und zurück, Preis pro Person mit Steuern und Gebühren. Je Reise die günstigste Verbindung. ${daten.flug_stand}`;
+  fuellen('flugmonat', daten.flugmonate.map(m => [m, monatName(m)]))
+    .addEventListener('change', e => { fz.monat = e.target.value; fz.zeigen = SEITE; flugneu(); });
+  document.getElementById('flugsortierung').addEventListener('change', e => { fz.sortierung = e.target.value; flugliste(); });
+  document.getElementById('flugdeals').addEventListener('change', e => { fz.nurDeals = e.target.checked; fz.zeigen = SEITE; flugliste(); });
+  document.querySelector('#fluege .mehr-knopf').addEventListener('click', () => { fz.zeigen += SEITE; flugliste(); });
+  flugneu();
+}
 </script>
 </body>
 </html>

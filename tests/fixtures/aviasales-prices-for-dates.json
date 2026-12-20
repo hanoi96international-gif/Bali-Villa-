@@ -1,0 +1,12 @@
+{
+  "_hinweis": "NICHT geprüft: Aufbau nach öffentlichen Client-Bibliotheken von aviasales/v3/prices_for_dates, Werte erfunden. Beim ersten Lauf mit Token gegen die Rohantwort prüfen.",
+  "success": true,
+  "currency": "eur",
+  "data": [
+    {"origin": "FRA", "destination": "DPS", "origin_airport": "FRA", "destination_airport": "DPS", "price": 712, "airline": "TK", "flight_number": "1588", "departure_at": "2027-01-12T13:35:00+01:00", "return_at": "2027-01-26T21:00:00+08:00", "transfers": 1, "return_transfers": 1, "duration": 2310, "duration_to": 1105, "duration_back": 1205, "link": "/search/FRA1201DPS26011?t=TK17000000001700000000000000"},
+    {"origin": "FRA", "destination": "DPS", "price": 655, "airline": "QR", "departure_at": "2027-01-14T21:40:00+01:00", "return_at": "2027-01-30T00:45:00+08:00", "transfers": 1, "return_transfers": 2, "duration_to": 1180, "link": "/search/FRA1401DPS30011?t=QR1"},
+    {"origin": "FRA", "destination": "DPS", "price": 401, "airline": "EK", "departure_at": "2027-01-15T15:00:00+01:00", "transfers": 1, "link": "/search/FRA1501DPS1"},
+    {"origin": "FRA", "destination": "DPS", "price": 980, "airline": "SQ", "departure_at": "2027-01-15T11:00:00+01:00", "return_at": "2027-03-30T11:00:00+08:00", "transfers": 1},
+    {"origin": "FRA", "destination": "DPS", "price": "teuer", "departure_at": "2027-01-16T11:00:00+01:00", "return_at": "2027-01-28T11:00:00+08:00"}
+  ]
+}

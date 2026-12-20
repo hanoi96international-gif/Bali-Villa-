@@ -1,0 +1,10 @@
+{
+  "_hinweis": "Aufbau wie eine Overpass-Antwort mit 'out geom' (natural=beach); Punkte an der Küste von Canggu von Hand gesetzt.",
+  "elements": [
+    {"type": "way", "id": 1, "tags": {"natural": "beach", "name": "Batu Bolong Beach"},
+     "geometry": [{"lat": -8.65900, "lon": 115.12950}, {"lat": -8.65810, "lon": 115.12850}, {"lat": -8.659004, "lon": 115.129499}]},
+    {"type": "relation", "id": 2, "tags": {"natural": "beach"},
+     "members": [{"type": "way", "role": "outer", "geometry": [{"lat": -8.66500, "lon": 115.13600}]}]},
+    {"type": "node", "id": 3, "lat": -8.64300, "lon": 115.11200, "tags": {"natural": "beach"}}
+  ]
+}

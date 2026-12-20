@@ -8,6 +8,7 @@ import statistics
 from dataclasses import asdict, fields
 from datetime import date, datetime, timedelta
 
+from .fluege import Flug
 from .modell import HISTORIE_TAGE, Angebot, Unterkunft
 
 SCHEMA = """
@@ -22,9 +23,26 @@ CREATE TABLE IF NOT EXISTS angebot (
     stornierbar INTEGER,
     verfuegbar INTEGER,
     geprueft_um TEXT,
+    quelle TEXT NOT NULL DEFAULT 'google',
     PRIMARY KEY (unterkunft_id, abgefragt, anreise, naechte)
 );
 CREATE INDEX IF NOT EXISTS angebot_zeit ON angebot (abgefragt);
+CREATE TABLE IF NOT EXISTS flug (
+    von TEXT NOT NULL,
+    nach TEXT NOT NULL,
+    hin TEXT NOT NULL,
+    zurueck TEXT NOT NULL DEFAULT '',
+    airline TEXT NOT NULL DEFAULT '',
+    umstiege INTEGER NOT NULL DEFAULT -1,
+    quelle TEXT NOT NULL DEFAULT '',
+    abgefragt TEXT NOT NULL,
+    preis REAL NOT NULL,
+    dauer INTEGER,
+    link TEXT NOT NULL DEFAULT '',
+    gefunden TEXT,
+    PRIMARY KEY (von, nach, hin, zurueck, airline, umstiege, quelle, abgefragt)
+);
+CREATE INDEX IF NOT EXISTS flug_zeit ON flug (abgefragt);
 """
 
 
@@ -38,7 +56,8 @@ class Speicher:
         self.db.executescript(SCHEMA)
         # databases of the first days lack the columns of the detail check
         spalten = {r[1] for r in self.db.execute("PRAGMA table_info(angebot)")}
-        for spalte, typ in (("verfuegbar", "INTEGER"), ("geprueft_um", "TEXT")):
+        for spalte, typ in (("verfuegbar", "INTEGER"), ("geprueft_um", "TEXT"),
+                            ("quelle", "TEXT NOT NULL DEFAULT 'google'")):
             if spalte not in spalten:
                 self.db.execute(f"ALTER TABLE angebot ADD COLUMN {spalte} {typ}")
 
@@ -61,11 +80,40 @@ class Speicher:
     def angebot(self, a: Angebot) -> None:
         self.db.execute(
             "INSERT OR REPLACE INTO angebot (unterkunft_id, abgefragt, anreise, naechte, preise, links, stornierbar, "
-            "verfuegbar, geprueft_um) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "verfuegbar, geprueft_um, quelle) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (a.unterkunft_id, a.abgefragt.isoformat(timespec="minutes"), a.anreise.isoformat(), a.naechte,
              json.dumps(a.preise), json.dumps(a.links), None if a.stornierbar is None else int(a.stornierbar),
              None if a.verfuegbar is None else int(a.verfuegbar),
-             a.geprueft_um.isoformat(timespec="minutes") if a.geprueft_um else None))
+             a.geprueft_um.isoformat(timespec="minutes") if a.geprueft_um else None, a.quelle))
+
+    def flug(self, f: Flug) -> None:
+        """Keep a fare; the same fare seen again in the same run replaces the earlier one."""
+        self.db.execute(
+            "INSERT OR REPLACE INTO flug (von, nach, hin, zurueck, airline, umstiege, quelle, abgefragt, preis, dauer, "
+            "link, gefunden) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (f.von, f.nach, f.hin.isoformat(), f.zurueck.isoformat() if f.zurueck else "", f.airline,
+             -1 if f.umstiege is None else f.umstiege,
+             f.quelle, f.abgefragt.isoformat(timespec="minutes"), f.preis, f.dauer, f.link,
+             f.gefunden.isoformat(timespec="minutes") if f.gefunden else None))
+
+    def fluege(self, ab: datetime, bis: datetime | None = None) -> list[Flug]:
+        """Fares collected from `ab` on, and before `bis` if given."""
+        sql = ("SELECT von, nach, hin, zurueck, airline, umstiege, quelle, abgefragt, preis, dauer, link, gefunden "
+               "FROM flug WHERE abgefragt >= ?")
+        werte = [ab.isoformat(timespec="minutes")]
+        if bis is not None:
+            sql += " AND abgefragt < ?"
+            werte.append(bis.isoformat(timespec="minutes"))
+        # stops are part of the key, so "unknown" is stored as -1
+        return [Flug(von, nach, date.fromisoformat(hin), date.fromisoformat(zu) if zu else None, preis,
+                     datetime.fromisoformat(ab_), airline, None if umstiege < 0 else umstiege, dauer, quelle, link,
+                     datetime.fromisoformat(gef) if gef else None)
+                for von, nach, hin, zu, airline, umstiege, quelle, ab_, preis, dauer, link, gef
+                in self.db.execute(sql, werte)]
+
+    def letzter_fluglauf(self) -> datetime | None:
+        row = self.db.execute("SELECT MAX(abgefragt) FROM flug").fetchone()
+        return datetime.fromisoformat(row[0]) if row and row[0] else None
 
     def commit(self) -> None:
         self.db.commit()
@@ -84,12 +132,12 @@ class Speicher:
 
     def angebote(self, abgefragt_ab: datetime) -> list[Angebot]:
         rows = self.db.execute(
-            "SELECT unterkunft_id, abgefragt, anreise, naechte, preise, links, stornierbar, verfuegbar, geprueft_um "
-            "FROM angebot WHERE abgefragt >= ?", (abgefragt_ab.isoformat(timespec="minutes"),))
+            "SELECT unterkunft_id, abgefragt, anreise, naechte, preise, links, stornierbar, verfuegbar, geprueft_um, "
+            "quelle FROM angebot WHERE abgefragt >= ?", (abgefragt_ab.isoformat(timespec="minutes"),))
         return [Angebot(uid, date.fromisoformat(an), n, json.loads(p), datetime.fromisoformat(ab),
                         None if s is None else bool(s), json.loads(l), None if v is None else bool(v),
-                        datetime.fromisoformat(g) if g else None)
-                for uid, ab, an, n, p, l, s, v, g in rows]
+                        datetime.fromisoformat(g) if g else None, q)
+                for uid, ab, an, n, p, l, s, v, g, q in rows]
 
     def historie(self, bis: datetime, tage: int = HISTORIE_TAGE) -> dict[tuple[str, int], list[float]]:
         """Best nightly price of every observation in the window before `bis` (exclusive)."""

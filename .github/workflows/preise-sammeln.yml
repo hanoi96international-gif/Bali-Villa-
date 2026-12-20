@@ -1,7 +1,9 @@
 name: Preise sammeln
 
-# Collects prices through SerpApi (secret SERPAPI_KEY) and keeps them on the branch "daten":
-# fairstay.sqlite (price history), roh/ (raw answers of the last 14 days, without the key), seite/index.html.
+# Collects prices and keeps them on the branch "daten": fairstay.sqlite (price history), roh/ (raw answers of
+# the last 14 days, without keys), straende.json (beaches of OpenStreetMap), seite/index.html.
+# Sources: Xotelo (stays, free, no key), SerpApi (secret SERPAPI_KEY, 250 free searches a month: villas, hotel
+# classes, checks, Google Flights price calendar), Travelpayouts (secret TRAVELPAYOUTS_TOKEN, free: flights).
 # The page is published with GitHub Pages (Settings -> Pages -> Source: GitHub Actions).
 on:
   schedule:
@@ -14,9 +16,9 @@ on:
   workflow_dispatch:
     inputs:
       modus:
-        description: "probe = 2 Suchen zum Prüfen · klein = 4 Suchen + Prüfung (passt ins Gratis-Paket) · voll = 96 Suchen + Prüfung · pruefen = nur die besten Angebote prüfen · seite = nur Seite neu bauen (0 Suchen)"
+        description: "probe = 2 Suchen zum Prüfen · klein = täglicher Lauf (8 Suchen, passt ins Gratis-Paket) · voll = 96 Suchen + Prüfung · pruefen = nur die besten Angebote prüfen · xotelo = nur Xotelo (0 Suchen) · fluege = nur Flüge · seite = nur Seite neu bauen (0 Suchen)"
         type: choice
-        options: [probe, klein, voll, pruefen, seite]
+        options: [probe, klein, voll, pruefen, xotelo, fluege, seite]
         default: probe
       anzahl:
         description: "So viele Angebote prüfen (je 1 Suche)"
@@ -36,15 +38,24 @@ jobs:
     # pushes to other branches do not publish anything
     if: github.event_name != 'push' || github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     env:
       # scheduled runs use the repository variable FAIRSTAY_MODUS, otherwise "klein"
       MODUS: ${{ github.event_name == 'push' && 'seite' || inputs.modus || vars.FAIRSTAY_MODUS || 'klein' }}
       # Booking.com partner id (repository variable); without it the links earn nothing
       FAIRSTAY_BOOKING_AID: ${{ vars.FAIRSTAY_BOOKING_AID }}
-      # small run: days until arrival, and how many of the best offers get a detail search (1 search each).
-      # Default 4 list searches + 4 checks = 8 a day, about the 250 of SerpApi's free plan in a month.
+      # small run at SerpApi: days until arrival (4 searches each: hotels of one class and villas, 2 pages),
+      # checks of the best offers (1 search each) and Google Flights price calendars (1 search each, the
+      # airports in turn): 4 + 2 + 2 = 8 a day, about the 250 of SerpApi's free plan in a month.
       ANREISETAGE: ${{ vars.FAIRSTAY_ANREISETAGE || '3' }}
-      PRUEFEN: ${{ inputs.anzahl || vars.FAIRSTAY_PRUEFEN || '4' }}
+      PRUEFEN: ${{ inputs.anzahl || vars.FAIRSTAY_PRUEFEN || '2' }}
+      FLUG_SUCHEN: ${{ vars.FAIRSTAY_FLUG_SUCHEN || '2' }}
+      ABFLUG: ${{ vars.FAIRSTAY_ABFLUG || 'FRA,MUC,BER,DUS,HAM,VIE,ZRH' }}
+      # Xotelo (free): properties per area, by TripAdvisor's "best value"; about 4 seconds each
+      XOTELO_GEGENDEN: ${{ vars.FAIRSTAY_XOTELO_GEGENDEN || 'canggu,seminyak,uluwatu,ubud' }}
+      XOTELO_ANZAHL: ${{ vars.FAIRSTAY_XOTELO_ANZAHL || '100' }}
+      # Travelpayouts partner id (repository variable): turns the Aviasales links into partner links
+      FAIRSTAY_TP_MARKER: ${{ vars.FAIRSTAY_TP_MARKER }}
     outputs:
       seite: ${{ steps.fertig.outputs.seite }}
     steps:
@@ -61,8 +72,14 @@ jobs:
             git reset -q
           fi
 
-      - name: Preise sammeln
-        if: env.MODUS != 'seite'
+      - name: Strände holen
+        # beaches of OpenStreetMap for the walk to the beach, once a month (free)
+        if: env.MODUS != 'probe' && env.MODUS != 'seite'
+        continue-on-error: true
+        run: python -m fairstay straende --ausgabe daten/straende.json --alter 30
+
+      - name: Preise sammeln (SerpApi)
+        if: env.MODUS == 'probe' || env.MODUS == 'klein' || env.MODUS == 'voll' || env.MODUS == 'pruefen'
         env:
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
         run: |
@@ -72,11 +89,37 @@ jobs:
             klein)   python -m fairstay sammeln --db daten/fairstay.sqlite --roh daten/roh --gegenden canggu --anreisetage "$ANREISETAGE" ;;
             voll)    python -m fairstay sammeln --db daten/fairstay.sqlite --roh daten/roh ;;
             pruefen) ;;
-            *)       echo "Unbekannter Modus $MODUS"; exit 1 ;;
           esac
-          # the best offers of the run, one detail search each: still bookable? links to the property
-          if [ "$MODUS" != probe ] && [ "$PRUEFEN" -gt 0 ]; then
-            python -m fairstay pruefen --db daten/fairstay.sqlite --roh daten/roh --anzahl "$PRUEFEN"
+
+      - name: Preise sammeln (Xotelo, kostenlos)
+        if: env.MODUS == 'klein' || env.MODUS == 'voll' || env.MODUS == 'xotelo'
+        continue-on-error: true # a free service may be down; the other sources still count
+        run: |
+          python -m fairstay xotelo --db daten/fairstay.sqlite --roh daten/roh --gegenden "$XOTELO_GEGENDEN" \
+            --anreisetage "$ANREISETAGE" --anzahl "$XOTELO_ANZAHL"
+
+      - name: Beste Angebote prüfen (SerpApi)
+        # the best offers of the run, one detail search each: still bookable? links to the property
+        if: (env.MODUS == 'klein' || env.MODUS == 'voll' || env.MODUS == 'pruefen') && env.PRUEFEN != '0'
+        env:
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+        run: python -m fairstay pruefen --db daten/fairstay.sqlite --roh daten/roh --anzahl "$PRUEFEN"
+
+      - name: Flugpreise sammeln
+        if: env.MODUS == 'klein' || env.MODUS == 'voll' || env.MODUS == 'fluege'
+        continue-on-error: true
+        env:
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+          TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
+        run: |
+          if [ -n "$TRAVELPAYOUTS_TOKEN" ]; then
+            python -m fairstay fluege --quelle aviasales --db daten/fairstay.sqlite --roh daten/roh --abflug "$ABFLUG"
+          else
+            echo "Kein TRAVELPAYOUTS_TOKEN: Aviasales (kostenlos) übersprungen"
+          fi
+          if [ -n "$SERPAPI_KEY" ] && [ "$FLUG_SUCHEN" -gt 0 ]; then
+            python -m fairstay fluege --quelle google --db daten/fairstay.sqlite --roh daten/roh --abflug "$ABFLUG" \
+              --anzahl "$FLUG_SUCHEN"
           fi
 
       - name: Beschreibungen neu einlesen
@@ -88,7 +131,7 @@ jobs:
         id: seite
         if: env.MODUS != 'probe'
         continue-on-error: true # without any price yet there is no page, the data is still saved
-        run: python -m fairstay seite --db daten/fairstay.sqlite --ausgabe daten/seite
+        run: python -m fairstay seite --db daten/fairstay.sqlite --ausgabe daten/seite --straende daten/straende.json
 
       - name: Seite für GitHub Pages bereitstellen
         if: steps.seite.outcome == 'success'

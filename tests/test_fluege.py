@@ -1,0 +1,180 @@
+import json
+from datetime import date, datetime, timedelta
+from pathlib import Path
+
+from fairstay import flugdaten, fluege, seite
+from fairstay.fluege import Flug
+from fairstay.speicher import Speicher
+
+FIXTURES = Path(__file__).parent / "fixtures"
+JETZT = datetime(2026, 12, 20, 22, 30)
+HIN = date(2027, 1, 12)
+
+
+def _flug(tag, preis, von="FRA", naechte=14, umstiege=1, airline="TK", dauer=None, abgefragt=JETZT, **kw):
+    hin = HIN + timedelta(days=tag)
+    return Flug(von, "DPS", hin, hin + timedelta(days=naechte), preis, abgefragt, airline, umstiege, dauer, **kw)
+
+
+def _markt():
+    """12 similar fares around a median of 800 EUR."""
+    preise = [700, 720, 740, 760, 780, 790, 810, 820, 840, 860, 880, 900]
+    return [_flug(i - 6, p, airline=f"X{i}") for i, p in enumerate(preise)]
+
+
+def test_fairer_flugpreis_und_stufen():
+    markt = _markt()
+    ziel = _flug(0, 600, airline="QR")
+    gruppe = fluege.vergleichsgruppe(ziel, markt + [ziel])
+    assert len(gruppe) == 12 and ziel not in gruppe
+    fair = fluege.fairer_preis(ziel, gruppe)
+    assert fair.basis == 800 and fair.korrekturen == []
+    # 25 % and 200 EUR below: very good; a top deal only if also below the usual price of this trip
+    assert fluege.bewerten(ziel, fair, normal=None).stufe == "sehr_gut"
+    assert fluege.bewerten(ziel, fair, normal=780).stufe == "top"
+    assert fluege.bewerten(ziel, fair, normal=650).stufe == "sehr_gut"
+    assert fluege.bewerten(_flug(0, 760), fair, None).stufe == "gut"
+    assert fluege.bewerten(_flug(0, 820), fair, None).stufe == "fair"
+    assert fluege.bewerten(_flug(0, 900), fair, None).stufe == "teuer"
+    # far below everything: most likely a stale or broken fare
+    zu_gut = fluege.bewerten(_flug(0, 400), fair, normal=800)
+    assert zu_gut.stufe == "keine" and "veraltet" in zu_gut.hinweis
+
+
+def test_vergleiche_nur_aehnliche_fluege():
+    ziel = _flug(0, 600)
+    andere = [
+        _flug(11, 500),  # leaves 11 days later
+        _flug(0, 500, von="MUC"),  # other airport
+        _flug(0, 500, naechte=21),  # stays a week longer
+        _flug(0, 500, umstiege=3),  # two stops more
+        Flug("FRA", "DPS", HIN, None, 400, JETZT, "TK", 1),  # one way
+        _flug(0, 600),  # the same fare seen again
+    ]
+    assert fluege.vergleichsgruppe(ziel, andere) == []
+    passend = [_flug(9, 700), _flug(0, 700, naechte=17), _flug(0, 700, umstiege=2), _flug(0, 700, umstiege=None)]
+    assert len(fluege.vergleichsgruppe(ziel, passend)) == 4
+    # zu wenige Vergleiche
+    assert fluege.fairer_preis(ziel, passend) is None
+    assert fluege.bewerten(ziel, None, None).stufe == "keine"
+
+
+def test_reisezeit_korrigiert_den_fairen_preis():
+    markt = [_flug(i - 4, 800, airline=f"X{i}", dauer=20 * 60) for i in range(9)]
+    schnell = _flug(0, 800, airline="SQ", dauer=16 * 60)
+    fair = fluege.fairer_preis(schnell, fluege.vergleichsgruppe(schnell, markt))
+    assert fair.korrekturen == [("4 Std. kürzer unterwegs als die Vergleiche", 0.06)]
+    assert round(fair.wert) == 848
+
+
+def test_ueblicher_preis_und_markt_der_letzten_tage():
+    frueher = [_flug(d % 3, 900 - d, abgefragt=JETZT - timedelta(days=d)) for d in range(1, 9)]
+    ziel = _flug(0, 640)
+    normal, verlauf = fluege.normalpreis(ziel, frueher)
+    assert len(verlauf) == 8 and normal == 895.5
+    # the market: today's fares and the latest sighting of the others of the last 7 days
+    # the market: today's fares and the latest sighting of every other fare of the last 7 days; the fare of
+    # today's trip seen earlier is today's fare, so it is not there twice
+    markt = fluege.markt([ziel], frueher, JETZT)
+    assert markt[0] is ziel and sorted(f.preis for f in markt[1:]) == [898, 899]
+    ergebnisse = fluege.bewerte_fluege([ziel] + _markt(), frueher, JETZT)
+    ziel_ergebnis = next(e for e in ergebnisse if e.flug is ziel)
+    assert ziel_ergebnis.bewertung.stufe == "top" and ziel_ergebnis.bewertung.normalpreis == 895.5
+
+
+def test_speicher_fluege(tmp_path):
+    s = Speicher(str(tmp_path / "f.sqlite"))
+    f = _flug(0, 712.5, dauer=1105, quelle="aviasales", link="https://www.aviasales.com/search/X",
+              gefunden=JETZT - timedelta(hours=5))
+    g = _flug(1, 700, umstiege=None, airline="", quelle="google")
+    s.flug(f)
+    s.flug(g)
+    s.flug(g)  # the same fare in the same run is kept once
+    s.commit()
+    assert s.letzter_fluglauf() == JETZT
+    gelesen = sorted(s.fluege(JETZT - timedelta(hours=1)), key=lambda x: x.hin)
+    assert gelesen == [f, g]
+    assert s.fluege(JETZT - timedelta(days=9), JETZT) == []
+
+
+def test_google_preiskalender_lesen():
+    antwort = json.loads((FIXTURES / "serpapi-flights-calendar.json").read_text())
+    fl = flugdaten.kalender_aus(antwort, "FRA", "DPS", JETZT)
+    assert [(f.hin, f.zurueck, f.preis) for f in fl] == [
+        (date(2026, 12, 21), date(2027, 1, 4), 1182), (date(2026, 12, 22), date(2027, 1, 5), 1068),
+        (date(2026, 12, 23), date(2027, 1, 6), 964)]
+    assert all(f.quelle == "google" and f.umstiege is None for f in fl)
+    p = flugdaten.kalender_parameter("FRA", date(2026, 12, 21), "geheim")
+    assert p["engine"] == "google_flights_calendar" and p["round_trip_days"] == 14 and p["type"] == 1
+
+
+def test_aviasales_lesen():
+    antwort = json.loads((FIXTURES / "aviasales-prices-for-dates.json").read_text())
+    fl = flugdaten.aviasales_aus(antwort, JETZT)
+    # one way, 74 nights and a price that is no number are left out
+    assert [(f.hin, f.naechte, f.preis, f.airline, f.umstiege) for f in fl] == [
+        (date(2027, 1, 12), 14, 712, "TK", 1), (date(2027, 1, 14), 16, 655, "QR", 2)]
+    assert fl[0].dauer == 1105 and fl[0].link.startswith("https://www.aviasales.com/search/FRA1201DPS26011")
+    assert flugdaten.aviasales_aus({"success": False, "error": "x"}, JETZT) == []
+    assert flugdaten.aviasales_link("javascript:alert(1)") == ""
+
+
+def test_fluege_sammeln_ohne_schluessel_in_daten(tmp_path):
+    kalender = json.loads((FIXTURES / "serpapi-flights-calendar.json").read_text())
+    gefragt = []
+
+    def abruf(url, params):
+        gefragt.append((url, dict(params)))
+        if params["departure_id"] == "MUC":
+            raise RuntimeError("kaputt geheim123")
+        return dict(kalender, search_parameters=dict(params))
+
+    s = Speicher(str(tmp_path / "f.sqlite"))
+    meldungen = []
+    anzahl = flugdaten.sammeln(s, ["FRA", "MUC"], "google", "geheim123", jetzt=JETZT, abruf=abruf,
+                               protokoll=meldungen.append, roh=tmp_path / "roh")
+    assert anzahl == 3 and len(gefragt) == 2
+    assert any("MUC" in m and "***" in m for m in meldungen)
+    for datei in (tmp_path / "roh").rglob("*.json"):
+        assert "geheim123" not in datei.read_text()
+    assert flugdaten.reihum(["A", "B", "C"], 2, date(2026, 12, 20)) != flugdaten.reihum(["A", "B", "C"], 2,
+                                                                                        date(2026, 12, 21))
+    assert len(set(flugdaten.reihum(list("ABCDEFG"), 2, date(2026, 12, 20)))) == 2
+
+
+def test_aviasales_sammeln_monate(tmp_path):
+    antwort = json.loads((FIXTURES / "aviasales-prices-for-dates.json").read_text())
+    monate = []
+
+    def abruf(url, params):
+        monate.append(params["departure_at"])
+        assert params["token"] == "tok" and url == flugdaten.AVIASALES_URL
+        return antwort
+
+    s = Speicher(str(tmp_path / "f.sqlite"))
+    flugdaten.sammeln(s, ["FRA"], "aviasales", "tok", jetzt=datetime(2026, 11, 20), abruf=abruf, protokoll=print)
+    assert monate == ["2026-11", "2026-12", "2027-01"]
+    assert len(s.fluege(datetime(2026, 11, 19))) == 2
+
+
+def test_flugkarten_auf_der_seite():
+    markt = _markt()
+    ziel = _flug(0, 600, airline="QR", quelle="aviasales", link="https://www.aviasales.com/search/FRA1201DPS26011?marker=alt")
+    teurer = _flug(0, 640, airline="EK", quelle="aviasales")
+    ergebnisse = fluege.bewerte_fluege([ziel, teurer] + markt, [], JETZT)
+    karten = seite.flugkarten(ergebnisse, marker="12345")
+    # one card per trip: the cheaper airline of the same dates
+    reise = [k for k in karten if k["hin"] == HIN.isoformat()]
+    assert len(reise) == 1 and reise[0]["airline"] == "Qatar Airways" and reise[0]["stufe"] == "sehr_gut"
+    links = reise[0]["links"]
+    assert links[0]["link"].endswith("marker=12345") and "marker=alt" not in links[0]["link"]
+    assert links[1]["link"].startswith("https://www.google.com/travel/flights?q=Flights+to+DPS+from+FRA+on+2027-01-12")
+    assert karten[0]["stufe"] == "sehr_gut"  # best first
+
+
+def test_demo_mit_fluegen(tmp_path):
+    from fairstay.__main__ import main
+    main(["demo", "--db", str(tmp_path / "d.sqlite"), "--ausgabe", str(tmp_path / "seite")])
+    text = (tmp_path / "seite" / "index.html").read_text()
+    daten = json.loads(text.split('<script id="daten" type="application/json">')[1].split("</script>")[0])
+    assert daten["fluege"] and daten["flughaefen"] and "Flugreisen bewertet" in text

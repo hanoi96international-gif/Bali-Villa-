@@ -4,6 +4,59 @@ Bewertet Preise von Unterkünften auf Bali, von der einfachen Pension bis zur Lu
 **Ist der Preis gut?** Verglichen wird mit ähnlichen Unterkünften (gleiches Segment, gleiche Gegend,
 ähnliche Größe, Pool, Strandnähe, Bewertung, Service) und mit dem üblichen Preis derselben Unterkunft.
 Ein **Top-Deal** muss beides schaffen: deutlich unter dem fairen Preis und deutlich unter dem eigenen Normalpreis.
+Seit 20.12.2026 genauso für **Flüge nach Bali** (Abflug in Deutschland, Wien, Zürich).
+
+## Datenquellen: alle kostenlos
+
+| Quelle | Wofür | Kosten, Grenzen | Was es braucht |
+|---|---|---|---|
+| [Xotelo](https://xotelo.com) | Unterkünfte: Liste je Gegend aus Tripadvisor, Echtzeitpreise aller Buchungsseiten (Agoda, Booking.com, Expedia, Trip.com …) | kostenlos, ohne Schlüssel und Suchlimit; etwa 4 s je Unterkunft, der Lauf fragt langsam | nichts |
+| SerpApi (Google Hotels) | Ferienvillen (bei Tripadvisor selten), Hotelsterne, Prüfung der besten Angebote | 250 Suchen im Monat gratis | Secret `SERPAPI_KEY` (da) |
+| SerpApi (Google Flights) | Preiskalender: 1 Suche = Preis für jeden Abflugtag bis Ende nächsten Monats | aus denselben 250 Suchen, 2 am Tag | Secret `SERPAPI_KEY` (da) |
+| Travelpayouts (Aviasales) | Flüge: günstigste Preise der letzten 48 Stunden, mit Airline, Umstiegen, Reisezeit | kostenlos für Partner, ohne Suchlimit; Partnerlinks bringen Provision | Anmeldung (siehe unten) |
+| OpenStreetMap | Gehminuten zum Strand für jede Unterkunft | kostenlos, einmal im Monat, © OpenStreetMap-Mitwirkende (ODbL) | nichts |
+
+**Geprüft am 20.12.2026:** Xotelo live (Canggu: 1.237 Unterkünfte, Preise für 38 von 40 gefragten;
+Uluwatu, Seminyak, Ubud über ihre Tripadvisor-Orte), das Format des Google-Flights-Kalenders an der Doku von
+SerpApi. **Noch nicht geprüft:** eine echte Antwort von Travelpayouts (braucht einen Token; der Leser folgt den
+öffentlichen Client-Bibliotheken und nimmt nur, was da ist) und der Abruf der Strände (die Cloud-Umgebung dieser
+Sitzung kam nicht durch; im GitHub-Lauf ist das Netz offen).
+
+**Steuern:** Tripadvisor zeigt Preise oft ohne Steuern und Service (auf Bali 21 %), Google Hotels mit. Beispiel
+23.12.2026: ZIN Canggu 72 € bei Agoda über Xotelo, 89 € bei Google. Deshalb vergleicht die Bewertung einen
+Preis nur mit Preisen derselben Quelle, und die Karten sagen es dazu.
+
+**Hotelsterne:** Tripadvisors Liste nennt keine Sterne. Ein Hotel aus Xotelo wird deshalb erst bewertet, wenn
+Google (dieselbe Unterkunft, erkannt an Name und Lage) oder `kuratiert.json` seine Klasse kennt; vorher zeigt die
+Seite nur seine Preise je Buchungsseite. Die Google-Hotelsuche fragt jeden Tag eine andere Klasse ab
+(2–3, 4, 5 Sterne), so kommen täglich rund 20 Hotels mit Sternen dazu.
+
+**Verworfen, mit Grund (Stand 20.12.2026):** Amadeus Self-Service (am 17.7.2026 eingestellt), Hotellook von
+Travelpayouts (20.10.2025 eingestellt), Kiwi.com Tequila (seit 2024 nur auf Einladung), liteAPI/Nuitée (Suchen nur
+gratis, solange auch gebucht wird), Booking.com Demand API (nur für Managed Affiliate Partner mit Vertrag), Agoda
+Lite API (nach Aufnahme ins Partnerprogramm, mit fertiger Website möglich: der nächste Schritt für den Start),
+Google oder Booking.com selbst auslesen (verstößt gegen deren Bedingungen). Xotelo ist kein offizieller Dienst
+von Tripadvisor: Vor einem kommerziellen Start den Betreiber fragen oder dessen bezahlten Zugang nutzen.
+
+### Flüge kostenlos über Travelpayouts (einmalig, nur du)
+
+1. Auf travelpayouts.com ein Partnerkonto anlegen und das Programm **Aviasales** verbinden.
+2. Im Profil unter „API token“ den Token kopieren und im Repository unter *Settings → Secrets and variables →
+   Actions → Secrets* als `TRAVELPAYOUTS_TOKEN` speichern.
+3. Optional die Partner-ID („marker“) als Variable `FAIRSTAY_TP_MARKER` speichern: Dann sind die Links zu
+   Aviasales Partnerlinks und die Seite kennzeichnet sie.
+4. *Actions → Preise sammeln → Run workflow* mit Modus **fluege**: holt nur Flüge (Travelpayouts kostenlos, dazu
+   2 Kalender-Suchen bei SerpApi).
+
+## Flugpreise bewerten
+
+Ein Flug (Hin und zurück, Preis pro Person) wird mit ähnlichen Flügen verglichen: gleicher Abflughafen, Abflug
+höchstens 10 Tage früher oder später, ähnlich lange Reise, höchstens ein Umstieg Unterschied, gesehen in den
+letzten 7 Tagen. Der Median ihrer Preise, korrigiert um die Reisezeit (oder die Umstiege), ist der faire Preis.
+**Sehr guter Preis:** mindestens 20 % und 80 € darunter. **Top-Deal:** dazu mindestens 15 % unter dem üblichen
+Preis derselben Reise (Abflug ±3 Tage, gleiche Umstiege) aus den letzten 8 Wochen. Mehr als 45 % unter ähnlichen
+Flügen: keine Bewertung (meist ein veralteter Preis aus dem Speicher von Aviasales). Die Karte zeigt, wann der
+Preis gesehen wurde, und verlinkt Google Flights mit denselben Daten zum Vergleich. Siehe `fairstay/fluege.py`.
 
 ## Preisbewertung
 
@@ -38,6 +91,11 @@ Datenquelle verlässlich. Das kommt in `kuratiert.json`, mit dem Namen genau wie
 
 Erlaubt sind `luxus`, `geprueft`, `strand_minuten`, `blick`, `personal`, `fruehstueck`, `pool`,
 `schlafzimmer`, `art` und `sterne`. Die Angaben gelten beim nächsten Bauen der Seite, auch für ältere Preise.
+Bei Unterkünften aus Tripadvisor steht der Name wie dort (zum Beispiel „Aston Canggu Beach Resort“).
+
+Die Gehminuten zum Strand kommen, wenn nicht von Hand angegeben, aus Googles Antwort (Gehzeit zu einem Strand in
+der Nähe, gibt es selten) oder werden aus OpenStreetMap geschätzt: Luftlinie zum nächsten Strand × 1,3 bei
+75 m pro Minute, auf der Seite mit „ca.“.
 
 ## Website
 
@@ -69,15 +127,23 @@ letzten 14 Tage, ohne Schlüssel) und `seite/index.html` (die bewertete Seite).
 
 1. Unter *Settings → Secrets and variables → Actions* das Secret `SERPAPI_KEY` anlegen.
 2. *Actions → Preise sammeln → Run workflow* mit Modus **probe**: zwei Suchen, um Antwortformat und Seitenwechsel zu prüfen.
-3. Danach läuft er jeden Morgen (Bali-Zeit) im Modus **klein**: Canggu, Anreise in 3 Tagen, je eine Suche
-   nach Hotels und nach Villen mit 2 Seiten (4 Suchen), dann die 4 besten Angebote einzeln prüfen
-   (4 Suchen) = 8 Suchen am Tag, rund 250 im Monat. Das passt in das Gratis-Paket von SerpApi; jeder Lauf
-   von Hand zählt mit. Ändern lässt sich das mit den Variablen `FAIRSTAY_ANREISETAGE` (z. B. `1,3`, jeder Tag
-   kostet 4 Suchen) und `FAIRSTAY_PRUEFEN` (Anzahl der Prüfungen).
+3. Danach läuft er jeden Morgen (Bali-Zeit) im Modus **klein**:
+   - **Xotelo** (kostenlos): je 100 Unterkünfte in Canggu, Seminyak, Uluwatu und Ubud, Anreise in 3 Tagen
+     (etwa 25 Minuten, weil der Lauf den Gratis-Dienst schont).
+   - **SerpApi** (8 Suchen am Tag, rund 250 im Monat, passt ins Gratis-Paket; jeder Lauf von Hand zählt mit):
+     Canggu, Hotels einer Sterneklasse und Villen mit je 2 Seiten (4 Suchen), die 2 besten Angebote einzeln
+     prüfen (2 Suchen), Google-Flights-Preiskalender für 2 Abflughäfen, reihum (2 Suchen).
+   - **Travelpayouts** (kostenlos, nur mit `TRAVELPAYOUTS_TOKEN`): Flüge von allen Abflughäfen, 3 Monate.
+   - **OpenStreetMap**: Strände, wenn die Datei älter als 30 Tage ist.
+
+   Variablen (*Settings → Secrets and variables → Actions → Variables*): `FAIRSTAY_ANREISETAGE` (z. B. `1,3`;
+   jeder Tag kostet 4 Suchen und verdoppelt die Zeit bei Xotelo), `FAIRSTAY_PRUEFEN`, `FAIRSTAY_FLUG_SUCHEN`,
+   `FAIRSTAY_ABFLUG` (Standard `FRA,MUC,BER,DUS,HAM,VIE,ZRH`), `FAIRSTAY_XOTELO_GEGENDEN`,
+   `FAIRSTAY_XOTELO_ANZAHL`.
 4. Mit einem bezahlten Paket die Variable `FAIRSTAY_MODUS` auf `voll` setzen
    (3 Gegenden × 8 Anreisetage × 2 Suchen × 2 Seiten = 96 Suchen am Tag, dazu die Prüfungen).
-5. Von Hand: Modus **pruefen** prüft nur die besten Angebote des letzten Laufs, Modus **seite** baut nur die
-   Seite neu (keine Suche).
+5. Von Hand: Modus **pruefen** prüft nur die besten Angebote des letzten Laufs, **xotelo** holt nur die
+   Preise von Xotelo (keine Suche), **fluege** nur die Flüge, **seite** baut nur die Seite neu (keine Suche).
 
 Die Suchen haben bewusst **keine Obergrenze beim Preis**. Im ersten Lauf gab es vier Suchen mit sich
 überlappenden Preisbändern; die Luxus-Suche ab 250 € brachte 18 von 60 teuren Villen, die Villen-Suche 18 von
@@ -93,9 +159,14 @@ auf „Read and write permissions“ stellen.
 ## Lokal
 
 ```bash
-python -m fairstay demo          # erfundene Beispieldaten, schreibt dist/fairstay/index.html
+python -m fairstay demo          # erfundene Beispieldaten (Unterkünfte und Flüge), schreibt dist/fairstay/index.html
 python -m pytest -q tests
+python -m fairstay xotelo --gegenden canggu --anzahl 20      # kostenlos, ohne Schlüssel
+python -m fairstay straende --ausgabe straende.json          # Strände von OpenStreetMap
+python -m fairstay seite --straende straende.json
 SERPAPI_KEY=... python -m fairstay sammeln --probe --gegenden canggu
+SERPAPI_KEY=... python -m fairstay fluege --quelle google --abflug FRA
+TRAVELPAYOUTS_TOKEN=... python -m fairstay fluege --quelle aviasales
 ```
 
 ## Ehrlich
@@ -108,5 +179,6 @@ Was die echten Daten zeigen:
   (kostet je eine Suche).
 - Googles Angaben sind oft falsch („Three-Bedroom Villa“ mit „1 bedroom“, ein Bungalow-Zimmer als „Entire
   villa“). Der Sammler glaubt deshalb zuerst dem Namen der gebuchten Einheit.
-- Es fehlt die Entfernung zum Strand (kommt später aus OpenStreetMap), und das Kennzeichen „Luxus“ ist vorläufig. Die Bewertung wird erst nach einigen Wochen
-gesammelter Preise gut, weil der eigene Normalpreis eine Preisgeschichte braucht.
+- Die Entfernung zum Strand ist bei den meisten Unterkünften eine Schätzung aus OpenStreetMap, das Kennzeichen
+  „Luxus“ ist vorläufig. Die Bewertung wird erst nach einigen Wochen gesammelter Preise gut, weil der eigene
+  Normalpreis eine Preisgeschichte braucht.

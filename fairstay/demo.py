@@ -97,3 +97,35 @@ def erzeugen(speicher, jetzt: datetime, seed: int = 7) -> None:
                     a.verfuegbar, a.geprueft_um = rng.random() < 0.85, jetzt
                 speicher.angebot(a)
     speicher.commit()
+
+
+# Flights: invented fares to Bali, so the flight part of the page can be tried without a data source.
+FLUG_BASIS = {"FRA": 760, "MUC": 790, "BER": 800, "DUS": 780, "HAM": 810, "VIE": 770, "ZRH": 830}
+AIRLINES = (("TK", 1, 17.5), ("QR", 1, 18.5), ("EK", 1, 19.0), ("SQ", 1, 17.0), ("EY", 2, 24.0), ("CX", 2, 26.0))
+
+
+def _flugpreis(rng, basis: float, hin, naechte: int, umstiege: int, rabatt: float = 0.0) -> float:
+    saison = 1.25 if hin.month in (7, 8, 12) else 1.0
+    preis = basis * saison * (1 - 0.06 * (umstiege - 1)) * (1 + 0.004 * (naechte - 14))
+    return round(preis * math.exp(rng.gauss(0, 0.08)) * (1 - rabatt))
+
+
+def fluege_erzeugen(speicher, jetzt: datetime, seed: int = 11) -> None:
+    from .fluege import Flug  # local: the stays part of the demo needs nothing from the flights
+
+    rng = random.Random(seed)
+    for lauf in range(HISTORIE_LAEUFE, -1, -1):
+        abgefragt = jetzt - timedelta(days=2 * lauf)
+        for von, basis in FLUG_BASIS.items():
+            for tag in range(3, 90, 2):
+                hin = jetzt.date() + timedelta(days=tag)
+                if rng.random() > (0.35 if lauf else 0.8):
+                    continue
+                naechte = rng.choice((10, 12, 14, 14, 16, 21))
+                airline, umstiege, stunden = rng.choice(AIRLINES)
+                rabatt = rng.uniform(0.2, 0.35) if not lauf and rng.random() < 0.06 else 0.0
+                speicher.flug(Flug(von, "DPS", hin, hin + timedelta(days=naechte),
+                                   _flugpreis(rng, basis, hin, naechte, umstiege, rabatt), abgefragt, airline,
+                                   umstiege, int(stunden * 60 + rng.gauss(0, 60)), "demo", "#",
+                                   abgefragt - timedelta(hours=rng.randint(1, 40))))
+    speicher.commit()

@@ -2,47 +2,56 @@
 
 - Mit dem Nutzer wird **Deutsch** gesprochen. Code-Kommentare auf Englisch.
 - Das Repo ist öffentlich: keine Schlüssel, keine persönlichen Daten. Der SerpApi-Schlüssel liegt nur im
-  GitHub-Secret `SERPAPI_KEY`; `serpapi.entschaerfen` entfernt ihn aus allem, was gedruckt oder gespeichert wird.
+  GitHub-Secret `SERPAPI_KEY` (Travelpayouts: `TRAVELPAYOUTS_TOKEN`); `serpapi.entschaerfen` entfernt sie aus
+  allem, was gedruckt oder gespeichert wird.
 - Das Konzept (Segmente, fairer Preis, Deal-Regeln, Zahlen, Fahrplan) steht im Claude-Dokument
   „Geschäftskonzept: Last-Minute-Unterkünfte auf Bali“ des Nutzers.
 
 ## Aufbau
 
 - `fairstay/modell.py`: Segmente, Vergleichsgruppe, fairer Preis (Stufe 1), Preisbewertung, Schwellen.
-- `fairstay/speicher.py`: SQLite mit Preisgeschichte. `fairstay/serpapi.py`: Sammler (Google Hotels über SerpApi).
+- `fairstay/speicher.py`: SQLite mit Preisgeschichte (Tabellen `unterkunft`, `angebot`, `flug`).
+  `fairstay/serpapi.py`: Sammler (Google Hotels über SerpApi). `fairstay/xotelo.py`: Sammler (Tripadvisors
+  Preisvergleich über Xotelo, kostenlos) und Abgleich mit Google. `fairstay/strand.py`: Strände (OpenStreetMap).
+- `fairstay/fluege.py`: Bewertung von Flügen. `fairstay/flugdaten.py`: Sammler (Google Flights über SerpApi,
+  Aviasales über Travelpayouts).
 - `fairstay/seite.py`: die Website (eine statische Seite, Daten als JSON, Text nur per textContent; „<“ im JSON
   als \u003c). `fairstay/kuratiert.py` + `kuratiert.json`: Angaben von Hand. `fairstay/demo.py`: Beispieldaten.
 - `.github/workflows/preise-sammeln.yml`: täglicher Lauf, Daten auf dem Branch `daten` (ein einzelner Commit, per
-  force-push), danach Seite auf GitHub Pages. Modi: probe, klein, voll, seite (nur Seite, 0 Suchen; läuft auch
-  bei jedem Push von Code oder `kuratiert.json` auf den Standard-Branch).
+  force-push), danach Seite auf GitHub Pages. Modi: probe, klein, voll, pruefen, xotelo, fluege, seite (nur
+  Seite, 0 Suchen; läuft auch bei jedem Push von Code oder `kuratiert.json` auf den Standard-Branch).
 
-## Übergabe (20.12.2026): hier anfangen
+## Übergabe (20.12.2026 abends): hier anfangen
 
-**Letzter Auftrag des Nutzers:** „Erster Entwurf ist okay aber noch deutlich verbesserungsfähig / Manche Unterkünfte
-sind bereits ausgebucht manche links führen nicht zur Unterkunft / Die Idee passt aber da fehlt noch viel / Alles
-sichern und Übergabe mit offenen Punkten und dann weiter“.
+**Letzte Aufträge des Nutzers:** „Der Anfang war ganz okay aber das muss weiter durchgearbeitet werden“, dann
+„Das selbe für Flüge“, „Finde eine kostenlose Lösung für die Daten Recherche“ und **„Es muss für alles eine Lösung
+gefunden werden / Nicht anders zufrieden geben“**.
 
-**Stand:** Sammler, Bewertung und Website laufen (Prototyp). Täglicher Lauf im Modus „klein“ (8 Suchen), Daten auf
-dem Branch `daten`, Website wird nach jedem Lauf gebaut. GitHub Pages ist noch **nicht eingeschaltet** (nur der
-Nutzer: Settings → Pages → Source „GitHub Actions“); bis dahin scheitert der Job „veroeffentlichen“ (404). Danach
-Modus `seite` starten (0 Suchen). Verbraucht bis 20.12.2026: 21 von 250 Gratis-Suchen des Monats.
+**Stand (Branch `claude/awesome-feynman-ns267v`, noch nicht auf dem Standard-Branch `claude/epic-knuth-66tt7j`):**
+- Unterkünfte kostenlos über **Xotelo** (`fairstay/xotelo.py`, Tripadvisors Preisvergleich, live geprüft),
+  Preise nur innerhalb derselben Quelle verglichen (`Angebot.quelle`: Tripadvisor oft ohne Steuern), Hotels ohne
+  bekannte Sterne unbewertet (`modell.ohne_klasse`), Abgleich mit Google über Name und Lage (`xotelo.abgleich`),
+  eine Karte je Unterkunft (`doppelte_entfernen`). Google-Hotelsuche fragt täglich eine andere Sterneklasse
+  (`serpapi.KLASSEN`, Parameter `hotel_class` an der Doku geprüft).
+- **Flüge** (`fairstay/fluege.py` Bewertung, `fairstay/flugdaten.py` Sammler, Abschnitt „Flüge nach Bali“ der
+  Seite): Google-Flights-Preiskalender über SerpApi (Format an der Doku geprüft, 2 Suchen am Tag, Flughäfen
+  reihum) und Travelpayouts/Aviasales (kostenlos; **Format ungeprüft**, braucht `TRAVELPAYOUTS_TOKEN` vom Nutzer).
+- **Strand**: Gehminuten aus Googles `nearby_places` (selten) und aus OpenStreetMap (`fairstay/strand.py`,
+  Overpass im GitHub-Lauf; aus der Cloud-Sandbox brach die Verbindung zu overpass-api.de ab, ungeprüft).
+- Workflow: Schritte für Strände, Xotelo, Prüfung, Flüge; Modi `xotelo` und `fluege`; SerpApi-Budget 8 am Tag.
+- Tests: `python -m pytest -q tests` (43). Quellen, Grenzen und Verworfenes stehen in der README.
 
 **Offen, der Reihe nach:**
-1. ~~Ausgebuchte Angebote~~ und ~~Links, die nicht zur Unterkunft führen~~ (Rückmeldung des Nutzers, 20.12.2026):
-   umgesetzt, siehe Verlauf. Am nächsten täglichen Lauf prüfen, ob die 4 Prüfungen sinnvoll gewählt werden und
-   wie viele ausgebucht sind. Offen bleibt: Google Hotels hat in der Liste oft nur Metasuchen (Bluepillow,
-   freecancellations) als Preisquelle, auch in der Detail-Abfrage; deren Seiten leiten erst weiter.
-2. Budget: 250 Suchen im Monat = 1 Anreisetag (4 Suchen) + 4 Prüfungen. Mit einem bezahlten Paket von SerpApi
-   `FAIRSTAY_MODUS=voll`, mehr Anreisetage, mehr Prüfungen.
-3. Anteil „sehr guter Preise“ zu hoch (17 % statt etwa 5 %): Schwellen nach einigen Wochen Daten nachstellen.
-4. Was noch fehlt (Rückmeldung „da fehlt noch viel“): Fotos (rechtlich klären: Bilder gehören Gastgebern und
-   Plattformen; die Antworten enthalten `images`), Karte bzw. Lage, weitere Gegenden (Uluwatu, Ubud, Seminyak;
-   Budget), Strandentfernung aus OpenStreetMap, Luxusvillen in `kuratiert.json` (Nutzer oder Scout), englische
-   Fassung (Frage im Konzept-Dokument offen), Preis-Alarm/Newsletter, Preismodell Stufe 2 nach etwa 3 Monaten.
-5. Vor einem echten Start (nur der Nutzer): GitHub Pages einschalten (Settings → Pages → Source „GitHub
-   Actions“, bis dahin scheitert der Job „veroeffentlichen“ mit 404), Impressum und Datenschutzerklärung,
-   Partnerkonto bei Booking.com (ID als Variable `FAIRSTAY_BOOKING_AID`), ggf. weitere Partnerprogramme; Repo
-   privat oder öffentlich (Pages für private Repos nur mit bezahltem GitHub-Konto).
+1. Auf den Standard-Branch bringen (Nutzer fragen), dann Modus `xotelo` und `fluege` von Hand starten und die
+   Rohantworten prüfen (Strände, Google-Flights-Kalender; Aviasales erst mit Token).
+2. Nur der Nutzer: Travelpayouts-Konto, Secret `TRAVELPAYOUTS_TOKEN`, Variable `FAIRSTAY_TP_MARKER`; GitHub
+   Pages einschalten (Settings → Pages → Source „GitHub Actions“, bis dahin scheitert „veroeffentlichen“ mit 404).
+3. Nach einigen Läufen: Schwellen für Unterkünfte und Flüge nachstellen (Anteil sehr guter Preise ≈ 5 %),
+   Xotelo-Hotels ohne Sterne zählen (wie schnell füllt die Klassen-Suche sie?), Xotelos Heatmap
+   (`/heatmap`: günstige und teure Tage je Unterkunft) als Ersatz für fehlende Preisgeschichte prüfen.
+4. Vor einem echten Start: Xotelo um Erlaubnis fragen oder dessen bezahlten Zugang nutzen; Partnerprogramme
+   (Agoda Lite API mit Echtzeitpreisen, Booking.com), Impressum, Datenschutz; Fotos (Rechte klären).
+5. Weiter offen aus dem ersten Entwurf: Karte bzw. Lage, englische Fassung, Preis-Alarm.
 
 ## Verlauf
 

@@ -78,6 +78,7 @@ class Unterkunft:
     schlafzimmer: int = 1
     pool: str = "keiner"  # "eigener", "gemeinsam" or "keiner"
     strand_minuten: float | None = None  # walking minutes to the beach
+    strand_geschaetzt: bool = False  # the minutes are an estimate from the map (straight line), not a route
     bewertung: float | None = None  # guest rating 0-10
     anzahl_bewertungen: int = 0
     fruehstueck: bool = False
@@ -118,6 +119,9 @@ class Angebot:
     # set by a detail search of the offer: still bookable, and when that was checked
     verfuegbar: bool | None = None
     geprueft_um: datetime | None = None
+    # where the prices come from: "google" (Google Hotels, with taxes) or "xotelo" (TripAdvisor's comparison,
+    # often without taxes). Prices are compared only with prices of the same source.
+    quelle: str = "google"
 
     @property
     def bester(self) -> tuple[str, float]:
@@ -170,17 +174,28 @@ def _distanz(u: Unterkunft, v: Unterkunft) -> float | None:
 
 
 def vergleichsgruppe(u: Unterkunft, kandidaten: list[tuple[Unterkunft, Angebot]],
-                     stornierbar: bool | None = None) -> list[tuple[Unterkunft, float]]:
+                     stornierbar: bool | None = None, quelle: str | None = None) -> list[tuple[Unterkunft, float]]:
     """The most similar accommodations with a price for the same nights, nearest first."""
     treffer = []
     for v, a in kandidaten:
         if stornierbar is not None and a.stornierbar is not None and a.stornierbar != stornierbar:
             continue  # refundable and non-refundable offers are compared separately
+        if quelle is not None and a.quelle != quelle:
+            continue  # with or without taxes: only prices of one source are comparable
+        if ohne_klasse(v, a):
+            continue
         d = _distanz(u, v)
         if d is not None:
             treffer.append((d, v, a.bester[1]))
     treffer.sort(key=lambda t: t[0])
     return [(v, p) for _, v, p in treffer[:MAX_VERGLEICHE]]
+
+
+def ohne_klasse(u: Unterkunft, a: Angebot) -> bool:
+    """A hotel from TripAdvisor's list without known stars: a guesthouse-like 2-star and a 5-star resort would
+    be compared as equals, so it is neither rated nor a comparable until Google or a hand-made fact gives
+    its class."""
+    return a.quelle == "xotelo" and u.art == "hotel" and u.sterne is None and not u.luxus
 
 
 def _anteil(werte: list[bool]) -> float:
@@ -276,7 +291,7 @@ def gruende(u: Unterkunft) -> list[str]:
     if u.pool == "eigener":
         liste.append("eigener Pool")
     if u.strand_minuten and u.strand_minuten <= 10:
-        liste.append(f"{u.strand_minuten:.0f} Gehminuten zum Strand")
+        liste.append(f"{'ca. ' if u.strand_geschaetzt else ''}{u.strand_minuten:.0f} Gehminuten zum Strand")
     if u.personal:
         liste.append("mit Personal")
     if u.blick:
@@ -311,7 +326,13 @@ def bewerte_markt(unterkuenfte: dict[str, Unterkunft], angebote: list[Angebot],
     ergebnisse = []
     for gruppe in nach_naechten.values():
         for u, a in gruppe:
-            fair = fairer_preis(u, vergleichsgruppe(u, gruppe, a.stornierbar))
             verlauf = historie.get((u.id, a.naechte), [])
+            if ohne_klasse(u, a):
+                plattform, preis = a.bester
+                bewertung = Bewertung("keine", plattform, preis, None, normalpreis(verlauf), None, None,
+                                      "Hotelklasse noch unbekannt, ohne sie gibt es keinen fairen Vergleich")
+                ergebnisse.append(Ergebnis(u, a, bewertung, verlauf))
+                continue
+            fair = fairer_preis(u, vergleichsgruppe(u, gruppe, a.stornierbar, a.quelle))
             ergebnisse.append(Ergebnis(u, a, bewerten(u, a, fair, normalpreis(verlauf)), verlauf))
     return ergebnisse

@@ -10,7 +10,7 @@ from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from . import demo, kuratiert, seite, serpapi
+from . import demo, flugdaten, fluege, kuratiert, seite, serpapi, strand, xotelo
 from .modell import STUFEN, Angebot, Ergebnis, Unterkunft, bewerte_markt
 
 # offers worth a detail search, best first
@@ -18,7 +18,8 @@ PRUEFEN_STUFEN = ("top", "sehr_gut", "gut")
 from .speicher import Speicher
 
 
-def _bewerten(speicher: Speicher, von_hand: Path | None) -> tuple[list[Ergebnis], datetime, datetime]:
+def _bewerten(speicher: Speicher, von_hand: Path | None,
+              straende: Path | None = None) -> tuple[list[Ergebnis], datetime, datetime]:
     """Rate the offers of the last run against the history before it; also returns its time and start."""
     stand = speicher.letzter_lauf()
     if stand is None:
@@ -26,6 +27,9 @@ def _bewerten(speicher: Speicher, von_hand: Path | None) -> tuple[list[Ergebnis]
     lauf_start = stand.replace(second=0, microsecond=0) - timedelta(hours=6)
     angebote = speicher.angebote(lauf_start)
     unterkuenfte = speicher.unterkuenfte()
+    # the same property at TripAdvisor and at Google Hotels: stars and staff from Google, one card on the page
+    paare = xotelo.abgleich(unterkuenfte)
+    unterkuenfte = xotelo.anreichern(unterkuenfte, paare)
     if von_hand is not None:
         try:
             eintraege = kuratiert.laden(von_hand)
@@ -37,7 +41,12 @@ def _bewerten(speicher: Speicher, von_hand: Path | None) -> tuple[list[Ergebnis]
             fehlen = [n for n in eintraege if n not in namen]
             print(f"{len(eintraege) - len(fehlen)} Angaben von Hand angewendet"
                   + (f", ohne Treffer: {', '.join(fehlen)}" if fehlen else ""))
-    return bewerte_markt(unterkuenfte, angebote, speicher.historie(lauf_start)), stand, lauf_start
+    punkte = strand.laden(straende)
+    if punkte:
+        unterkuenfte = strand.anwenden(unterkuenfte, punkte)
+        print(f"Strandminuten aus {len(punkte)} Strandpunkten von OpenStreetMap geschätzt")
+    ergebnisse = bewerte_markt(unterkuenfte, angebote, speicher.historie(lauf_start))
+    return xotelo.doppelte_entfernen(ergebnisse, paare), stand, lauf_start
 
 
 def bali_heute() -> date:
@@ -46,9 +55,10 @@ def bali_heute() -> date:
 
 def auswahl_pruefen(ergebnisse: list[Ergebnis], anzahl: int, heute: date) -> list[tuple[Unterkunft, Angebot]]:
     """The best offers that are not checked yet, one per accommodation, arrival from today on."""
+    # only Google's offers: the detail search needs Google's property token
     kandidaten = [e for e in ergebnisse
                   if e.bewertung.stufe in PRUEFEN_STUFEN and e.angebot.geprueft_um is None
-                  and e.angebot.anreise >= heute and e.unterkunft.quelle]
+                  and e.angebot.anreise >= heute and e.angebot.quelle == "google" and e.unterkunft.quelle]
     kandidaten.sort(key=lambda e: (PRUEFEN_STUFEN.index(e.bewertung.stufe), -(e.bewertung.marktabschlag or 0)))
     gewaehlt, gesehen = [], set()
     for e in kandidaten:
@@ -58,8 +68,23 @@ def auswahl_pruefen(ergebnisse: list[Ergebnis], anzahl: int, heute: date) -> lis
     return gewaehlt
 
 
-def _bewerten_und_bauen(speicher: Speicher, ausgabe: Path, demo_daten: bool, von_hand: Path | None = None) -> None:
-    ergebnisse, stand, lauf_start = _bewerten(speicher, von_hand)
+def _fluege_bewerten(speicher: Speicher) -> tuple[list[fluege.FlugErgebnis], datetime | None]:
+    """Rate the fares of the last flight run against the earlier ones; nothing when none were collected."""
+    stand = speicher.letzter_fluglauf()
+    if stand is None:
+        return [], None
+    lauf_start = stand.replace(second=0, microsecond=0) - timedelta(hours=6)
+    frueher = speicher.fluege(lauf_start - timedelta(days=fluege.HISTORIE_TAGE), lauf_start)
+    ergebnisse = fluege.bewerte_fluege(speicher.fluege(lauf_start), frueher, stand)
+    zaehlung = Counter(e.bewertung.stufe for e in ergebnisse)
+    print(f"{len(ergebnisse)} Flugpreise bewertet: " +
+          ", ".join(f"{fluege.STUFEN[s]} {zaehlung[s]}" for s in fluege.STUFEN if zaehlung[s]))
+    return ergebnisse, stand
+
+
+def _bewerten_und_bauen(speicher: Speicher, ausgabe: Path, demo_daten: bool, von_hand: Path | None = None,
+                        straende: Path | None = None) -> None:
+    ergebnisse, stand, lauf_start = _bewerten(speicher, von_hand, straende)
     zaehlung = Counter(e.bewertung.stufe for e in ergebnisse)
     print(f"{len(ergebnisse)} Angebote bewertet: " +
           ", ".join(f"{STUFEN[s]} {zaehlung[s]}" for s in STUFEN if zaehlung[s]))
@@ -67,7 +92,11 @@ def _bewerten_und_bauen(speicher: Speicher, ausgabe: Path, demo_daten: bool, von
     datei = ausgabe / "index.html"
     # Booking.com partner id (repository variable); without it the links earn nothing
     aid = os.environ.get("FAIRSTAY_BOOKING_AID", "").strip() or None
-    datei.write_text(seite.bauen(ergebnisse, speicher.tagesverlauf(lauf_start), stand, demo_daten, aid),
+    # Travelpayouts partner id (repository variable): turns the Aviasales links into partner links
+    marker = os.environ.get("FAIRSTAY_TP_MARKER", "").strip() or None
+    flug_ergebnisse, flug_stand = _fluege_bewerten(speicher)
+    datei.write_text(seite.bauen(ergebnisse, speicher.tagesverlauf(lauf_start), stand, demo_daten, aid,
+                                 flug_ergebnisse, marker, flug_stand, bool(strand.laden(straende))),
                      encoding="utf-8")
     print(f"Seite geschrieben: {datei}")
 
@@ -101,10 +130,32 @@ def main(argv: list[str] | None = None) -> None:
     r.add_argument("--roh", help="Ordner für die Rohantworten")
     r.add_argument("--kuratiert", default="kuratiert.json")
 
+    f = unter.add_parser("fluege", help="Flugpreise nach Bali holen (Google Flights über SerpApi oder Aviasales)")
+    f.add_argument("--db", default="fairstay.sqlite")
+    f.add_argument("--quelle", choices=("google", "aviasales"), required=True,
+                   help="google: Preiskalender, 1 Suche je Flughafen (SERPAPI_KEY); "
+                        "aviasales: kostenlos (TRAVELPAYOUTS_TOKEN)")
+    f.add_argument("--abflug", default=",".join(fluege.ABFLUG), help="Abflughäfen, z. B. FRA,MUC")
+    f.add_argument("--anzahl", type=int, default=0,
+                   help="nur so viele Flughäfen, reihum je Tag (0 = alle); für den Preiskalender jeder 1 Suche")
+    f.add_argument("--roh", help="Ordner für die Rohantworten")
+
     b = unter.add_parser("seite", help="Gespeicherte Preise bewerten und die Seite bauen")
     b.add_argument("--db", default="fairstay.sqlite")
     b.add_argument("--ausgabe", default="dist/fairstay")
     b.add_argument("--kuratiert", default="kuratiert.json", help="Angaben von Hand (fehlt die Datei, keine)")
+    b.add_argument("--straende", help="Strände von OpenStreetMap (aus 'straende'), für die Gehminuten zum Strand")
+
+    x = unter.add_parser("xotelo", help="Preise von Xotelo holen (TripAdvisors Preisvergleich, kostenlos)")
+    x.add_argument("--db", default="fairstay.sqlite")
+    x.add_argument("--gegenden", default=",".join(xotelo.ORTE))
+    x.add_argument("--anreisetage", default="3", help="Tage bis zur Anreise, z. B. 1,3")
+    x.add_argument("--anzahl", type=int, default=xotelo.PRO_GEGEND, help="Unterkünfte je Gegend")
+    x.add_argument("--roh", help="Ordner für die Rohantworten")
+
+    st = unter.add_parser("straende", help="Strände Balis von OpenStreetMap holen (kostenlos, einmal im Monat)")
+    st.add_argument("--ausgabe", default="straende.json")
+    st.add_argument("--alter", type=int, default=0, help="nur holen, wenn die Datei älter ist als so viele Tage")
 
     args = p.parse_args(argv)
 
@@ -113,7 +164,9 @@ def main(argv: list[str] | None = None) -> None:
         pfad.parent.mkdir(parents=True, exist_ok=True)
         pfad.unlink(missing_ok=True)
         speicher = Speicher(str(pfad))
-        demo.erzeugen(speicher, datetime.now().replace(second=0, microsecond=0), args.seed)
+        jetzt = datetime.now().replace(second=0, microsecond=0)
+        demo.erzeugen(speicher, jetzt, args.seed)
+        demo.fluege_erzeugen(speicher, jetzt, args.seed)
         _bewerten_und_bauen(speicher, Path(args.ausgabe), demo_daten=True)
         speicher.close()
         return
@@ -122,8 +175,26 @@ def main(argv: list[str] | None = None) -> None:
         if not Path(args.db).exists():
             sys.exit(f"{args.db} gibt es nicht. Erst 'sammeln' ausführen.")
         speicher = Speicher(args.db)
-        _bewerten_und_bauen(speicher, Path(args.ausgabe), demo_daten=False, von_hand=Path(args.kuratiert))
+        _bewerten_und_bauen(speicher, Path(args.ausgabe), demo_daten=False, von_hand=Path(args.kuratiert),
+                            straende=Path(args.straende) if args.straende else None)
         speicher.close()
+        return
+
+    if args.befehl == "xotelo":
+        speicher = Speicher(args.db)
+        anzahl = xotelo.sammeln(speicher, [g for g in args.gegenden.split(",") if g],
+                                tuple(int(t) for t in args.anreisetage.split(",") if t),
+                                jetzt=datetime.now(timezone.utc).replace(tzinfo=None), pro_gegend=args.anzahl,
+                                roh=Path(args.roh) if args.roh else None)
+        print(f"{anzahl} Angebote von Xotelo gespeichert in {args.db}")
+        speicher.close()
+        return
+
+    if args.befehl == "straende":
+        if args.alter and strand.aktuell(Path(args.ausgabe), args.alter, bali_heute()):
+            print(f"{args.ausgabe} ist aktuell")
+            return
+        print(f"{strand.holen(Path(args.ausgabe), heute=bali_heute())} Strandpunkte gespeichert in {args.ausgabe}")
         return
 
     if args.befehl == "einlesen":
@@ -131,6 +202,22 @@ def main(argv: list[str] | None = None) -> None:
             sys.exit(f"{args.db} gibt es nicht. Erst 'sammeln' ausführen.")
         speicher = Speicher(args.db)
         print(f"{serpapi.einlesen(Path(args.roh), speicher)} Beschreibungen neu eingelesen")
+        speicher.close()
+        return
+
+    if args.befehl == "fluege":
+        name = "SERPAPI_KEY" if args.quelle == "google" else "TRAVELPAYOUTS_TOKEN"
+        schluessel = os.environ.get(name, "").strip()
+        if not schluessel:
+            sys.exit(f"{name} fehlt.")
+        abflug = [x.strip().upper() for x in args.abflug.split(",") if x.strip()]
+        if args.anzahl:
+            abflug = flugdaten.reihum(abflug, args.anzahl, bali_heute())
+        speicher = Speicher(args.db)
+        jetzt = datetime.now(timezone.utc).replace(tzinfo=None)  # stored times are UTC, like the stays on GitHub
+        anzahl = flugdaten.sammeln(speicher, abflug, args.quelle, schluessel, jetzt=jetzt,
+                                   roh=Path(args.roh) if args.roh else None)
+        print(f"{anzahl} Flugpreise von {', '.join(abflug)} gespeichert in {args.db}")
         speicher.close()
         return
 

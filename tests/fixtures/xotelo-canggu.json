@@ -1,0 +1,245 @@
+{
+ "_hinweis": "Echte Antworten von Xotelo, 20.12.2026, Canggu, Anreise 23.12., 3 Nächte, 2 Erwachsene, EUR; gekürzt auf 4 Unterkünfte",
+ "liste": {
+  "error": null,
+  "result": {
+   "total_count": 1237,
+   "limit": 100,
+   "offset": 0,
+   "list": [
+    {
+     "name": "My Villa Canggu",
+     "key": "g311298-d12978396",
+     "accommodation_type": "Villa",
+     "url": "https://www.tripadvisor.com/Hotel_Review-g311298-d12978396-Reviews-My_Villa_Canggu-Canggu_North_Kuta_Badung_Regency_Bali.html",
+     "review_summary": {
+      "rating": 3.6,
+      "count": 38
+     },
+     "geo": {
+      "latitude": -8.65745,
+      "longitude": 115.13405
+     },
+     "image": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/28/63/5e/2b/sunrise-at-swimming-pool.jpg",
+     "mentions": [],
+     "merchandising_labels": []
+    },
+    {
+     "name": "Aston Canggu Beach Resort",
+     "key": "g311298-d12169927",
+     "accommodation_type": "Hotel",
+     "url": "https://www.tripadvisor.com/Hotel_Review-g311298-d12169927-Reviews-Aston_Canggu_Beach_Resort-Canggu_North_Kuta_Badung_Regency_Bali.html",
+     "review_summary": {
+      "rating": 4.2,
+      "count": 866
+     },
+     "geo": {
+      "latitude": -8.658358,
+      "longitude": 115.13071
+     },
+     "image": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/11/12/e3/7d/aston-canggu-beach-resort.jpg",
+     "mentions": [],
+     "merchandising_labels": [
+      "Breakfast included"
+     ]
+    },
+    {
+     "name": "Double'D Guest House",
+     "key": "g311298-d15019316",
+     "accommodation_type": "Guest house",
+     "url": "https://www.tripadvisor.com/Hotel_Review-g311298-d15019316-Reviews-Double_D_Guest_House-Canggu_North_Kuta_Badung_Regency_Bali.html",
+     "review_summary": {
+      "rating": 2,
+      "count": 1
+     },
+     "geo": {
+      "latitude": -8.65628,
+      "longitude": 115.13492
+     },
+     "image": "https://dynamic-media-cdn.tripadvisor.com/media/partner/bookingcom/photo-o/2e/11/1f/8c/double-d-guest-house.jpg",
+     "mentions": [],
+     "merchandising_labels": []
+    },
+    {
+     "name": "Roomates Beach Hostel Canggu By Ini Vie Hospitality",
+     "key": "g311298-d25089288",
+     "accommodation_type": "Hostel",
+     "url": "https://www.tripadvisor.com/Hotel_Review-g311298-d25089288-Reviews-Roomates_Beach_Hostel_Canggu_By_Ini_Vie_Hospitality-Canggu_North_Kuta_Badung_Regency_.html",
+     "review_summary": {
+      "rating": 4.9,
+      "count": 114
+     },
+     "geo": {
+      "latitude": -8.653705,
+      "longitude": 115.132805
+     },
+     "image": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/28/5b/b1/8a/roomates-hostel-canggu.jpg",
+     "mentions": [],
+     "merchandising_labels": []
+    }
+   ]
+  }
+ },
+ "preise": {
+  "g311298-d12169927": {
+   "error": null,
+   "result": {
+    "chk_in": "2026-12-23",
+    "chk_out": "2026-12-26",
+    "currency": "EUR",
+    "rates": [
+     {
+      "code": "Expedia",
+      "name": "Expedia.com",
+      "rate": 60,
+      "tax": null
+     },
+     {
+      "code": "HotelsCom2",
+      "name": "Hotels.com",
+      "rate": 67,
+      "tax": null
+     },
+     {
+      "code": "Agoda",
+      "name": "Agoda.com",
+      "rate": 45,
+      "tax": null
+     },
+     {
+      "code": "BookingCom",
+      "name": "Booking.com",
+      "rate": 49,
+      "tax": null
+     },
+     {
+      "code": "Splitty",
+      "name": "Algotels",
+      "rate": 58,
+      "tax": null
+     },
+     {
+      "code": "CtripTA",
+      "name": "Trip.com",
+      "rate": 53,
+      "tax": null
+     },
+     {
+      "code": "StayForLong",
+      "name": "StayForLong",
+      "rate": 52,
+      "tax": null
+     },
+     {
+      "code": "ZenHotels",
+      "name": "ZenHotels.com",
+      "rate": 52,
+      "tax": null
+     },
+     {
+      "code": "Priceline",
+      "name": "Priceline",
+      "rate": 54,
+      "tax": null
+     }
+    ]
+   }
+  },
+  "g311298-d25089288": {
+   "error": null,
+   "result": {
+    "chk_in": "2026-12-23",
+    "chk_out": "2026-12-26",
+    "currency": "EUR",
+    "rates": [
+     {
+      "code": "CtripTA",
+      "name": "Trip.com",
+      "rate": 14,
+      "tax": null
+     },
+     {
+      "code": "Vio",
+      "name": "Vio.com",
+      "rate": 19,
+      "tax": null
+     }
+    ]
+   }
+  },
+  "g311298-d12978396": {
+   "error": null,
+   "result": {
+    "chk_in": "2026-12-23",
+    "chk_out": "2026-12-26",
+    "currency": "EUR",
+    "rates": [
+     {
+      "code": "CtripTA",
+      "name": "Trip.com",
+      "rate": 35,
+      "tax": null
+     },
+     {
+      "code": "BookingCom",
+      "name": "Booking.com",
+      "rate": 39,
+      "tax": null
+     },
+     {
+      "code": "Priceline",
+      "name": "Priceline",
+      "rate": 34,
+      "tax": null
+     },
+     {
+      "code": "Expedia",
+      "name": "Expedia.com",
+      "rate": 86,
+      "tax": null
+     },
+     {
+      "code": "HotelsCom2",
+      "name": "Hotels.com",
+      "rate": 91,
+      "tax": null
+     },
+     {
+      "code": "Agoda",
+      "name": "Agoda.com",
+      "rate": 34,
+      "tax": null
+     },
+     {
+      "code": "Prestigia",
+      "name": "Prestigia.com",
+      "rate": 67,
+      "tax": null
+     }
+    ]
+   }
+  },
+  "g311298-d15019316": {
+   "error": null,
+   "result": {
+    "chk_in": "2026-12-23",
+    "chk_out": "2026-12-26",
+    "currency": "EUR",
+    "rates": [
+     {
+      "code": "BookingCom",
+      "name": "Booking.com",
+      "rate": 17,
+      "tax": null
+     },
+     {
+      "code": "Agoda",
+      "name": "Agoda.com",
+      "rate": 19,
+      "tax": null
+     }
+    ]
+   }
+  }
+ }
+}
