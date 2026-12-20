@@ -1,0 +1,42 @@
+# One-off check: TripAdvisor location keys of more Bali areas through Xotelo (no key needed).
+name: diagnose
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  orte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Xotelo fragen
+        shell: python
+        run: |
+          import json, time, urllib.parse, urllib.request
+          def get(pfad, **p):
+              url = "https://data.xotelo.com/api/" + pfad + "?" + urllib.parse.urlencode(p)
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "fairstay-diagnose"}), timeout=60) as r:
+                      return json.loads(r.read())
+              except Exception as f:
+                  return {"fehler": f"{type(f).__name__} {f}"[:200]}
+              finally:
+                  time.sleep(1)
+          for q in ["Kuta", "Legian", "Sanur", "Nusa Dua", "Jimbaran", "Amed", "Lovina", "Nusa Penida", "Nusa Lembongan", "Munduk", "Sidemen", "Kerobokan", "Candidasa", "Tabanan", "Canggu", "Ubud"]:
+              for extra in ({}, {"location_type": "accommodation"}):
+                  a = get("search", query=q + " Bali", **extra)
+                  print("SEARCH", q, extra, json.dumps(a, ensure_ascii=False)[:600])
+          for n in list(range(297690, 297706)) + [303807, 311298, 311300, 311301, 469404, 1380108, 2645752, 3165440, 1599559, 6463003]:
+              key = f"g{n}"
+              a = get("list", location_key=key, limit=100, offset=0, sort="best_value")
+              res = (a.get("result") or {})
+              liste = res.get("list") or []
+              geo = [(e.get("geo") or {}) for e in liste]
+              lat = sorted(g.get("latitude") for g in geo if g.get("latitude") is not None)
+              lon = sorted(g.get("longitude") for g in geo if g.get("longitude") is not None)
+              mitte = (lat[len(lat)//2], lon[len(lon)//2]) if lat else None
+              url = liste[0].get("url", "") if liste else ""
+              print("LIST", key, "n=", len(liste), "felder=", sorted(k for k in res if k != "list"), {k: res[k] for k in res if k != "list"}, "mitte=", mitte, url[-90:], a.get("fehler") or a.get("error") or "")
