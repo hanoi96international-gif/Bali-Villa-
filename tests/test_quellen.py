@@ -347,3 +347,43 @@ def test_alte_datenbank_bekommt_quelle(tmp_path):
     db.close()
     s = Speicher(str(pfad))
     assert s.angebote(datetime(2026, 12, 20))[0].quelle == "google"
+
+
+def test_ganzer_ablauf_mit_fixtures(tmp_path):
+    """Collect from every source with recorded answers, then rate and build the page through the command line."""
+    from fairstay import flugdaten
+    from fairstay.__main__ import main
+
+    db = tmp_path / "f.sqlite"
+    s = Speicher(str(db))
+    villen = json.loads((FIXTURES / "serpapi-villa-canggu.json").read_text())
+    n_google = serpapi.sammeln("k", s, jetzt=JETZT, gegenden=["canggu"], abruf=lambda params: villen,
+                               anreise_tage=(2,), suchen=["villen"], seiten=1, protokoll=lambda _: None,
+                               heute=date(2026, 12, 21))
+    daten = _xotelo()
+    n_xotelo = xotelo.sammeln(s, ["canggu"], (2,), jetzt=JETZT, heute=date(2026, 12, 21), warten=lambda _: None,
+                              protokoll=lambda _: None,
+                              abruf=lambda pfad, p: daten["liste"] if pfad == "list" else daten["preise"].get(
+                                  p["hotel_key"]) or {"error": "Hotel not found"})
+    kalender = json.loads((FIXTURES / "serpapi-flights-calendar.json").read_text())
+    n_fluege = flugdaten.sammeln(s, ["FRA"], "google", "k", jetzt=JETZT, abruf=lambda url, p: kalender,
+                                 protokoll=lambda _: None, heute=date(2026, 12, 21))
+    s.close()
+    assert n_google > 10 and n_xotelo == 1 and n_fluege == 5
+    osm = json.loads((FIXTURES / "osm-straende.json").read_text())
+    straende = tmp_path / "straende.json"
+    strand.holen(straende, heute=date(2026, 12, 21), protokoll=lambda _: None,
+                 quellen=(("Test", lambda bbox, protokoll: strand.Fund(strand.overpass_umrisse_aus(osm), "Test")),))
+
+    ausgabe = tmp_path / "seite"
+    main(["seite", "--db", str(db), "--ausgabe", str(ausgabe), "--straende", str(straende),
+          "--kuratiert", str(tmp_path / "keine.json")])
+    html = (ausgabe / "index.html").read_text()
+    teil = html.split('<script id="daten" type="application/json">', 1)[1].split("</script>", 1)[0]
+    seite_daten = json.loads(teil)
+    karten = seite_daten["karten"]
+    assert {k["quelle"] for k in karten} == {"google", "xotelo"}
+    assert len({k["id"] for k in karten}) == len(karten)  # one card per offer
+    assert len(seite_daten["fluege"]) == 5 and "Lage der Strände" in html
+    aston = next(k for k in karten if k["name"] == "Aston Canggu Beach Resort")
+    assert aston["steuer_text"] and aston["stufe"] == "keine"  # a hotel without known class
