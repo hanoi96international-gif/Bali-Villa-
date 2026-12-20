@@ -30,7 +30,9 @@ permissions:
   id-token: write
 
 concurrency:
-  group: preise-sammeln
+  # one run at a time writes the branch "daten". GitHub keeps only one waiting run per group: pushes to other
+  # branches (they publish nothing) get their own group, else they push a waiting run out of the queue.
+  group: ${{ github.event_name == 'push' && github.ref_name != github.event.repository.default_branch && format('ohne-daten-{0}', github.ref_name) || 'preise-sammeln' }}
   cancel-in-progress: false
 
 jobs:
