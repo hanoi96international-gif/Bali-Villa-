@@ -25,7 +25,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import replace
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Callable
 
@@ -130,9 +130,11 @@ def preise_aus(antwort: dict) -> dict[str, float]:
 
 def sammeln(speicher, gegenden: list[str], anreise_tage: tuple[int, ...], jetzt: datetime | None = None,
             pro_gegend: int = PRO_GEGEND, abruf: Abruf = http_abruf, protokoll: Callable[[str], None] = print,
-            roh: Path | None = None, pause: float = PAUSE, warten: Callable[[float], None] = time.sleep) -> int:
+            roh: Path | None = None, pause: float = PAUSE, warten: Callable[[float], None] = time.sleep,
+            heute: date | None = None) -> int:
     """List the properties of each area, then ask the rates of each for every arrival day: only properties
-    rated 4.0 of 5 and better, without hostels."""
+    rated 4.0 of 5 and better, without hostels. Arrivals count from `heute` (the date on Bali), else from
+    the date of `jetzt`."""
     jetzt = jetzt or datetime.now()
     gezaehlt, fehler_folge = 0, 0
 
@@ -174,7 +176,7 @@ def sammeln(speicher, gegenden: list[str], anreise_tage: tuple[int, ...], jetzt:
         for _, u in eintraege:
             speicher.unterkunft(u)
         for tage in anreise_tage:
-            anreise = jetzt.date() + timedelta(days=tage)
+            anreise = (heute or jetzt.date()) + timedelta(days=tage)
             antworten = {}
             for e, u in eintraege:
                 antwort = fragen("rates", {"hotel_key": e["key"], "chk_in": anreise.isoformat(),

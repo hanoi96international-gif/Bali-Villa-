@@ -57,8 +57,9 @@ def test_xotelo_sammeln(tmp_path):
 
     s = Speicher(str(tmp_path / "x.sqlite"))
     pausen = []
-    anzahl = xotelo.sammeln(s, ["canggu", "atlantis"], (3,), jetzt=JETZT, abruf=abruf, protokoll=print,
-                            roh=tmp_path / "roh", warten=pausen.append)
+    # 22:30 UTC is already the 21st on Bali: in 2 days is the 23rd there
+    anzahl = xotelo.sammeln(s, ["canggu", "atlantis"], (2,), jetzt=JETZT, abruf=abruf, protokoll=print,
+                            roh=tmp_path / "roh", warten=pausen.append, heute=date(2026, 12, 21))
     # only Aston Canggu: the hostel is left out, "My Villa" (3.6 of 5) and "Double'D" (2.0) are rated too low
     assert anzahl == 1 and gefragt == ["list", "rates"] and pausen == [1.0] * 2
     angebote = s.angebote(JETZT - timedelta(hours=1))

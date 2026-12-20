@@ -144,8 +144,9 @@ letzten 14 Tage, ohne Schlüssel) und `seite/index.html` (die bewertete Seite).
 1. Unter *Settings → Secrets and variables → Actions* das Secret `SERPAPI_KEY` anlegen.
 2. *Actions → Preise sammeln → Run workflow* mit Modus **probe**: zwei Suchen, um Antwortformat und Seitenwechsel zu prüfen.
 3. Danach läuft er jeden Morgen (Bali-Zeit) im Modus **klein**:
-   - **Xotelo** (kostenlos): je 100 Unterkünfte in Canggu, Seminyak, Uluwatu und Ubud, Anreise in 3 Tagen
-     (etwa 25 Minuten, weil der Lauf den Gratis-Dienst schont).
+   - **Xotelo** (kostenlos): je 100 Unterkünfte in Canggu, Seminyak, Uluwatu und Ubud, Anreise reihum
+     morgen, in 3 Tagen oder in einer Woche (etwa 25 Minuten, weil der Lauf den Gratis-Dienst schont;
+     Variable `FAIRSTAY_XOTELO_ANREISE`, Standard `1,3,7`).
    - **SerpApi** (8 Suchen am Tag, rund 250 im Monat, passt ins Gratis-Paket; jeder Lauf von Hand zählt mit):
      Canggu, Hotels einer Sterneklasse und Villen mit je 2 Seiten (4 Suchen), die 2 besten Angebote einzeln
      prüfen (2 Suchen), Google-Flights-Preiskalender für 2 Abflughäfen, reihum (2 Suchen; Reisen zu 14 Tagen,

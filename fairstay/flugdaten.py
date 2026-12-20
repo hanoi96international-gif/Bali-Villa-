@@ -175,21 +175,22 @@ def _monate(heute: date, anzahl: int) -> list[str]:
 
 def sammeln(speicher, abflug: list[str], quelle: str, schluessel: str, jetzt: datetime | None = None,
             abruf: Abruf = http_abruf, protokoll: Callable[[str], None] = print, roh: Path | None = None,
-            nach: str = ZIEL) -> int:
+            nach: str = ZIEL, heute: date | None = None) -> int:
     """One flight run for the given departure airports; returns the number of stored fares.
 
     quelle "google": one price-calendar search per airport (counts at SerpApi), "aviasales": one request per
-    airport and departure month (free)."""
+    airport and departure month (free). Departures count from `heute`, the date on Bali, else from `jetzt`."""
     jetzt = jetzt or datetime.now()
+    heute = heute or jetzt.date()
     gezaehlt = 0
     for von in abflug:
         if quelle == "google":
-            tage = reiselaenge(von, jetzt.date())
+            tage = reiselaenge(von, heute)
             anfragen = [(f"flug-google-{von}-{nach}-{tage}t", SERPAPI_URL,
-                         kalender_parameter(von, jetzt.date() + timedelta(days=1), schluessel, nach, tage))]
+                         kalender_parameter(von, heute + timedelta(days=1), schluessel, nach, tage))]
         else:
             anfragen = [(f"flug-aviasales-{von}-{nach}-{m}", AVIASALES_URL, aviasales_parameter(von, m, schluessel, nach))
-                        for m in _monate(jetzt.date(), MONATE)]
+                        for m in _monate(heute, MONATE)]
         for name, url, params in anfragen:
             try:
                 antwort = abruf(url, params)

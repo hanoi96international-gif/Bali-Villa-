@@ -51,8 +51,10 @@ jobs:
       PRUEFEN: ${{ inputs.anzahl || vars.FAIRSTAY_PRUEFEN || '2' }}
       FLUG_SUCHEN: ${{ vars.FAIRSTAY_FLUG_SUCHEN || '2' }}
       ABFLUG: ${{ vars.FAIRSTAY_ABFLUG || 'FRA,MUC,BER,DUS,HAM,VIE,ZRH' }}
-      # Xotelo (free): properties per area, by TripAdvisor's "best value"; about 4 seconds each
+      # Xotelo (free): properties per area, by TripAdvisor's "best value"; about 4 seconds each. One arrival
+      # a day, in turn: tomorrow, in 3 days, in a week (each would cost the whole run time again)
       XOTELO_GEGENDEN: ${{ vars.FAIRSTAY_XOTELO_GEGENDEN || 'canggu,seminyak,uluwatu,ubud' }}
+      XOTELO_ANREISE: ${{ vars.FAIRSTAY_XOTELO_ANREISE || '1,3,7' }}
       XOTELO_ANZAHL: ${{ vars.FAIRSTAY_XOTELO_ANZAHL || '100' }}
       # Travelpayouts partner id (repository variable): turns the Aviasales links into partner links
       FAIRSTAY_TP_MARKER: ${{ vars.FAIRSTAY_TP_MARKER }}
@@ -100,7 +102,7 @@ jobs:
         continue-on-error: true # a free service may be down; the other sources still count
         run: |
           python -m fairstay xotelo --db daten/fairstay.sqlite --roh daten/roh --gegenden "$XOTELO_GEGENDEN" \
-            --anreisetage "$ANREISETAGE" --anzahl "$XOTELO_ANZAHL"
+            --anreisetage "$XOTELO_ANREISE" --reihum --anzahl "$XOTELO_ANZAHL"
 
       - name: Beste Angebote prüfen (SerpApi)
         # the best offers of the run, one detail search each: still bookable? links to the property

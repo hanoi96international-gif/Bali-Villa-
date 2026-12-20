@@ -153,6 +153,8 @@ def main(argv: list[str] | None = None) -> None:
     x.add_argument("--db", default="fairstay.sqlite")
     x.add_argument("--gegenden", default=",".join(xotelo.ORTE))
     x.add_argument("--anreisetage", default="3", help="Tage bis zur Anreise, z. B. 1,3")
+    x.add_argument("--reihum", action="store_true",
+                   help="von den Anreisetagen nur einen je Tag, reihum (jeder Tag kostet bei Xotelo die volle Zeit)")
     x.add_argument("--anzahl", type=int, default=xotelo.PRO_GEGEND, help="Unterkünfte je Gegend")
     x.add_argument("--roh", help="Ordner für die Rohantworten")
 
@@ -187,10 +189,12 @@ def main(argv: list[str] | None = None) -> None:
 
     if args.befehl == "xotelo":
         speicher = Speicher(args.db)
-        anzahl = xotelo.sammeln(speicher, [g for g in args.gegenden.split(",") if g],
-                                tuple(int(t) for t in args.anreisetage.split(",") if t),
+        tage = tuple(int(t) for t in args.anreisetage.split(",") if t)
+        if args.reihum and tage:
+            tage = (tage[bali_heute().toordinal() % len(tage)],)
+        anzahl = xotelo.sammeln(speicher, [g for g in args.gegenden.split(",") if g], tage,
                                 jetzt=datetime.now(timezone.utc).replace(tzinfo=None), pro_gegend=args.anzahl,
-                                roh=Path(args.roh) if args.roh else None)
+                                roh=Path(args.roh) if args.roh else None, heute=bali_heute())
         print(f"{anzahl} Angebote von Xotelo gespeichert in {args.db}")
         speicher.close()
         return
@@ -224,7 +228,7 @@ def main(argv: list[str] | None = None) -> None:
         speicher = Speicher(args.db)
         jetzt = datetime.now(timezone.utc).replace(tzinfo=None)  # stored times are UTC, like the stays on GitHub
         anzahl = flugdaten.sammeln(speicher, abflug, args.quelle, schluessel, jetzt=jetzt,
-                                   roh=Path(args.roh) if args.roh else None)
+                                   roh=Path(args.roh) if args.roh else None, heute=bali_heute())
         print(f"{anzahl} Flugpreise von {', '.join(abflug)} gespeichert in {args.db}")
         speicher.close()
         return
@@ -247,7 +251,7 @@ def main(argv: list[str] | None = None) -> None:
     roh = Path(args.roh) if args.roh else None
     if args.probe:
         jetzt = datetime.now()
-        anreise = jetzt.date() + timedelta(days=3)
+        anreise = bali_heute() + timedelta(days=3)
         # two pages of the villa search: shows the format and checks that paging works (2 searches)
         weiter, props, antwort = None, [], {}
         for seite in (1, 2):
@@ -272,7 +276,8 @@ def main(argv: list[str] | None = None) -> None:
     speicher = Speicher(args.db)
     anzahl = serpapi.sammeln(schluessel, speicher, gegenden=gegenden,
                              anreise_tage=tuple(int(t) for t in args.anreisetage.split(",") if t),
-                             suchen=[x for x in args.suchen.split(",") if x], roh=roh, seiten=args.seiten)
+                             suchen=[x for x in args.suchen.split(",") if x], roh=roh, seiten=args.seiten,
+                             heute=bali_heute())
     print(f"{anzahl} Angebote gespeichert in {args.db}")
     speicher.close()
 

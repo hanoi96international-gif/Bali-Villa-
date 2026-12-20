@@ -276,13 +276,14 @@ def preise_aus(prop: dict, naechte: int) -> tuple[dict[str, float], dict[str, st
 def sammeln(schluessel: str, speicher, jetzt: datetime | None = None, gegenden: list[str] | None = None,
             abruf: Abruf = http_abruf, protokoll: Callable[[str], None] = print,
             anreise_tage: tuple[int, ...] = ANREISE_TAGE, suchen: list[str] | None = None,
-            roh: Path | None = None, seiten: int = SEITEN) -> int:
-    """One collection run; returns the number of stored offers."""
+            roh: Path | None = None, seiten: int = SEITEN, heute: date | None = None) -> int:
+    """One collection run; returns the number of stored offers. Arrivals count from `heute`, the date on
+    Bali (the daily run at 22:23 UTC is already the next morning there), else from the date of `jetzt`."""
     jetzt = jetzt or datetime.now()
     gezaehlt = 0
     for gegend in gegenden or list(GEGENDEN):
         for tage in anreise_tage:
-            anreise = jetzt.date() + timedelta(days=tage)
+            anreise = (heute or jetzt.date()) + timedelta(days=tage)
             for suche in suchen or list(SUCHEN):
                 weiter = None
                 for seite in range(1, seiten + 1):
