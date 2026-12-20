@@ -367,6 +367,9 @@ def test_webseite_daten_und_sicherheit():
     assert len(namen) == 16 and namen[0] == "Villa 0" and [p for _, p in a["vg"]] == sorted(p for _, p in a["vg"])
     assert a["fair"] and a["korr"] and a["billiger"] == 0
     assert "sponsored noopener" in html
+    assert daten["impressum"] == []
+    mit = _seiten_daten(seite.bauen(ergebnisse, JETZT, demo=False, impressum="Erika Muster\n\n Musterweg 1 \n<b>12345 Ort</b>\n"))
+    assert mit["impressum"] == ["Erika Muster", "Musterweg 1", "<b>12345 Ort</b>"]  # text only, "<" escaped in the JSON
     ohne = seite.bauen(ergebnisse, JETZT, demo=False, live_url="http://unsicher.example")
     assert "aid=" not in ohne and "nofollow noopener" in ohne
     assert _seiten_daten(ohne)["live"] == "" and _seiten_daten(ohne)["partner"]["booking"] == ""  # only https

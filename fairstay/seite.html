@@ -370,6 +370,12 @@ dialog[open] { display: flex; flex-direction: column; animation: auf .22s ease-o
 
 /* date picker */
 .dlg.kal { width: min(760px, calc(100vw - 24px)); max-height: min(88vh, 820px); }
+.dlg.recht { width: min(680px, calc(100vw - 24px)); }
+.recht h3 { font-size: 17px; margin: 18px 0 4px; }
+.recht h3:first-child { margin-top: 4px; }
+.recht p, .recht li { font-size: 14.5px; color: #334252; line-height: 1.5; margin: 4px 0; }
+.recht ul { padding-left: 20px; margin: 4px 0; }
+.recht a { color: var(--primaer); }
 @media (max-width: 640px) { .dlg.kal { height: 92vh; height: 92dvh; max-height: none; } }
 /* phones: every dialog is a bottom sheet over the full width */
 @media (max-width: 640px) { dialog[open].dlg, dialog[open].blatt { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 22px 22px 0 0; } }
@@ -916,7 +922,7 @@ footer button { border: 0; background: none; color: #fff; text-decoration: under
     <details><summary>Woher kommt der „faire Preis“?</summary><p>Für dieselben Nächte nehmen wir 8 bis 20 ähnliche Unterkünfte: gleiche Klasse, gleiche oder benachbarte Gegend, ähnliche Größe, gleiche Art von Pool. Ihr mittlerer Preis (Median) ist der Ausgangspunkt; Unterschiede wie Strandnähe, Frühstück, Personal oder Bewertung rechnen wir heraus. In jeder Unterkunft steht die Rechnung.</p></details>
     <details><summary>Warum hat nicht jede Unterkunft eine Bewertung?</summary><p>Weil wir lieber nichts sagen als etwas Falsches: Es gab zu wenige ähnliche Unterkünfte, die Hotelklasse ist noch unbekannt, oder der Preis war so niedrig, dass vermutlich nur ein Zimmer statt der ganzen Unterkunft angeboten wird. Die Preise der Buchungsseiten siehst du trotzdem.</p></details>
     <details><summary>Sind die Preise mit Steuern?</summary><p>Ja, wir zeigen den Gesamtpreis für deinen Aufenthalt. Viele Seiten nennen in Vergleichen Preise ohne Bali-Steuer und Service (21 %); die rechnen wir dazu. Der Endpreis steht beim Anbieter.</p></details>
-    <details><summary>Woher kommen die Fotos?</summary><p>Von Tripadvisor und Google Hotels, wo die Unterkünfte sie zeigen. Wir laden sie erst, wenn du zustimmst, weil dein Browser sie dann direkt von dort holt. Ohne Zustimmung zeigen wir gezeichnete Bilder der Gegend.</p></details>
+    <details><summary>Warum keine Fotos der Unterkünfte?</summary><p id="frage-fotos"></p></details>
     <details><summary>Verdient FairStay an den Links?</summary><p id="frage-geld"></p></details>
     <details><summary>Was speichert FairStay über mich?</summary><p id="frage-daten"></p></details>
     <details><summary>Warum keine Preise von Airbnb?</summary><p>Airbnb bietet keine offene Schnittstelle für Vergleichsseiten und verbietet das automatische Auslesen seiner Seiten. Deshalb öffnet der Knopf „Bei Airbnb ansehen“ über der Liste Airbnbs eigene Suche mit allem, was du hier gewählt hast: Gegend, Daten, Gäste, Schlafzimmer, Pool und Budget. Bei jeder Villa führt „Ähnliche bei Airbnb“ zu ganzen Häusern rund um diese Villa. Die meisten Villen auf Bali stehen zudem auch bei Booking.com, Agoda oder Expedia: deren Preise vergleichen wir hier.</p></details>
@@ -932,6 +938,7 @@ footer button { border: 0; background: none; color: #fff; text-decoration: under
     <p id="fuss-quellen"></p>
     <p id="fuss-stand"></p>
     <p><button type="button" id="fuss-fotos"></button></p>
+    <p class="fuss-recht"><button type="button" id="fuss-impressum">Impressum</button> · <button type="button" id="fuss-datenschutz">Datenschutz</button></p>
   </div>
 </div></footer>
 
@@ -973,6 +980,11 @@ footer button { border: 0; background: none; color: #fff; text-decoration: under
     <div class="zaehler wahl"><div><b>Klasse</b></div><select id="f-klasse" aria-label="Klasse"><option value="1">Economy</option><option value="2">Premium Economy</option><option value="3">Business</option><option value="4">First</option></select></div>
   </div>
   <div class="dlg-fuss"><button type="button" class="knopf gross" data-fertig>Übernehmen</button></div>
+</dialog>
+
+<dialog id="dlg-recht" class="dlg recht" aria-labelledby="recht-titel">
+  <div class="dlg-kopf"><h2 id="recht-titel">Impressum und Datenschutz</h2><button type="button" class="zu" aria-label="Schließen" data-zu><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="dlg-inhalt" id="recht-inhalt"></div>
 </dialog>
 
 <dialog id="dlg-filter" class="dlg" aria-labelledby="dlg-filter-titel">
@@ -3358,20 +3370,56 @@ function texteSetzen() {
     : 'Wir fragen die Preise mehrmals am Tag ab; bei jeder Unterkunft steht die Uhrzeit. Preise auf Bali ändern sich schnell: Der Knopf öffnet den Anbieter mit deinen Daten und Gästen, dort steht der aktuelle Preis. Bei Flügen sind die Anbieter-Knöpfe immer live.';
   $('frage-geld').textContent = D.partner.booking || D.partner.tp
     ? 'Ja, manche Links sind Partnerlinks: Bucht jemand darüber, bekommt FairStay eine Provision. Der Preis für dich bleibt gleich, und an der Bewertung und Reihenfolge ändert das nichts.'
-    : 'Derzeit nicht: Die Links sind normale Links ohne Provision. Kommen später Partnerlinks dazu, kennzeichnen wir sie; an Bewertung und Reihenfolge ändern sie nichts.';
+    : 'Nein. Alle Links sind normale Links ohne Provision, FairStay verdient an keinem Anbieter. Deshalb hat auch kein Anbieter Einfluss auf Bewertung oder Reihenfolge.';
+  const mitFotos = ORTE.some(o => o.bild);
   $('frage-daten').textContent = 'Nichts auf einem eigenen Server: FairStay hat keine Konten, setzt keine Cookies und misst keine Besuche. '
-    + 'Dein Reiseplan, die Checkliste und deine Wahl zu den Fotos bleiben nur in diesem Browser (lokaler Speicher); löschen kannst du sie mit „Neu anfangen“ oder in den Einstellungen des Browsers. '
+    + `Dein Reiseplan und die Checkliste${mitFotos ? ' und deine Wahl zu den Fotos' : ''} bleiben nur in diesem Browser (lokaler Speicher); löschen kannst du sie mit „Neu anfangen“ oder in den Einstellungen des Browsers. `
     + 'Einen Reiseplan teilst du als Link: Der Plan steckt dann in der Adresse, wer den Link hat, sieht ihn. '
     + 'Die Seite liegt bei GitHub Pages; GitHub erhält dabei wie jeder Webserver technische Daten wie deine IP-Adresse. '
-    + 'Fotos lädt dein Browser erst nach deiner Zustimmung direkt von Google und Tripadvisor. '
+    + (mitFotos ? 'Fotos lädt dein Browser erst nach deiner Zustimmung direkt von Google und Tripadvisor. ' : '')
     + (D.live ? 'Für Live-Preise schickt die Seite Reisedaten und Personenzahl (keine Namen) an unseren Vermittler bei Cloudflare, der die Buchungsseiten fragt. ' : '')
-    + 'Tippst du auf einen Link zu einem Anbieter, gelten dort dessen Regeln.';
+    + 'Tippst du auf einen Link zu einem Anbieter, gelten dort dessen Regeln. Mehr unter „Datenschutz“ unten auf der Seite.';
+  $('frage-fotos').textContent = mitFotos
+    ? 'Fotos zeigen wir nur, wenn du zustimmst: Sie kommen von Tripadvisor und Google Hotels, dein Browser lädt sie direkt dort. Ohne Zustimmung zeigen wir gezeichnete Bilder der Gegend.'
+    : 'Die Rechte an den Fotos liegen bei den Gastgebern, Gästen und Buchungsseiten, nicht bei uns. Deshalb zeigen wir gezeichnete Bilder der Gegend; die Fotos siehst du mit einem Tipp beim Anbieter.';
   $('fuss-quellen').textContent = 'Unterkünfte: Preisvergleich von Tripadvisor (über den Dienst Xotelo; Agoda, Booking.com, Expedia, Trip.com und weitere, meist ohne Steuern, wir rechnen 21 % dazu) und Google Hotels (mit Steuern). '
     + 'Flüge: Google Flights und Aviasales. ' + (D.strand_quelle ? `Strände und Karte: ${D.strand_quelle}. ` : '')
     + (D.partner.booking || D.partner.tp ? 'Partnerlinks sind gekennzeichnet; der Preis bleibt gleich.' : 'Ohne Partnerlinks: FairStay verdient an keinem Link.');
   $('fuss-stand').textContent = D.demo ? 'Beispieldaten, keine echten Preise.' : D.stand ? `Gespeicherte Preise von ${zeitText(D.stand)} (Bali-Zeit).` : '';
   $('demo-band').hidden = !D.demo;
 }
+
+// ---------- legal notice and privacy: text only, the operator's details come from the build ----------
+function rechtZeigen(ziel) {
+  const box = $('recht-inhalt');
+  box.replaceChildren();
+  const h = (text, id) => { const e = el('h3', null, text); if (id) e.id = id; box.append(e); };
+  const p = (...teile) => { const e = el('p'); for (const x of teile) e.append(typeof x === 'string' ? document.createTextNode(x) : x); box.append(e); };
+  const liste = punkte => { const ul = el('ul'); for (const x of punkte) ul.append(el('li', null, x)); box.append(ul); };
+  h('Impressum', 'recht-impressum');
+  if (D.impressum && D.impressum.length) { const e = el('p'); D.impressum.forEach((z, i) => { if (i) e.append(el('br')); e.append(document.createTextNode(z)); }); box.append(e); }
+  else p('Die Angaben zum Anbieter folgen. FairStay Bali ist ein privater Prototyp ohne Werbung und ohne Einnahmen.');
+  h('Datenschutz', 'recht-datenschutz');
+  p('Verantwortlich ist der im Impressum genannte Anbieter. FairStay hat keine Konten, setzt keine Cookies, misst keine Besuche und hat keinen eigenen Server.');
+  h('Hosting');
+  p('Die Seite liegt bei GitHub Pages (GitHub, Inc., USA). Beim Aufruf erhält GitHub wie jeder Webserver technische Daten, darunter deine IP-Adresse, und speichert sie nach eigenen Angaben zur Sicherheit. Grundlage ist unser berechtigtes Interesse, die Seite sicher anzubieten (Art. 6 Abs. 1 lit. f DSGVO). Dabei können Daten in die USA übermittelt werden. Mehr in der ',
+    link('Datenschutzerklärung von GitHub', 'https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement'), '.');
+  h('Speicher in deinem Browser');
+  p(`Was du merkst (Reiseplan, Checkliste${ORTE.some(o => o.bild) ? ', Wahl zu den Fotos' : ''}), speichert die Seite nur in deinem Browser. Es wird nicht an uns übertragen; das Speichern ist für die Funktion nötig, die du gerade nutzt. Löschen: „Neu anfangen“ im Reiseplan oder in den Einstellungen deines Browsers.`);
+  h('Geteilte Reisepläne');
+  p('Teilst du einen Reiseplan, steckt er im Link (nach dem Zeichen #). Den Teil nach # schickt der Browser nicht an den Server. Wer den Link hat, sieht den Plan.');
+  if (D.live) { h('Live-Preise'); p('Für Live-Preise schickt die Seite Reisedaten und Personenzahl, aber keine Namen, an unseren Vermittler bei Cloudflare, der die Buchungsseiten fragt.'); }
+  if (ORTE.some(o => o.bild)) { h('Fotos'); p('Nur nach deiner Zustimmung lädt dein Browser Fotos direkt von Google und Tripadvisor; die erhalten dabei deine IP-Adresse.'); }
+  h('Links zu Anbietern');
+  p('Tippst du auf einen Link zu einer Buchungsseite, Airbnb, Google Maps oder einem anderen Anbieter, verlässt du FairStay. Dort gelten die Regeln des Anbieters.');
+  h('Deine Rechte');
+  liste(['Auskunft, Berichtigung und Löschung deiner Daten', 'Einschränkung der Verarbeitung und Widerspruch', 'Beschwerde bei einer Datenschutz-Aufsichtsbehörde']);
+  oeffnen($('dlg-recht'));
+  const z = $(ziel);
+  if (z) box.scrollTop = Math.max(0, z.offsetTop - box.offsetTop - 4);
+}
+$('fuss-impressum').addEventListener('click', () => rechtZeigen('recht-impressum'));
+$('fuss-datenschutz').addEventListener('click', () => rechtZeigen('recht-datenschutz'));
 
 // ---------- wiring ----------
 $('form-hotels').addEventListener('submit', e => { e.preventDefault(); suchen(); });

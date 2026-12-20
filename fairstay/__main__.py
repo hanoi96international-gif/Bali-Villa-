@@ -203,10 +203,12 @@ def _bewerten_und_bauen(speicher: Speicher, ausgabe: Path, demo_daten: bool, von
     marker = os.environ.get("FAIRSTAY_TP_MARKER", "").strip() or None
     # address of the live gateway (live/worker.js on Cloudflare): live prices for the visitor's own dates
     live = os.environ.get("FAIRSTAY_LIVE_URL", "").strip()
+    # the operator's name and address for the legal notice (repository variable, not in the public code)
+    impressum = os.environ.get("FAIRSTAY_IMPRESSUM", "")
     flug_ergebnisse, flug_stand = _fluege_bewerten(speicher)
     datei.write_text(seite.bauen(m.ergebnisse, m.stand, demo_daten, aid, flug_ergebnisse, marker, flug_stand,
                                  strand.namensnennung(straende), strand.kueste_laden(straende),
-                                 unterkuenfte=m.unterkuenfte, paare=m.paare, live_url=live),
+                                 unterkuenfte=m.unterkuenfte, paare=m.paare, live_url=live, impressum=impressum),
                      encoding="utf-8")
     print(f"Seite geschrieben: {datei} ({datei.stat().st_size // 1024} KB" + (", mit Live-Preisen" if live else "") + ")")
 

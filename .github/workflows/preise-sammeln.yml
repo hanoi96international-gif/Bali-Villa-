@@ -53,6 +53,8 @@ jobs:
       MODUS: ${{ github.event_name == 'push' && 'seite' || inputs.modus || github.event.schedule == '53 3,9,15 * * *' && 'xotelo' || vars.FAIRSTAY_MODUS || 'klein' }}
       # Booking.com partner id (repository variable); without it the links earn nothing
       FAIRSTAY_BOOKING_AID: ${{ vars.FAIRSTAY_BOOKING_AID }}
+      # the operator's name and address for the legal notice on the page (repository variable, several lines)
+      FAIRSTAY_IMPRESSUM: ${{ vars.FAIRSTAY_IMPRESSUM }}
       # small run at SerpApi: one area a day in turn, days until arrival (4 searches each: hotels of one class
       # and villas, 2 pages),
       # checks of the best offers (1 search each) and Google Flights price calendars (1 search each, the

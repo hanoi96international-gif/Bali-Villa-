@@ -8,6 +8,11 @@ Der Weg eines Gastes: *Wann fahre ich? → Flug → Unterkunft (oft zwei oder dr
 dort? → Einreise und Vorbereitung → Überblick und Kosten → buchen.* Jeder Schritt endet bei einem Anbieter, der
 wirklich bucht; FairStay sagt vorher ehrlich, ob der Preis gut ist.
 
+**Vorgabe des Betreibers (20.12.2026):** „Nix verbotenes / Und es muss alles kostenlos ohne andere Accounts
+gehen“. Alles unten nutzt nur GitHub, den vorhandenen Gratiszugang bei SerpApi und Quellen ohne Konto (Xotelo,
+OpenStreetMap). Was ein weiteres Konto bräuchte (Travelpayouts, Cloudflare, Partnerprogramme), ist **gestrichen**;
+der Code dafür bleibt still liegen.
+
 ## 1. Reisezeit und Daten
 
 | Kann | Stand |
@@ -21,12 +26,12 @@ wirklich bucht; FairStay sagt vorher ehrlich, ob der Preis gut ist.
 | Kann | Stand |
 |---|---|
 | Abflughafen, Daten, Reisende, Klasse wählen | da |
-| Günstigste Kombination aus Hin- und Rückflug (Tabelle) | da: aus gespeicherten Preisen; live für ±3 Tage mit Travelpayouts (`/matrix`, **[Nutzer]** A4, L1) |
-| Die besten Flüge mit Airline, Zeiten, Dauer, Umstiegen | live mit Travelpayouts (Aviasales-Tarife); **[Nutzer]** A4 Token, L1 Vermittler |
-| Bis zur Buchung: Link öffnet genau diese Reise mit allen Reisenden | da für Google Flights, Skyscanner, Aviasales; Aviasales-Tarif öffnet den einzelnen Flug (mit Token) |
+| Günstigste Kombination aus Hin- und Rückflug (Tabelle) | da: aus gespeicherten Preisen (Google-Flights-Kalender über SerpApi); live nur mit Konten, gestrichen |
+| Die besten Flüge mit Airline, Zeiten, Dauer, Umstiegen | beim Anbieter hinter dem Knopf (Google Flights, Skyscanner, Aviasales mit Reise und Reisenden); in der Seite selbst nur mit Travelpayouts-Konto, gestrichen |
+| Bis zur Buchung: Link öffnet genau diese Reise mit allen Reisenden | da für Google Flights, Skyscanner, Aviasales |
 | Preisbewertung (fair, gut, teuer) | da, Schwellen **[Daten]** C16 |
-| Mehr Abflughäfen | **[Session]** C20; ohne SerpApi-Budget nur über Travelpayouts (live, jeder Flughafen) |
-| Preis-Alarm | offen **[Session]** E24 (RSS oder Mail über Partner) |
+| Mehr Abflughäfen | **[Session]** C20, im SerpApi-Budget (250 Suchen im Monat); die Knöpfe zu den Anbietern gehen schon für jeden Flughafen |
+| Preis-Alarm | offen **[Session]** E24 (RSS-Feed auf GitHub Pages, ohne Konto) |
 
 ## 3. Unterkunft
 
@@ -35,7 +40,7 @@ wirklich bucht; FairStay sagt vorher ehrlich, ob der Preis gut ist.
 | Alle Unterkünfte einer Gegend, nicht nur die 100 besten | da: ganze Tripadvisor-Liste je Gegend als Katalog (Canggu allein über 1.200), verschachtelte Listen aufgelöst; Preise 500 je Lauf reihum |
 | Alle Gegenden von Bali | da: 37 in sieben Inselteilen (`fairstay/gegenden.py`), Schlüssel per Diagnose-Lauf geprüft; die neuen füllen sich mit dem nächsten Xotelo-Lauf |
 | Preise für genau die Daten und Gäste | gespeichert viermal am Tag; live mit Vermittler **[Nutzer]** L1 |
-| Fotos, Bewertung, Lage, Strand, Pool, Frühstück, Karte | da (Fotos nach Zustimmung, Rechte **[Nutzer]** E26) |
+| Fotos, Bewertung, Lage, Strand, Pool, Frühstück, Karte | da; statt Fotos gezeichnete Bilder je Gegend (fremde Fotos abgeschaltet, `seite.FREMDE_FOTOS`: Rechte nicht sicher) |
 | Ehrliche Preisbewertung gegen ähnliche Unterkünfte | da |
 | Airbnb | da: Suche bei Airbnb mit Gegend, Daten, Gästen, Schlafzimmern, Pool, Budget; je Villa „ähnliche Villen“ (keine erlaubte Preisquelle, siehe README) |
 | Bedarf filtern: Schlafzimmer, Pool, Strand, Budget, Note, Frühstück | da |
@@ -45,8 +50,8 @@ wirklich bucht; FairStay sagt vorher ehrlich, ob der Preis gut ist.
 
 | Kann | Stand |
 |---|---|
-| Flughafen → Gegend: Fahrzeit und Richtpreis, Fahrer vorbuchen oder Grab/Gojek | da: Richtwert je Fahrt (Zeit und Preis aus der Entfernung) und Route bei Google Maps; Fahrer vorbuchen offen (Partner) |
-| Zwischen den Orten, Fähren nach Nusa Penida / Gilis | da: Richtwerte (Schnellboot über Sanur); Buchungslinks **[Nutzer]** Partnerprogramme F28 |
+| Flughafen → Gegend: Fahrzeit und Richtpreis, Fahrer vorbuchen oder Grab/Gojek | da: Richtwert je Fahrt (Zeit und Preis aus der Entfernung) und Route bei Google Maps |
+| Zwischen den Orten, Fähren nach Nusa Penida / Gilis | da: Richtwerte (Schnellboot über Sanur) |
 | Roller, Fahrer pro Tag | Hinweise |
 
 ## 5. Erleben
@@ -76,14 +81,17 @@ wirklich bucht; FairStay sagt vorher ehrlich, ob der Preis gut ist.
 
 | Kann | Stand |
 |---|---|
-| Impressum, Datenschutz | **[Nutzer]** F29, dringend seit die Seite öffentlich ist |
-| Partnerprogramme (Booking.com, Travelpayouts, Touren) — verdient Geld, Preis bleibt gleich | **[Nutzer]** F28, A4 |
+| Impressum, Datenschutz | da im Fuß der Seite; die Angaben zum Anbieter trägt nur der Betreiber ein (Variable `FAIRSTAY_IMPRESSUM`, **[Nutzer]** F29) |
+| Partnerprogramme (Booking.com, Travelpayouts, Touren) | gestrichen (bräuchten Konten); alle Links sind normale Links |
 | Englische Fassung, Suchmaschinen | **[Session]** E23, E25 |
 
-## Was am meisten fehlt und nur der Betreiber freischalten kann
+## Was nur der Betreiber tun kann
 
-1. **Travelpayouts** (kostenlos, A4): echte Flüge mit Zeiten, Airlines und Buchungslink, jeder Abflughafen,
-   Kalender Hin × Rück live. Ohne Token zeigt die Seite nur, was Google Flights' Preiskalender über SerpApi
-   (2 Suchen am Tag) liefert.
-2. **Cloudflare** (kostenlos, L1): Preise für genau die gewählten Daten, statt Richtwerten.
-3. **Impressum und Datenschutz** (F29) und die Frage der Fotos (E26), bevor die Seite beworben wird.
+1. **Impressum** (F29): Name, Anschrift und Kontakt als Repository-Variable `FAIRSTAY_IMPRESSUM` eintragen
+   (eine Angabe je Zeile; kein Konto nötig, steht dann öffentlich auf der Seite, nicht im Code).
+2. **Am Handy prüfen** (E35): die Links zu Booking.com, Airbnb, Google Flights, Skyscanner, Aviasales, Google
+   Maps und GetYourGuide einmal antippen.
+
+Gestrichen nach der Vorgabe: Travelpayouts (A4), Cloudflare (L1), Partnerprogramme (F28), Airbnb-Daten über
+bezahlte Dienste. Damit bleiben Preise für genau die gewählten Daten beim Anbieter hinter dem Knopf; die Seite
+selbst zeigt die Preise der Läufe (Xotelo viermal am Tag) mit ihrem Alter.

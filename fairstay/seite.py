@@ -25,6 +25,10 @@ from .modell import (AUSREISSER, BESTAETIGT, BESTAETIGT_BAND, EIGENABSCHLAG_TOP,
                      NACHBARN, SCHWELLEN, SEGMENT_NAMEN, STUFEN, ZU_GUT, Ergebnis, Unterkunft)
 
 STEUER = 0.21  # Bali's hotel tax and service, often missing in TripAdvisor's rates
+# Photos of the properties (Google's and TripAdvisor's image servers): off. Their rights lie with hosts, guests and
+# the platforms and are not cleared for this page; the operator wants nothing that is not clearly allowed. The page
+# then draws a picture of the area. The addresses stay in the store (`Unterkunft.bild`) for a licensed future.
+FREMDE_FOTOS = False
 # what a visitor should know to choose an area
 GEGEND_TEXT = {g.id: g.text for g in GEGENDEN}
 GEGEND_TEIL = {g.id: g.teil for g in GEGENDEN}
@@ -63,7 +67,8 @@ class Katalog:
     nummer: dict[str, int] = field(default_factory=dict)  # property id (either source) -> index in orte
 
 
-def katalog(unterkuenfte: dict[str, Unterkunft], ergebnisse: list[Ergebnis], paare: dict[str, str]) -> Katalog:
+def katalog(unterkuenfte: dict[str, Unterkunft], ergebnisse: list[Ergebnis], paare: dict[str, str],
+            fotos: bool = FREMDE_FOTOS) -> Katalog:
     """Every TripAdvisor property (the live search can ask each of them for any dates) and every Google
     property with a current offer. The TripAdvisor entry takes the Google token of its pair for the link."""
     k = Katalog()
@@ -98,7 +103,7 @@ def katalog(unterkuenfte: dict[str, Unterkunft], ergebnisse: list[Ergebnis], paa
             "lon": round(u.lon, 5) if _auf_der_karte(u) else None,
             "ta": _ta_schluessel(u), "g": token, "tal": ta_link.get(u.id, ""),
             "normal": round(n, 2) if n else None,
-            "bild": u.bild or (partner.bild if partner else ""),
+            "bild": (u.bild or (partner.bild if partner else "")) if fotos else "",
         }))
     return k
 
@@ -269,7 +274,7 @@ def _js(name: str) -> str:
 def bauen(ergebnisse: list[Ergebnis], stand: datetime, demo: bool, booking_aid: str | None = None,
           flug_ergebnisse: list | None = None, flug_marker: str | None = None, flug_stand: datetime | None = None,
           strand_quelle: str = "", kueste: list | None = None, unterkuenfte: dict[str, Unterkunft] | None = None,
-          paare: dict[str, str] | None = None, live_url: str = "") -> str:
+          paare: dict[str, str] | None = None, live_url: str = "", impressum: str = "") -> str:
     """The page. `unterkuenfte` (all known properties, after the corrections of the run) widens the catalog
     for the live search; without it the catalog holds the properties of `ergebnisse`."""
     if unterkuenfte is None:
@@ -290,6 +295,8 @@ def bauen(ergebnisse: list[Ergebnis], stand: datetime, demo: bool, booking_aid: 
         "stand": stand.isoformat(timespec="minutes") if stand else "",
         "live": live,
         "partner": {"booking": booking_aid or "", "tp": flug_marker or ""},
+        # the operator's details (repository variable FAIRSTAY_IMPRESSUM, one line each), shown as text only
+        "impressum": [z.strip()[:200] for z in impressum.splitlines() if z.strip()][:15],
         # id, name, text, island part, centre (for the transfer guide of the trip planner)
         "gegenden": [[g, GEGEND_NAMEN.get(g, g.title()), GEGEND_TEXT.get(g, ""), GEGEND_TEIL.get(g, ""),
                       [round(x, 3) for x in NACH_ID[g].mitte] if g in NACH_ID else None]

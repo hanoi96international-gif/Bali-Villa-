@@ -556,8 +556,11 @@ def test_fotos_nur_von_den_bildservern_der_quellen(tmp_path):
     (ordner / "xotelo-kaputt.json").write_text("nicht json")
     assert xotelo.einlesen(tmp_path / "roh", speicher) == 1
     assert speicher.unterkuenfte()[ohne.id].bild.endswith("aston-canggu-beach-resort.jpg")
-    k = seite.katalog(speicher.unterkuenfte(), [], {})
+    k = seite.katalog(speicher.unterkuenfte(), [], {}, fotos=True)
     assert {o["id"]: o["bild"] for o in k.orte}[ohne.id].endswith("aston-canggu-beach-resort.jpg")
+    # the page shows no foreign photos while their rights are not cleared
+    assert seite.FREMDE_FOTOS is False
+    assert not any("bild" in o for o in seite.katalog(speicher.unterkuenfte(), [], {}).orte)
 
 
 def _eintrag(liste_ort, ort, nummer, name="Hotel", note=4.5):

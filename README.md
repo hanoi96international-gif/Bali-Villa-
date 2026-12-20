@@ -8,20 +8,26 @@ Seit 20.12.2026 genauso für **Flüge nach Bali** (Abflug in Deutschland, Wien, 
 
 ## Datenquellen: alle kostenlos
 
+**Vorgabe des Betreibers (20.12.2026):** „Nix verbotenes / Und es muss alles kostenlos ohne andere Accounts
+gehen“. Genutzt werden deshalb nur Quellen, die nichts kosten, kein eigenes Konto brauchen und deren Bedingungen
+das Abfragen nicht verbieten: Xotelo, OpenStreetMap (über Overture Maps) und der schon vorhandene Gratiszugang
+bei SerpApi; dazu GitHub für Code, Läufe und Seite. Kein Auslesen fremder Seiten (Airbnb, Booking.com, Google),
+keine bezahlten Dienste, keine Partnerprogramme. Code für Travelpayouts und den Live-Vermittler bei Cloudflare
+ist da, bleibt aber ohne Konto still (nichts zu tun).
+
 | Quelle | Wofür | Kosten, Grenzen | Was es braucht |
 |---|---|---|---|
 | [Xotelo](https://xotelo.com) | Unterkünfte: Tripadvisors ganze Liste für alle 37 Gegenden von Bali, Echtzeitpreise aller Buchungsseiten (Agoda, Booking.com, Expedia, Trip.com …) | kostenlos, ohne Schlüssel und Suchlimit; etwa 2–4 s je Unterkunft, der Lauf fragt langsam | nichts |
 | SerpApi (Google Hotels) | Ferienvillen (bei Tripadvisor selten), Hotelsterne, Prüfung der besten Angebote | 250 Suchen im Monat gratis | Secret `SERPAPI_KEY` (da) |
 | SerpApi (Google Flights) | Preiskalender: 1 Suche = Preis für jeden Abflugtag bis Ende nächsten Monats | aus denselben 250 Suchen, 2 am Tag | Secret `SERPAPI_KEY` (da) |
-| Travelpayouts (Aviasales) | Flüge: günstigste Preise der letzten 48 Stunden, mit Airline, Umstiegen, Reisezeit | kostenlos für Partner, ohne Suchlimit; Partnerlinks bringen Provision | Anmeldung (siehe unten) |
+| Travelpayouts (Aviasales) | Flüge: günstigste Preise der letzten 48 Stunden, mit Airline, Umstiegen, Reisezeit | kostenlos, aber nur mit Partnerkonto | **nicht genutzt** (braucht ein Konto, siehe unten) |
 | OpenStreetMap (über [Overture Maps](https://overturemaps.org), sonst Overpass oder ohsome) | Gehminuten zum Strand für jede Unterkunft | kostenlos, einmal im Monat, © OpenStreetMap-Mitwirkende (ODbL) | nichts (im Lauf wird dafür `pyarrow` installiert) |
 
 **Geprüft am 20.12.2026:** Xotelo live (Canggu: 1.237 Unterkünfte, Preise für 38 von 40 gefragten;
 Uluwatu, Seminyak, Ubud über ihre Tripadvisor-Orte), das Format des Google-Flights-Kalenders an der Doku von
 SerpApi, eine echte Antwort des Kalenders (FRA, 42 Abflugtage; MUC am selben Tag leer, „Fully empty“), die
-Strände über Overture Maps (159 Strände, 108 MB in 55 s). **Noch nicht geprüft:** eine echte Antwort von
-Travelpayouts (braucht einen Token; der Leser folgt den öffentlichen Client-Bibliotheken und nimmt nur, was da
-ist). Overpass war vom GitHub-Runner aus zweimal nicht erreichbar (overpass-api.de ohne Netz oder 502, die
+Strände über Overture Maps (159 Strände, 108 MB in 55 s). Travelpayouts ist nicht eingerichtet (braucht ein
+Konto); sein Leser folgt den öffentlichen Client-Bibliotheken und ist an keiner echten Antwort geprüft. Overpass war vom GitHub-Runner aus zweimal nicht erreichbar (overpass-api.de ohne Netz oder 502, die
 Spiegel mit HTML statt JSON) und antwortete einmal (14:02 UTC); es ist deshalb nur der Ausweg, mit allen Servern
 je per POST und GET, danach ohsome (Uni Heidelberg, nur Strände).
 
@@ -80,7 +86,7 @@ Uluwatu, 20.12.2026; vorher waren 9 von 162 Karten „sehr gute Preise“, die m
 2021), listet nicht bei Google Hotels (keiner der 1.430 Preise vom 20.12.2026 kam von Airbnb, auch Tripadvisors
 Preisvergleich führt Airbnb nicht) und verbietet in seinen Nutzungsbedingungen das automatische Auslesen seiner
 Seiten. Dienste, die Airbnb trotzdem auslesen (etwa Scraper bei Apify), kosten Geld und verlagern nur das Problem;
-für eine öffentliche Seite wäre das ein rechtliches Risiko. Deshalb führt die Seite zweimal zu Airbnbs eigener
+für eine öffentliche Seite wäre das ein rechtliches Risiko, und der Betreiber hat es ausgeschlossen (Vorgabe oben). Deshalb führt die Seite zweimal zu Airbnbs eigener
 Suche, mit allem, was der Besucher schon gewählt hat: In der Ergebnisliste steht nach der vierten Karte „Auch
 bei Airbnb suchen“ (Gegend, Daten, Erwachsene, Kinder, Babys, nur ganze Unterkünfte, Schlafzimmer aus dem Filter
 oder halb so viele wie Personen, eigener Pool, Budget; `links.airbnbSuche`), und jede Villenkarte hat den Link
@@ -93,19 +99,16 @@ ist, verrät die Antwort nicht (die erkennbaren waren Booking.com).
 **Verworfen, mit Grund (Stand 20.12.2026):** Amadeus Self-Service (am 17.7.2026 eingestellt), Hotellook von
 Travelpayouts (20.10.2025 eingestellt), Kiwi.com Tequila (seit 2024 nur auf Einladung), liteAPI/Nuitée (Suchen nur
 gratis, solange auch gebucht wird), Booking.com Demand API (nur für Managed Affiliate Partner mit Vertrag), Agoda
-Lite API (nach Aufnahme ins Partnerprogramm, mit fertiger Website möglich: der nächste Schritt für den Start),
+Lite API (nur nach Aufnahme ins Partnerprogramm, also mit Konto: nach der Vorgabe oben nicht),
 Google oder Booking.com selbst auslesen (verstößt gegen deren Bedingungen). Xotelo ist kein offizieller Dienst
 von Tripadvisor: Vor einem kommerziellen Start den Betreiber fragen oder dessen bezahlten Zugang nutzen.
 
-### Flüge kostenlos über Travelpayouts (einmalig, nur du)
+### Travelpayouts (im Code, nicht eingerichtet)
 
-1. Auf travelpayouts.com ein Partnerkonto anlegen und das Programm **Aviasales** verbinden.
-2. Im Profil unter „API token“ den Token kopieren und im Repository unter *Settings → Secrets and variables →
-   Actions → Secrets* als `TRAVELPAYOUTS_TOKEN` speichern.
-3. Optional die Partner-ID („marker“) als Variable `FAIRSTAY_TP_MARKER` speichern: Dann sind die Links zu
-   Aviasales Partnerlinks und die Seite kennzeichnet sie.
-4. *Actions → Preise sammeln → Run workflow* mit Modus **fluege**: holt nur Flüge (Travelpayouts kostenlos, dazu
-   2 Kalender-Suchen bei SerpApi).
+Travelpayouts gäbe Flugpreise ohne Suchlimit, verlangt aber ein Partnerkonto (Token als Secret
+`TRAVELPAYOUTS_TOKEN`, Partner-ID als Variable `FAIRSTAY_TP_MARKER`). Nach der Vorgabe oben bleibt es aus: ohne
+Token fragt der Lauf nur den Google-Flights-Kalender über SerpApi (2 Suchen am Tag), und die Seite verlinkt
+Aviasales, Skyscanner und Google Flights als normale Links mit Strecke, Daten und Reisenden.
 
 ## Flugpreise bewerten
 
@@ -200,12 +203,11 @@ eigenem Kalender und Karte.
 - **Karte** (am Rechner neben der Liste, am Handy statt der Liste): für ganz Bali eine Blase je Gegend mit dem
   günstigsten Preis (antippen wählt die Gegend), in einer Gegend Preisschilder für die besten Angebote und
   Punkte für die übrigen; antippen zeigt eine Vorschau. Küste aus `straende.json`, keine fremden Kacheln.
-- **Fotos** nur nach Zustimmung (Hinweis über den Ergebnissen, später im Fuß abschaltbar; gespeichert im
-  Browser): Die Seite speichert nur die Adresse des Fotos bei Google (`lh3.googleusercontent.com`) oder
-  Tripadvisor (`dynamic-media-cdn.tripadvisor.com`, nur diese beiden, `modell.bild_link`), der Browser des
-  Besuchers lädt es dort, ohne Referrer. Ohne Zustimmung, oder wenn ein Foto nicht lädt, zeigt die Karte ein
-  gezeichnetes Bild der Gegend (Strand, Klippe, Reisfelder). Ob das Einbinden fremder Fotos so erlaubt ist,
-  entscheidet der Betreiber (siehe „Ehrlich“); ohne Zustimmung lädt die Seite nichts von fremden Servern.
+- **Bilder**: gezeichnete Bilder je Gegend (Strand, Klippe, Reisfelder), keine Fotos der Unterkünfte. Fotos von
+  Google und Tripadvisor einzubinden ist eingebaut (nur nach Zustimmung des Besuchers, ohne Referrer, nur
+  `lh3.googleusercontent.com` und `dynamic-media-cdn.tripadvisor.com`, `modell.bild_link`), aber abgeschaltet
+  (`seite.FREMDE_FOTOS = False`): Die Bedingungen der Anbieter und die Rechte der Gastgeber erlauben es nicht
+  sicher (Vorgabe „nichts Verbotenes“). Damit lädt die Seite nichts von fremden Servern; die FAQ erklärt es.
 - **Villen** erscheinen nur, wenn genug Schlafzimmer da sind (höchstens 2 Personen je Schlafzimmer; Babys
   zählen nicht); Hotels werden mit der gewählten Zahl Zimmer gerechnet.
 - **Preise**: Mit dem Live-Vermittler (unten) fragt die Seite die Buchungsseiten in diesem Moment nach den
@@ -218,8 +220,8 @@ eigenem Kalender und Karte.
   mittel, teuer; Tippen setzt den Hinflug), eine **Tabelle Hinflug × Rückflug** (7 × 7 Tage um die gewählten
   Daten, jede Zelle der günstigste gesehene Preis für genau dieses Paar, die günstigste markiert; Tippen übernimmt
   beide Daten), darunter die **günstigsten Termine** als Liste, und bewertete Reisen aus der Preisgeschichte (Abflug ±3 Tage,
-  ähnlich lang; nur Economy) als Karten mit Strecke, Stufe, Skala und Preis für alle Reisenden. Mit Vermittler
-  und Travelpayouts-Token auch Tarife für genau die gewählten Tage.
+  ähnlich lang; nur Economy) als Karten mit Strecke, Stufe, Skala und Preis für alle Reisenden. Tarife für genau
+  die gewählten Tage zeigt der Anbieter hinter dem Knopf (live).
 
 - **Meine Reise** (dritter Reiter, `?suche=reise`): ein Reiseplan von A bis Z, gespeichert nur im Browser
   (`localStorage` `fairstay-reise`). Herz auf jeder Unterkunft, „Für meine Reise merken“ in der Detailansicht, Herz
@@ -241,19 +243,32 @@ eigenem Kalender und Karte.
   Aufenthalt). Die Links zu Google Maps (`api=1`) und GetYourGuide (`/s/?q=`) baut `links.js`; aus der Sandbox
   ließ sich keiner öffnen.
 
-Die Fotos kommen aus den Antworten, die ohnehin gespeichert werden (`images[].thumbnail` bei Google,
-`image` in Xotelos Liste); `python -m fairstay einlesen` liest sie für schon bekannte Unterkünfte nach.
+Die Adressen der Fotos stehen weiter in der Datenbank (`images[].thumbnail` bei Google, `image` in Xotelos
+Liste; `python -m fairstay einlesen` liest sie nach), kommen aber nicht in die Seite, solange `FREMDE_FOTOS`
+aus ist.
+
+- **Impressum und Datenschutz** im Fuß der Seite (ein Fenster, `rechtZeigen`). Die Angaben zum Anbieter kommen
+  aus der Repository-Variable `FAIRSTAY_IMPRESSUM` (*Settings → Secrets and variables → Actions → Variables →
+  New repository variable*, eine Angabe je Zeile: Name, Anschrift, Kontakt; höchstens 15 Zeilen). Sie stehen
+  dann öffentlich auf der Seite, wie es das Impressum verlangt, aber nicht im Code. Ohne Variable steht dort „Die
+  Angaben zum Anbieter folgen“. Die Datenschutzerklärung beschreibt, was die Seite wirklich tut (Hosting bei
+  GitHub Pages, nur `localStorage`, keine Cookies, keine Fotos fremder Server, Links zu Anbietern, geteilte
+  Reisepläne nur in der Adresse); sie ist ein sorgfältiger Entwurf, keine Rechtsberatung.
 
 Die Formate der Links stehen in `fairstay/links.js`; Google Flights ist Byte für Byte wie `seite.google_flights`
 (Test), die Reisenden als wiederholtes Feld 8 (1 Erwachsener, 2 Kind, 4 Baby auf dem Schoß), die Klasse als
 Feld 9. Aus der Sandbox ließ sich keiner der Anbieter öffnen: einmal am Handy antippen.
 
-### Live-Preise (einmalig, nur du)
+### Live-Preise (im Code, nicht eingerichtet)
 
-Der Browser kann Xotelo nicht direkt fragen (Xotelo sendet keinen CORS-Kopf, geprüft am 20.12.2026), und der
-Travelpayouts-Token darf nicht in die Seite. Dafür gibt es einen kleinen Vermittler, `live/worker.js`, der
-kostenlos bei Cloudflare läuft (Gratis-Tarif: 100.000 Aufrufe am Tag). Er beantwortet nur Anfragen der eigenen
-Seite, prüft jede Eingabe, fragt höchstens 20 Unterkünfte je Aufruf und merkt sich Antworten 30 Minuten.
+Die Preise auf der Seite sind die der Läufe: Xotelo viermal am Tag, die Seite nimmt je Unterkunft das neueste
+Angebot der letzten 26 Stunden und nennt sein Alter; den Preis in diesem Moment zeigt der Anbieter hinter dem
+Knopf. Echte Live-Preise in der Seite gingen nur über einen Vermittler, weil der Browser Xotelo nicht direkt
+fragen kann (Xotelo sendet keinen CORS-Kopf, geprüft am 20.12.2026). Den gibt es (`live/worker.js`, Tests mit
+`node --test live/worker.test.mjs`), er bräuchte aber ein Konto bei Cloudflare und ist deshalb nach der
+Vorgabe oben **nicht eingerichtet**; ohne die Secrets überspringt der Workflow den Schritt, und die Seite fragt
+nichts live. Er beantwortet nur Anfragen der eigenen Seite, prüft jede Eingabe, fragt höchstens 20 Unterkünfte
+je Aufruf und merkt sich Antworten 30 Minuten. Falls die Vorgabe sich einmal ändert, die Schritte:
 
 1. Kostenloses Konto bei [Cloudflare](https://dash.cloudflare.com/sign-up) anlegen.
 2. Im Dashboard *Workers & Pages* öffnen und eine **workers.dev-Subdomain** wählen (fragt Cloudflare beim ersten
@@ -286,8 +301,8 @@ eine Detail-Abfrage je Angebot): Ausgebuchte verschwinden von der Seite, freie b
 außerdem ihre Seite bei Google Hotels (die Reisedaten wählt man dort). Angebote mit Anreise in der Vergangenheit
 blendet die Seite aus. Mit einer Partner-ID von Booking.com als Repository-Variable
 `FAIRSTAY_BOOKING_AID` (*Settings → Secrets and variables → Actions → Variables*) kommen Partnerlinks zu
-Booking.com dazu, und die Seite kennzeichnet sie. Vor einem echten Start fehlen noch ein Impressum und eine
-Datenschutzerklärung.
+Booking.com dazu, und die Seite kennzeichnet sie (braucht ein Partnerkonto: nach der Vorgabe oben nicht
+genutzt). Impressum und Datenschutz: siehe „Website“.
 
 ## Preise sammeln mit GitHub Actions
 
@@ -310,7 +325,8 @@ letzten 14 Tage, ohne Schlüssel) und `seite/index.html` (die bewertete Seite).
      Hotels einer Sterneklasse in einer Gegend (beides reihum, siehe „Hotelsterne“) und Villen in Canggu mit je
      2 Seiten (4 Suchen), die 2 besten Angebote einzeln prüfen (2 Suchen), Google-Flights-Preiskalender für
      2 Abflughäfen, reihum (2 Suchen; Reisen zu 14 Tagen, jeder dritte Kalender zu 21 Tagen).
-   - **Travelpayouts** (kostenlos, nur mit `TRAVELPAYOUTS_TOKEN`): Flüge von allen Abflughäfen, 3 Monate.
+   - **Travelpayouts** (nur mit `TRAVELPAYOUTS_TOKEN`, braucht ein Konto: nicht eingerichtet): Flüge von allen
+     Abflughäfen, 3 Monate.
    - **OpenStreetMap**: Strände, wenn die Datei älter als 30 Tage ist.
 
    Variablen (*Settings → Secrets and variables → Actions → Variables*): `FAIRSTAY_ANREISETAGE` (z. B. `1,3`;
@@ -367,7 +383,6 @@ Was die echten Daten zeigen:
 - Die Entfernung zum Strand ist bei den meisten Unterkünften eine Schätzung aus OpenStreetMap, das Kennzeichen
   „Luxus“ ist vorläufig. Die Bewertung wird erst nach einigen Wochen gesammelter Preise gut, weil der eigene
   Normalpreis eine Preisgeschichte braucht.
-- Fotos: Die Seite kopiert keine Fotos, sie bindet die Vorschaubilder von Google und Tripadvisor erst nach
-  Zustimmung des Besuchers ein. Ob die Anbieter das erlauben (Nutzungsbedingungen, Urheberrecht der Gastgeber),
-  ist nicht geklärt; im Zweifel bleibt es bei den gezeichneten Bildern (ohne Zustimmung lädt die Seite keine
-  fremden Inhalte).
+- Fotos: Die Seite zeigt keine Fotos der Unterkünfte, nur gezeichnete Bilder je Gegend. Das Einbinden der
+  Vorschaubilder von Google und Tripadvisor ist eingebaut, aber abgeschaltet (`seite.FREMDE_FOTOS`), weil
+  nicht geklärt ist, ob die Anbieter und die Gastgeber (Urheberrecht) das erlauben.

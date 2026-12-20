@@ -6,6 +6,11 @@
   allem, was gedruckt oder gespeichert wird.
 - Das Konzept (Segmente, fairer Preis, Deal-Regeln, Zahlen, Fahrplan) steht im Claude-Dokument
   „Geschäftskonzept: Last-Minute-Unterkünfte auf Bali“ des Nutzers.
+- **Vorgabe des Nutzers (20.12.2026), gilt für alles:** „Nix verbotenes / Und es muss alles kostenlos ohne andere
+  Accounts gehen“. Erlaubt sind nur GitHub (Repo, Actions, Pages) und der vorhandene Gratiszugang bei SerpApi,
+  dazu Quellen ohne Konto, deren Bedingungen das Abfragen nicht verbieten (Xotelo, OpenStreetMap/Overture).
+  Nicht vorschlagen: neue Konten (Cloudflare, Travelpayouts, Partnerprogramme, Apify u. a.), bezahlte Dienste,
+  Auslesen fremder Seiten (Airbnb, Booking.com, Google), fremde Fotos ohne geklärte Rechte.
 
 ## Aufbau
 
@@ -27,7 +32,28 @@
   Seite, 0 Suchen; läuft auch bei jedem Push von Code, `live/` oder `kuratiert.json` auf den Standard-Branch).
   Zeitpläne: 22:23 UTC `klein`, 03:53/09:53/15:53 UTC `xotelo` (MODUS hängt an `github.event.schedule`).
 
-## Übergabe (20.12.2026 nachts, siebter Stand): hier anfangen
+## Übergabe (20.12.2026 nachts, achter Stand): hier anfangen
+
+**Letzte Nachricht des Nutzers:** „Nix verbotenes / Und es muss alles kostenlos ohne andere Accounts gehen“ (Antwort
+auf die Frage nach bezahlten Airbnb-Daten über Apify: nein). Umgesetzt:
+- Vorgabe oben unter „Hinweise“, in README („Datenquellen“) und `ZIEL.md`. Gestrichen: L1 (Cloudflare), A4
+  (Travelpayouts), F28 (Partnerprogramme), Airbnb-Daten. Der Code dafür bleibt und tut ohne Secrets nichts.
+- **Fremde Fotos aus** (`seite.FREMDE_FOTOS = False`, `katalog(..., fotos=...)`): der Katalog hat kein `bild`, die
+  Seite zeigt nur gezeichnete Bilder, kein Foto-Hinweis, kein Schalter im Fuß; FAQ „Warum keine Fotos der
+  Unterkünfte?“ (`#frage-fotos`). Die Adressen bleiben in der Datenbank.
+- **Impressum und Datenschutz** (`dlg-recht`, `rechtZeigen`, Knöpfe im Fuß): Impressum aus der Repository-Variable
+  `FAIRSTAY_IMPRESSUM` (eine Angabe je Zeile, höchstens 15 zu 200 Zeichen; `seite.bauen(impressum=...)`,
+  `__main__`, Workflow-env); ohne Variable „Die Angaben zum Anbieter folgen“. Datenschutz beschreibt, was die Seite
+  tut (GitHub Pages, `localStorage`, geteilte Pläne, Live und Fotos nur, wenn an). Die Angaben trägt nur der
+  Nutzer ein; nie in den Code.
+- FAQ zum Geld: „Nein. Alle Links sind normale Links ohne Provision …“.
+- Geprüft: `python -m pytest -q tests` 72, 1 übersprungen; Seite in Chromium mit Beispiel-Impressum: kein `<img>`,
+  Fenster öffnet und springt zu Datenschutz, keine JS-Fehler; 710 KB.
+- **Offen, zuerst:** (1) Xotelo-Lauf 50671611131 auswerten (siehe siebter Stand). (2) B6, B7 (Sterne und Größe
+  ohne neue Quellen: `kuratiert.json`, OpenStreetMap). (3) E24 Preis-Alarm als RSS auf Pages, E23 Englisch, C20
+  im SerpApi-Budget. **[Nutzer]** F29 (`FAIRSTAY_IMPRESSUM` eintragen), E35 (am Handy antippen).
+
+## Übergabe (20.12.2026 nachts, siebter Stand)
 
 **Letzte Aufträge des Nutzers:** „Alles soweit sichern und alles was offen ist der Reihe nach arbeiten / … Die
 Seite muss mehr können / Flüge finden bis zur Buchung / Die Unterkünfte sind bei weitem nicht vollständig / … den
@@ -225,13 +251,8 @@ einige tägliche Läufe mit dem neuen Code. Nummern wie im ersten Stand; erledig
 
 ### L. Live-Preise (neu, fünfter Stand)
 
-L1. **[Nutzer]** Cloudflare-Konto, workers.dev-Subdomain, Secrets `CLOUDFLARE_API_TOKEN` (Vorlage „Edit
-    Cloudflare Workers“) und `CLOUDFLARE_ACCOUNT_ID` (README „Live-Preise“). **[Session]** danach den ersten Lauf
-    ansehen: Schritt „Live-Vermittler verteilen“, Adresse in `daten/live.txt`, Antwort von `<adresse>/`.
-L2. **[Session]** Mit echtem Vermittler prüfen, ob Xotelo Villen mit vielen Personen und rooms=1 noch Preise gibt
-    (im CORS-Test lieferte adults=4, rooms=1 fast nichts); sonst Villen mit rooms = Schlafzimmer fragen.
-L3. **[Session]** Last: eine Suche fragt bis 160 Unterkünfte bei Xotelo (8 parallel je Aufruf). Bei vielen
-    Besuchern Cache-Treffer zählen oder die Zahl senken.
+L1.–L3. ~~Cloudflare-Vermittler einrichten und prüfen~~ (gestrichen am 20.12.2026: braucht ein Konto, siehe
+    Vorgabe oben). `live/worker.js` bleibt im Code; ohne die Secrets überspringt der Workflow ihn.
 
 ### A. Inbetriebnahme
 
@@ -244,9 +265,8 @@ L3. **[Session]** Last: eine Suche fragt bis 160 Unterkünfte bei Xotelo (8 para
 3. ~~GitHub Pages einschalten~~ (erledigt vom Nutzer am 20.12.2026, Source „GitHub Actions“; erste
    Veröffentlichung 15:20 UTC, Lauf 50642942408). Die Seite: https://hanoi96international-gif.github.io/Bali-Villa-/
    (aus der Sandbox gesperrt; Stand über `gh api repos/…/deployments?environment=github-pages`).
-4. **[Nutzer]** Travelpayouts-Konto, Secret `TRAVELPAYOUTS_TOKEN`, Variable `FAIRSTAY_TP_MARKER` (README).
-   **[Session]** danach die erste echte Antwort gegen `flugdaten.aviasales_aus` prüfen, erfundene Fixture
-   `tests/fixtures/aviasales-prices-for-dates.json` durch eine echte ersetzen.
+4. ~~Travelpayouts~~ (gestrichen am 20.12.2026: braucht ein Konto). Die Fixture
+   `tests/fixtures/aviasales-prices-for-dates.json` bleibt erfunden.
 5. **[Session]** SerpApi-Budget: 8 Suchen am Tag sind 248 im Monat bei 250 gratis; jeder Lauf von Hand geht
    darüber (am 20.12. probe, klein, pruefen, fluege). Dann `FAIRSTAY_PRUEFEN` oder `FAIRSTAY_FLUG_SUCHEN` senken.
 
@@ -290,18 +310,17 @@ L3. **[Session]** Last: eine Suche fragt bis 160 Unterkünfte bei Xotelo (8 para
 ### E. Website
 
 23.–25. **[Session]** Englische Fassung, Preis-Alarm als RSS, Prüfung für Suchmaschinen (offen).
-26. **[Nutzer]** Fotos: eingebaut mit Zustimmung des Besuchers (sechster Stand), aber die Rechte sind nicht
-    geklärt (Bedingungen von Google und Tripadvisor, Urheber der Gastgeber). Bis dahin notfalls die Fotos im
-    Katalog leer lassen (`seite.py`, Feld `bild`), dann zeigt die Seite nur die gezeichneten Bilder.
+26. ~~Fotos~~: abgeschaltet (`seite.FREMDE_FOTOS = False`, achter Stand), weil die Rechte nicht geklärt sind.
+    Erlaubt wären nur Bilder mit freier Lizenz und Namensnennung (etwa Wikimedia Commons je Gegend).
 35. **[Nutzer]** Die neue Seite (fünfter Stand) am echten Handy ansehen: Suche mit Daten und Gästen, Flugsuche mit
     Reisenden und Klasse, und je einmal Booking.com, Airbnb, Google Flights, Skyscanner und Aviasales antippen:
     stehen dort die richtigen Daten und Personen? (Aus der Sandbox sind alle diese Seiten gesperrt.)
 
 ### F. Betrieb und Recht
 
-27.–29. **[Nutzer]** Xotelo fragen, Partnerprogramme, Impressum und Datenschutz (offen). Seit die Seite öffentlich
-    ist, ist das Impressum (Angaben des Betreibers) dringender; eine Session kann den Text vorbereiten, die Angaben
-    kommen vom Nutzer und gehören wegen des öffentlichen Repos nur auf ausdrücklichen Wunsch hinein.
+27. **[Nutzer]** Xotelo fragen (vor einem kommerziellen Start). 28. ~~Partnerprogramme~~ (gestrichen: Konten).
+29. Impressum und Datenschutz: auf der Seite (achter Stand). **[Nutzer]** trägt Name, Anschrift und Kontakt als
+    Repository-Variable `FAIRSTAY_IMPRESSUM` ein; nie in den Code (öffentliches Repo).
 30. ~~Zählzeile und Meldung bei gescheitertem Lauf~~ (`zaehlen`; Schritt „Lauf prüfen“ mit `python -m fairstay
     lauf`: fehlt Google Hotels oder Xotelo, wird der Lauf rot und GitHub mailt; Flüge nur Warnung). **[Session]**
     im nächsten täglichen Lauf ansehen, ob die Zusammenfassung stimmt.
