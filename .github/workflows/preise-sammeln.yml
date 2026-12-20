@@ -99,7 +99,8 @@ jobs:
           if [ -z "$SERPAPI_KEY" ]; then echo "Secret SERPAPI_KEY fehlt"; exit 1; fi
           case "$MODUS" in
             probe)   python -m fairstay sammeln --probe --gegenden canggu --roh daten/roh ;;
-            klein)   python -m fairstay sammeln --db daten/fairstay.sqlite --roh daten/roh --gegenden "$XOTELO_GEGENDEN" --reihum --anreisetage "$ANREISETAGE" ;;
+            klein)   python -m fairstay sammeln --db daten/fairstay.sqlite --roh daten/roh --gegenden canggu --anreisetage "$ANREISETAGE" \
+                       --hotel-gegenden "$XOTELO_GEGENDEN" ;;
             voll)    python -m fairstay sammeln --db daten/fairstay.sqlite --roh daten/roh ;;
             pruefen) ;;
           esac

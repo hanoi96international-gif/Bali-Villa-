@@ -133,14 +133,14 @@ def main(argv: list[str] | None = None) -> None:
     s = unter.add_parser("sammeln", help="Preise über SerpApi holen (braucht SERPAPI_KEY)")
     s.add_argument("--db", default="fairstay.sqlite")
     s.add_argument("--gegenden", default=",".join(serpapi.GEGENDEN))
+    s.add_argument("--hotel-gegenden", default="",
+                   help="die Hotelsuche (eine Sterneklasse am Tag) wechselt reihum zwischen diesen Gegenden")
     s.add_argument("--anreisetage", default=",".join(map(str, serpapi.ANREISE_TAGE)),
                    help="Tage bis zur Anreise, z. B. 0,3")
     s.add_argument("--suchen", default=",".join(serpapi.SUCHEN), help="hotels, villen")
     s.add_argument("--seiten", type=int, default=serpapi.SEITEN, help="Seiten je Suche, jede zählt als Suche")
     s.add_argument("--roh", help="Ordner für die Rohantworten (ohne Schlüssel, 14 Tage aufbewahrt)")
     s.add_argument("--probe", action="store_true", help="nur eine Suche, Aufbau der Antwort anzeigen")
-    s.add_argument("--reihum", action="store_true",
-                   help="von den Gegenden nur eine je Tag, reihum (mit der Sterneklasse alle 12 Paare in 12 Tagen)")
 
     e = unter.add_parser("einlesen", help="Rohantworten mit dem aktuellen Leser neu einlesen (kostet keine Suche)")
     e.add_argument("--db", default="fairstay.sqlite")
@@ -267,8 +267,6 @@ def main(argv: list[str] | None = None) -> None:
         return
 
     gegenden = [g for g in args.gegenden.split(",") if g]
-    if args.reihum:
-        gegenden = serpapi.reihum(gegenden, bali_heute())
     roh = Path(args.roh) if args.roh else None
     if args.probe:
         jetzt = datetime.now()
@@ -298,6 +296,7 @@ def main(argv: list[str] | None = None) -> None:
     anzahl = serpapi.sammeln(schluessel, speicher, gegenden=gegenden,
                              anreise_tage=tuple(int(t) for t in args.anreisetage.split(",") if t),
                              suchen=[x for x in args.suchen.split(",") if x], roh=roh, seiten=args.seiten,
+                             hotel_gegenden=[g for g in args.hotel_gegenden.split(",") if g] or None,
                              heute=bali_heute())
     print(f"{anzahl} Angebote gespeichert in {args.db}")
     speicher.close()

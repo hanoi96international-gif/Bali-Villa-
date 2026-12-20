@@ -38,9 +38,12 @@ anderes Zimmer oder schon vergeben. Bewertet wird dann der nächste Preis; die K
 wenn Google (dieselbe Unterkunft, erkannt an Name und Lage) oder `kuratiert.json` seine Klasse kennt; vorher
 zeigt die Seite nur seine Preise je Buchungsseite. Das gilt seit 20.12.2026 auch für Hotels aus Google ohne
 Klasse: Unter 23 „sehr guten Preisen“ waren drei solche gegen 4-Sterne-Hotels („Canggu Beach Inn - Loft“ für
-28 €). Die Google-Hotelsuche fragt jeden Tag eine andere Gegend und eine andere Klasse ab (2–3, 4, 5 Sterne),
-in 12 Tagen jedes Paar einmal; einmal bekannte Sterne bleiben gespeichert. Stand 20.12.2026: In Canggu kannte
-Google 21 von 63 Hotels aus Tripadvisors Liste (alle 21 Paare richtig), in den anderen Gegenden noch keins.
+28 €). Die Google-Hotelsuche fragt jeden Tag eine andere Klasse ab (2–3, 4, 5 Sterne) und alle drei Tage eine
+andere Gegend (Canggu, Seminyak, Uluwatu, Ubud); so kommen täglich rund 20 bis 40 Hotels mit Sternen dazu, und
+nach 12 Tagen war jede Gegend mit jeder Klasse dran. Einmal bekannte Sterne bleiben gespeichert. Im ersten
+Xotelo-Lauf (20.12.2026) kannte Google in Canggu 21 von 63 Hotels aus Tripadvisors Liste (alle 21 Paare
+richtig), in den anderen Gegenden noch keins; 225 bis 256 von 290 Angeboten (je nach Regel) warteten auf eine
+Klasse.
 
 **Noten** zählen erst ab 10 Bewertungen, für die Vergleichsgruppe wie für die Korrektur des fairen Preises: Eine
 10 von drei Gästen hob sonst den fairen Preis so wie eine 10 von dreihundert.
@@ -121,9 +124,9 @@ Bei Unterkünften aus Tripadvisor steht der Name wie dort (zum Beispiel „Aston
 
 Die Gehminuten zum Strand kommen, wenn nicht von Hand angegeben, aus Googles Antwort (Gehzeit zu einem Strand in
 der Nähe, gibt es selten) oder werden aus OpenStreetMap geschätzt: Luftlinie zum nächsten Strand × 1,3 bei
-75 m pro Minute plus 2 Minuten vom Zimmer auf den Sand, auf der Seite mit „ca.“. Gegen Googles Gehzeiten von
-7 Unterkünften in Canggu lag die Luftlinie allein immer zu kurz; mit den 2 Minuten halbiert sich der Fehler
-(im Mittel 2,1 statt 3,6 Minuten).
+75 m pro Minute plus 2 Minuten vom Zimmer auf den Sand, auf der Seite mit „ca.“. Geeicht an den 7 Unterkünften in
+Canggu, für die Google eine Gehzeit nennt: Die Luftlinie × 1,3 allein lag im Mittel 3,6 Minuten daneben (fast immer
+zu kurz), × 2 ohne Zugang 2,4 Minuten, × 1,3 mit den 2 Minuten 2,1 Minuten.
 
 ## Website
 
@@ -157,14 +160,12 @@ letzten 14 Tage, ohne Schlüssel) und `seite/index.html` (die bewertete Seite).
 2. *Actions → Preise sammeln → Run workflow* mit Modus **probe**: zwei Suchen, um Antwortformat und Seitenwechsel zu prüfen.
 3. Danach läuft er jeden Morgen (Bali-Zeit) im Modus **klein**:
    - **Xotelo** (kostenlos): je 100 Unterkünfte in Canggu, Seminyak, Uluwatu und Ubud, Anreise reihum
-     morgen, in 3 Tagen oder in einer Woche (etwa 25 Minuten, weil der Lauf den Gratis-Dienst schont;
-     Variable `FAIRSTAY_XOTELO_ANREISE`, Standard `1,3,7`).
+     morgen, in 3 Tagen oder in einer Woche (gut 17 Minuten am 20.12.2026: 303 Preise, weil der Lauf den
+     Gratis-Dienst schont; Variable `FAIRSTAY_XOTELO_ANREISE`, Standard `1,3,7`).
    - **SerpApi** (8 Suchen am Tag, rund 250 im Monat, passt ins Gratis-Paket; jeder Lauf von Hand zählt mit):
-     eine Gegend am Tag reihum (Canggu, Seminyak, Uluwatu, Ubud), Hotels einer Sterneklasse und Villen mit
-     je 2 Seiten (4 Suchen; so kennt die Seite nach 12 Tagen jede Gegend mit jeder Klasse einmal und kann die
-     Hotels aus Tripadvisors Liste bewerten), die 2 besten Angebote einzeln
-     prüfen (2 Suchen), Google-Flights-Preiskalender für 2 Abflughäfen, reihum (2 Suchen; Reisen zu 14 Tagen,
-     jeder dritte Kalender zu 21 Tagen).
+     Hotels einer Sterneklasse in einer Gegend (beides reihum, siehe „Hotelsterne“) und Villen in Canggu mit je
+     2 Seiten (4 Suchen), die 2 besten Angebote einzeln prüfen (2 Suchen), Google-Flights-Preiskalender für
+     2 Abflughäfen, reihum (2 Suchen; Reisen zu 14 Tagen, jeder dritte Kalender zu 21 Tagen).
    - **Travelpayouts** (kostenlos, nur mit `TRAVELPAYOUTS_TOKEN`): Flüge von allen Abflughäfen, 3 Monate.
    - **OpenStreetMap**: Strände, wenn die Datei älter als 30 Tage ist.
 

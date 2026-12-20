@@ -47,15 +47,15 @@ SUCHEN = {
 SEITEN = 2  # pages per search, about 20 results each; every page counts as one search at SerpApi
 # The hotel search asks one hotel class a day, in turn: the prices of most hotels come from Xotelo, which does
 # not know the class, and every Google answer adds the class of about 20 hotels (matched by name and place).
+# With several areas (hotel_gegenden) the area changes every three days: every area and class in 12 days.
+# First Xotelo run (20.12.2026): 225 of 290 offers without class, most in Seminyak, Uluwatu and Ubud, where
+# the daily Google search (Canggu only) never looked.
 KLASSEN = ("2,3", "4", "5")
-# The small daily run asks one area a day, in turn (reihum): with 4 areas and 3 classes every pair comes once
-# in 12 days. On 20.12.2026 Google had matched 21 of 63 TripAdvisor hotels in Canggu, none in the other areas,
-# and 256 of 290 TripAdvisor offers waited for a class.
 
 
-def reihum(gegenden: list[str], heute: date) -> list[str]:
-    """Today's area of the list."""
-    return [gegenden[heute.toordinal() % len(gegenden)]] if gegenden else []
+def klassen_gegend(gegenden: list[str], heute: date) -> str:
+    """The area of today's hotel search, in turn after all classes were asked."""
+    return gegenden[(heute.toordinal() // len(KLASSEN)) % len(gegenden)]
 PENSION_WOERTER = ("homestay", "guest house", "guesthouse", "losmen", "hostel")
 ZAHLWOERTER = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8}
 # "3BR", "3 BDR", "Three-Bedroom", "2 Bed Villa"
@@ -284,21 +284,25 @@ def preise_aus(prop: dict, naechte: int) -> tuple[dict[str, float], dict[str, st
 def sammeln(schluessel: str, speicher, jetzt: datetime | None = None, gegenden: list[str] | None = None,
             abruf: Abruf = http_abruf, protokoll: Callable[[str], None] = print,
             anreise_tage: tuple[int, ...] = ANREISE_TAGE, suchen: list[str] | None = None,
-            roh: Path | None = None, seiten: int = SEITEN, heute: date | None = None) -> int:
-    """One collection run; returns the number of stored offers. Arrivals count from `heute`, the date on
-    Bali (the daily run at 22:23 UTC is already the next morning there), else from the date of `jetzt`."""
+            roh: Path | None = None, seiten: int = SEITEN, hotel_gegenden: list[str] | None = None,
+            heute: date | None = None) -> int:
+    """One collection run; returns the number of stored offers. With hotel_gegenden the hotel search asks
+    today's area of these (klassen_gegend) instead of each of `gegenden`; the villa search stays. Days count from
+    `heute`, the date on Bali (the daily run at 22:23 UTC is already the next morning there), else from `jetzt`."""
     jetzt = jetzt or datetime.now()
+    tag = heute or jetzt.date()
     gezaehlt = 0
-    for gegend in gegenden or list(GEGENDEN):
+    for gebiet in gegenden or list(GEGENDEN):
         for tage in anreise_tage:
-            anreise = (heute or jetzt.date()) + timedelta(days=tage)
+            anreise = tag + timedelta(days=tage)
             for suche in suchen or list(SUCHEN):
+                gegend = klassen_gegend(hotel_gegenden, tag) if suche == "hotels" and hotel_gegenden \
+                    else gebiet
                 weiter = None
                 for seite in range(1, seiten + 1):
                     name = f"{gegend}-{anreise}-{suche}-{seite}"
                     try:
-                        antwort = abruf(such_parameter(gegend, anreise, NAECHTE, suche, schluessel, weiter,
-                                                       jetzt.date()))
+                        antwort = abruf(such_parameter(gegend, anreise, NAECHTE, suche, schluessel, weiter, tag))
                     except Exception as fehler:  # one failed search must not stop the run
                         text = entschaerfen(str(fehler), schluessel)
                         protokoll(f"{name}: {type(fehler).__name__} {text}".strip())

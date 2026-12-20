@@ -54,7 +54,11 @@ OVERTURE_TYP = "theme=base/type=land/"
 BALI = (-8.90, 114.40, -8.05, 115.75)  # south, west, north, east
 ABFRAGE = ('[out:json][timeout:120];(way["natural"="beach"]({b});relation["natural"="beach"]({b});'
            'node["natural"="beach"]({b});way["natural"="cliff"]({b}););out geom;')
-UMWEG = 1.3  # streets are longer than the straight line
+# Streets are longer than the straight line. Calibrated on the 7 stays (Canggu) for which Google names a walking
+# time to the beach (20.12.2026), with the outlines densified to DICHTE_M: 1.3 plus ZUGANG_MINUTEN missed by 2.1
+# minutes on average (median -1), 2.0 without access minutes by 2.4 (median -1), 1.3 alone by 3.6 (median -3).
+# Single stays still differ by up to 5 minutes: Google walks to a named beach, not the nearest sand.
+UMWEG = 1.3
 METER_PRO_MINUTE = 75
 ZUGANG_MINUTEN = 2  # out of the property, across the road and the sand: Google's short walks need it
 MAX_MINUTEN = 40  # farther than this, nobody walks to the beach: no value

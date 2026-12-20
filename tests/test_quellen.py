@@ -189,7 +189,7 @@ def test_straende_von_openstreetmap(tmp_path):
     # repeated corner counts once
     assert len(punkte) == 11 and [-8.659, 115.1295] in punkte and [-8.6581, 115.1285] in punkte
     nah = strand.gehminuten(-8.6560, 115.1310, punkte)  # about 400 m inland of Batu Bolong
-    assert 7 <= nah <= 10
+    assert 7 <= nah <= 10  # 400 m straight line, 1.3 times on the streets at 75 m a minute, 2 to get out
     assert strand.gehminuten(-8.5069, 115.2625, punkte) is None  # Ubud: no walk to the beach
     unterkuenfte = {"a": Unterkunft("a", "A", "canggu", "villa", lat=-8.6560, lon=115.1310),
                     "b": Unterkunft("b", "B", "canggu", "villa", lat=-8.6560, lon=115.1310, strand_minuten=3),
@@ -316,17 +316,6 @@ def test_straende_zweite_quelle(tmp_path):
     assert not (tmp_path / "x.json").exists()
 
 
-def test_gegend_und_klasse_reihum():
-    gegenden = ["canggu", "seminyak", "uluwatu", "ubud"]
-    paare = set()
-    for i in range(12):
-        tag = date(2026, 12, 20) + timedelta(days=i)
-        [gegend] = serpapi.reihum(gegenden, tag)
-        paare.add((gegend, serpapi.such_parameter(gegend, ANREISE, 3, "hotels", "k", heute=tag)["hotel_class"]))
-    assert len(paare) == 12  # every area with every class once in 12 days
-    assert serpapi.such_parameter("seminyak", ANREISE, 3, "villen", "k")["q"] == "Seminyak, Bali"
-
-
 def test_hotelklasse_reihum():
     p1 = serpapi.such_parameter("canggu", ANREISE, 3, "hotels", "k", heute=date(2026, 12, 20))
     p2 = serpapi.such_parameter("canggu", ANREISE, 3, "hotels", "k", heute=date(2026, 12, 21))
@@ -369,7 +358,7 @@ def test_ganzer_ablauf_mit_fixtures(tmp_path):
     n_fluege = flugdaten.sammeln(s, ["FRA"], "google", "k", jetzt=JETZT, abruf=lambda url, p: kalender,
                                  protokoll=lambda _: None, heute=date(2026, 12, 21))
     s.close()
-    assert n_google > 10 and n_xotelo == 1 and n_fluege == 5
+    assert n_google > 10 and n_xotelo == 1 and n_fluege == 4
     osm = json.loads((FIXTURES / "osm-straende.json").read_text())
     straende = tmp_path / "straende.json"
     strand.holen(straende, heute=date(2026, 12, 21), protokoll=lambda _: None,
@@ -384,7 +373,7 @@ def test_ganzer_ablauf_mit_fixtures(tmp_path):
     karten = seite_daten["karten"]
     assert {k["quelle"] for k in karten} == {"google", "xotelo"}
     assert len({k["id"] for k in karten}) == len(karten)  # one card per offer
-    assert len(seite_daten["fluege"]) == 5 and "Lage der Strände" in html
+    assert len(seite_daten["fluege"]) == 4 and "Lage der Strände" in html
     aston = next(k for k in karten if k["name"] == "Aston Canggu Beach Resort")
     assert aston["steuer_text"] and aston["stufe"] == "keine"  # a hotel without known class
 
@@ -434,3 +423,30 @@ def test_straende_ausweichen_und_geojson(tmp_path):
     alt = tmp_path / "alt.json"
     alt.write_text(json.dumps({"stand": "2026-12-20", "server": "overpass-api.de", "punkte": [[-8.6, 115.1]]}))
     assert not strand.aktuell(alt, 30, date(2026, 12, 20)) and strand.aktuell(ziel, 30, date(2026, 12, 20))
+
+
+def test_hotelsuche_wechselt_die_gegend():
+    gegenden = ["canggu", "seminyak", "uluwatu", "ubud"]
+    tage = [date(2026, 12, 20) + timedelta(days=i) for i in range(12)]
+    paare = {(serpapi.klassen_gegend(gegenden, t),
+              serpapi.such_parameter("x", ANREISE, 3, "hotels", "k", heute=t)["hotel_class"]) for t in tage}
+    assert len(paare) == 12  # every area with every class in 12 days
+
+    gefragt = []
+
+    def abruf(params):
+        gefragt.append((params["q"], params.get("vacation_rentals")))
+        return {"properties": []}
+
+    s = Speicher(":memory:")
+    serpapi.sammeln("k", s, jetzt=JETZT, gegenden=["canggu"], abruf=abruf, anreise_tage=(3,), seiten=1,
+                    hotel_gegenden=gegenden, protokoll=lambda _: None)
+    heute = serpapi.klassen_gegend(gegenden, JETZT.date())
+    assert gefragt == [(f"{heute.title()}, Bali", None), ("Canggu, Bali", "true")]
+    # the day counts on Bali: the run at 22:23 UTC asks the area and the arrival of the next day
+    gefragt.clear()
+    bali = JETZT.date() + timedelta(days=1)
+    serpapi.sammeln("k", s, jetzt=JETZT, gegenden=["canggu"], abruf=abruf, anreise_tage=(3,), seiten=1,
+                    hotel_gegenden=gegenden, protokoll=lambda _: None, heute=bali)
+    assert gefragt[0][0] == f"{serpapi.klassen_gegend(gegenden, bali).title()}, Bali"
+    assert serpapi.such_parameter("seminyak", ANREISE, 3, "villen", "k")["q"] == "Seminyak, Bali"

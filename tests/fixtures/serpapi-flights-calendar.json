@@ -1,5 +1,5 @@
 {
- "_hinweis": "Echte Antwort von SerpApi (engine=google_flights_calendar, FRA-DPS, 14 Tage) vom 20.12.2026, gekürzt auf 5 von 42 Preisen; Kennungen und Links zu SerpApi entfernt.",
+ "_hinweis": "Echte Antwort von SerpApi (google_flights_calendar, FRA-DPS, 20.12.2026), gekürzt: die ersten drei Tage, ein Tag mit low_price, dazu zwei kaputte Einträge zum Prüfen des Lesers. search_metadata ohne die Endpunkte von SerpApi.",
  "search_metadata": {
   "status": "Success",
   "created_at": "2026-12-20 13:35:57 UTC",
@@ -34,16 +34,19 @@
    "price": 1971
   },
   {
-   "outbound_date": "2027-01-13",
-   "return_date": "2027-01-27",
-   "price": 713,
+   "outbound_date": "2027-01-05",
+   "return_date": "2027-01-19",
+   "price": 728,
    "low_price": true
   },
   {
-   "outbound_date": "2027-01-31",
-   "return_date": "2027-02-14",
-   "price": 742,
-   "low_price": true
+   "outbound_date": "2026-12-24",
+   "return_date": "2027-01-07"
+  },
+  {
+   "outbound_date": "kein Datum",
+   "return_date": "2027-01-08",
+   "price": 900
   }
  ]
 }
