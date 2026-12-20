@@ -48,7 +48,9 @@ das niemanden als Prototyp zeigen“. Umgesetzt auf dem Branch `claude/hopeful-g
 - Geprüft: `python -m pytest -q tests` 65, 1 übersprungen; Seite aus den Daten vom Branch `daten` (759 KB) in
   Chromium (iPhone 13, 360 px, 820 px, 1366 px): keine JS-Fehler, nichts ragt seitlich heraus; Abläufe mit
   Playwright (Fotos an, Detail, Zurück, Kalender, Gäste, Filter, Karte, Gegend, Vorschau, Flüge, Flugkalender,
-  Reisende). Die echten Fotos ließen sich aus der Sandbox nicht laden (Hosts gesperrt), getestet mit Ersatzbildern.
+  Reisende). Echte Fotos geprüft: die Cloud-Umgebung „Bali-Villa-“ (persönlich, für dieses Repo) erlaubt
+  zusätzlich `lh3.googleusercontent.com` und `dynamic-media-cdn.tripadvisor.com`; am Rechner luden 34 von 35
+  Fotos, die Umschreibung der Größen (`bildAdresse`) funktioniert.
 - **Offen, zuerst:** Zustimmung des Nutzers, den Stand auf den Standard-Branch zu bringen (veröffentlicht die
   Seite), dann L1, E35 (am Handy prüfen), E26 (Fotos: Rechte), A2, F29.
 
