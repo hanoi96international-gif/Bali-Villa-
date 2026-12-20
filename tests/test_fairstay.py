@@ -61,6 +61,20 @@ def test_ohne_eigenen_preisrueckgang_kein_top_deal():
     assert modell.bewerten(villa, _angebot("v99", 140), fair, normal=None).stufe == "gut"
 
 
+def test_sehr_gut_nur_vor_fast_allen_vergleichen():
+    # a wide market: five of the 16 comparables cost 100 EUR, the median is still 148
+    preise = [100, 100, 100, 100, 100, 140, 145, 148, 149, 151, 152, 155, 158, 160, 165, 170]
+    andere = [(_villa(i), _angebot(f"v{i}", p)) for i, p in enumerate(preise)]
+    villa = _villa(99)
+    fair = modell.fairer_preis(villa, modell.vergleichsgruppe(villa, andere))
+    assert fair.basis == 148.5 and fair.billiger(110) == 5
+    # 26 % below the fair price, but a third of the comparables is cheaper still: a good price, no more
+    b = modell.bewerten(villa, _angebot("v99", 110), fair, normal=None)
+    assert b.marktabschlag > 0.2 and b.stufe == "gut"
+    # below all of them it is very good
+    assert modell.bewerten(villa, _angebot("v99", 95), fair, normal=None).stufe == "sehr_gut"
+
+
 def test_qualitaet_und_euro_schwelle():
     villa, andere = _beispiel()
     schwach = _villa(98, strand_minuten=8, fruehstueck=False, anzahl_bewertungen=4)

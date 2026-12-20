@@ -82,8 +82,8 @@ Preis gesehen wurde, und verlinkt Google Flights mit denselben Daten zum Verglei
 
 | Stufe | Regel (Startwerte) |
 |---|---|
-| Top-Deal | unter dem fairen Preis um die Schwelle des Segments **und** mindestens 15 % unter dem eigenen üblichen Preis, gute Bewertung |
-| Sehr guter Preis | unter dem fairen Preis um die Schwelle des Segments |
+| Top-Deal | wie „Sehr guter Preis“ **und** mindestens 15 % unter dem eigenen üblichen Preis, gute Bewertung |
+| Sehr guter Preis | unter dem fairen Preis um die Schwelle des Segments **und** günstiger als 9 von 10 Vergleichen (nach den Korrekturen; seit 20.12.2026, vorher hatten 15 von 22 „sehr guten Preisen“ ein Fünftel bis zwei Fünftel ihrer Vergleiche noch unter sich) |
 | Guter Preis | 5 % unter dem fairen Preis bis zur Schwelle |
 | Fairer Preis | bis 5 % darunter oder darüber |
 | Teuer | mehr als 5 % über dem fairen Preis |

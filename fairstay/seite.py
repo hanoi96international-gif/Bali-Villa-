@@ -12,7 +12,7 @@ from datetime import date, datetime, timedelta
 from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
 
 from . import fluege as fl
-from .modell import (EIGENABSCHLAG_TOP, FAIR_BAND, GEGEND_NAMEN, KORREKTUR_GRENZE, MAX_VERGLEICHE,
+from .modell import (EIGENABSCHLAG_TOP, FAIR_BAND, GEGEND_NAMEN, KORREKTUR_GRENZE, MAX_BILLIGER, MAX_VERGLEICHE,
                      MIN_BEWERTUNGEN, MIN_HISTORIE, MIN_VERGLEICHE, SCHWELLEN, SEGMENT_NAMEN, STUFEN, ZU_GUT,
                      Ergebnis, gruende)
 
@@ -141,6 +141,16 @@ def _links(e: Ergebnis, aid: str | None) -> list[dict]:
     return links
 
 
+def _billiger_text(b) -> str:
+    """How the price stands among the comparables, after the corrections."""
+    if not b.fair or not b.fair.preise:
+        return ""
+    n, alle = b.fair.billiger(b.preis), len(b.fair.preise)
+    if n == 0:
+        return f"Günstiger als alle {alle} Vergleiche (nach den Unterschieden)."
+    return f"{n} von {alle} Vergleichen sind noch günstiger (nach den Unterschieden)."
+
+
 def _karte(e: Ergebnis, verlauf: list[tuple[str, float]], nummer: dict, preise: dict, aid: str | None) -> dict:
     u, a, b = e.unterkunft, e.angebot, e.bewertung
     vergleiche = []  # [number in the name table, price]: names are stored once for the whole page
@@ -181,6 +191,7 @@ def _karte(e: Ergebnis, verlauf: list[tuple[str, float]], nummer: dict, preise: 
         "vergleiche": vergleiche,
         "korrekturen": [f"{text}: {'+' if w > 0 else '−'}{abs(w) * 100:.0f} %" for text, w in
                         (b.fair.korrekturen if b.fair else [])],
+        "billiger_text": _billiger_text(b),
         "hinweis": b.hinweis,
         "gruende": gruende(u),
         "geprueft": u.geprueft,
@@ -332,7 +343,7 @@ def _methode() -> str:
       Klasse) <b>und</b> mindestens {_prozent(EIGENABSCHLAG_TOP)} unter dem eigenen üblichen Preis, dazu eine gute
       Bewertung aus mindestens {MIN_BEWERTUNGEN} Bewertungen</dd></div>
     <div><dt><span class="stufe sehr_gut">{STUFEN['sehr_gut']}</span></dt><dd>deutlich unter dem fairen Preis
-      (Schwelle der Klasse)</dd></div>
+      (Schwelle der Klasse) und günstiger als {10 - round(MAX_BILLIGER * 10)} von 10 ähnlichen Unterkünften</dd></div>
     <div><dt><span class="stufe gut">{STUFEN['gut']}</span></dt><dd>{_prozent(FAIR_BAND)} oder mehr unter dem
       fairen Preis</dd></div>
     <div><dt><span class="stufe fair">{STUFEN['fair']}</span></dt><dd>bis {_prozent(FAIR_BAND)} darunter oder
@@ -726,6 +737,7 @@ function rechnung(k) {
     r.append(ul);
   } else r.append(el('p', null, 'Keine Unterschiede, die den Preis ändern.'));
   r.append(el('p', null, `Fairer Preis: ${k.fair_text} pro Nacht.`));
+  if (k.billiger_text) r.append(el('p', null, k.billiger_text));
   r.append(el('p', null, k.normal ? `Üblicher Preis dieser Unterkunft: ${k.normal} €.`
     : 'Für einen üblichen Preis dieser Unterkunft fehlen noch Beobachtungen.'));
   if (k.vergleiche.length) {

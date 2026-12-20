@@ -38,6 +38,10 @@ MIN_HISTORIE = 5  # observations needed for an own usual price
 # Further below comparables than this is rarely a deal: in real data it was a room listed as a whole villa,
 # or a guesthouse listed as a resort. Such offers get no rating until a scout has checked them.
 ZU_GUT = 0.50
+# A "very good price" must also beat nearly all of its comparables (after the corrections). Prices on Bali
+# spread widely: of 22 "very good prices" of 20.12.2026, 15 had a fifth to two fifths of their comparables
+# cheaper still; with this rule 7 of 95 rated offers stay (about the 5 % the concept aims at).
+MAX_BILLIGER = 0.10
 HISTORIE_TAGE = 56
 KORREKTUR_GRENZE = 0.25  # corrections move the group median by at most 25 %
 
@@ -139,6 +143,12 @@ class FairerPreis:
     basis: float  # median of the comparable group
     vergleiche: list[str]  # ids of the comparables
     korrekturen: list[tuple[str, float]]  # (reason, relative change)
+    preise: list[float] = field(default_factory=list)  # their prices, in the order of vergleiche
+
+    def billiger(self, preis: float) -> int:
+        """How many comparables are cheaper than `preis`, after the corrections."""
+        faktor = self.wert / self.basis if self.basis else 1.0
+        return sum(1 for p in self.preise if p * faktor < preis)
 
 
 @dataclass
@@ -266,7 +276,7 @@ def fairer_preis(u: Unterkunft, gruppe: list[tuple[Unterkunft, float]]) -> Faire
     for _, aenderung in korrekturen:
         faktor *= 1 + aenderung
     faktor = max(1 - KORREKTUR_GRENZE, min(1 + KORREKTUR_GRENZE, faktor))
-    return FairerPreis(basis * faktor, basis, [v.id for v in andere], korrekturen)
+    return FairerPreis(basis * faktor, basis, [v.id for v in andere], korrekturen, [p for _, p in gruppe])
 
 
 def normalpreis(historie: list[float]) -> float | None:
@@ -294,7 +304,8 @@ def bewerten(u: Unterkunft, angebot: Angebot, fair: FairerPreis | None, normal: 
                          f"mehr als {ZU_GUT * 100:.0f} % unter ähnlichen Unterkünften, Angaben unsicher "
                          "(oft ein Zimmer statt der ganzen Unterkunft)")
     s = SCHWELLEN[u.segment]
-    stark = markt >= s.marktabschlag and fair.wert - preis >= s.euro_pro_nacht
+    stark = (markt >= s.marktabschlag and fair.wert - preis >= s.euro_pro_nacht
+             and fair.billiger(preis) <= MAX_BILLIGER * len(fair.preise))
     if stark and qualitaet_ok(u) and eigen is not None and eigen >= EIGENABSCHLAG_TOP:
         stufe = "top"
     elif stark:
