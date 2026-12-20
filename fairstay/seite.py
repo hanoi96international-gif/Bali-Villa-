@@ -18,7 +18,7 @@ from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from . import fluege as fl
-from .gegenden import GEGENDEN, REIHE
+from .gegenden import GEGENDEN, NACH_ID, REIHE
 from .strand import KARTE
 from .modell import (AUSREISSER, BESTAETIGT, BESTAETIGT_BAND, EIGENABSCHLAG_TOP, FAIR_BAND, GEGEND_NAMEN,
                      KORREKTUR_GRENZE, MAX_BILLIGER, MAX_VERGLEICHE, MIN_BEWERTUNGEN, MIN_HISTORIE, MIN_VERGLEICHE,
@@ -290,7 +290,9 @@ def bauen(ergebnisse: list[Ergebnis], stand: datetime, demo: bool, booking_aid: 
         "stand": stand.isoformat(timespec="minutes") if stand else "",
         "live": live,
         "partner": {"booking": booking_aid or "", "tp": flug_marker or ""},
-        "gegenden": [[g, GEGEND_NAMEN.get(g, g.title()), GEGEND_TEXT.get(g, ""), GEGEND_TEIL.get(g, "")]
+        # id, name, text, island part, centre (for the transfer guide of the trip planner)
+        "gegenden": [[g, GEGEND_NAMEN.get(g, g.title()), GEGEND_TEXT.get(g, ""), GEGEND_TEIL.get(g, ""),
+                      [round(x, 3) for x in NACH_ID[g].mitte] if g in NACH_ID else None]
                      for g in gegenden],
         "orte": k.orte,
         "angebote": angebote,

@@ -221,6 +221,26 @@ eigenem Kalender und Karte.
   ähnlich lang; nur Economy) als Karten mit Strecke, Stufe, Skala und Preis für alle Reisenden. Mit Vermittler
   und Travelpayouts-Token auch Tarife für genau die gewählten Tage.
 
+- **Meine Reise** (dritter Reiter, `?suche=reise`): ein Reiseplan von A bis Z, gespeichert nur im Browser
+  (`localStorage` `fairstay-reise`). Herz auf jeder Unterkunft, „Für meine Reise merken“ in der Detailansicht, Herz
+  auf Flugkarten und „Merken“ in der Tabelle Hinflug × Rückflug. Der Plan zeigt in der richtigen Reihenfolge:
+  Hinflug (Ankunft meist am Tag danach), Fahrten (Flughafen → Gegend, zwischen den Gegenden, zurück; Richtwerte
+  aus der Luftlinie zwischen den Mitten der Gegenden: Straße × 1,4, etwa 30 km/h, privater Fahrer 8 € + 0,45 €
+  je km, größeres Auto ab 5 Personen; zu den Nusa-Inseln über den Hafen Sanur mit Schnellboot; je Fahrt die Route
+  bei Google Maps), Unterkünfte mit Preis, „Preise ansehen“ und Booking.com, je Gegend Links zu Sehenswertem,
+  Restaurants (Google Maps) und Touren (GetYourGuide), **Nächte ohne Unterkunft** mit „Unterkunft für diese
+  Nächte suchen“ (Daten und Reisende des Flugs, Gegend daneben), Überschneidungen, Rückflug, und Nyepi
+  (2027 voraussichtlich 8. März) mit Warnung, wenn an dem Tag ein Flug oder Wechsel geplant ist. Ohne Flug:
+  „Passende Flüge suchen“ (Tag vor der ersten Anreise bis zur letzten Abreise). Daneben die **Kosten** (Flug ×
+  Plätze, Unterkünfte, Fahrten, vor Ort mit einstellbarem Betrag pro Person und Tag, Summe pro Person; Abgaben nur
+  als Hinweis auf die amtlichen Seiten), darunter **Reisezeit** (zwölf Monate, Trocken- und Regenzeit,
+  Hochsaison) und eine **Checkliste** für Einreise und Vorbereitung (Reisepass, Visum, „All Indonesia“, Love
+  Bali, Versicherung, Gesundheit, Krisenvorsorgeliste, Strom, Geld, Internet, Roller; mit den amtlichen Links,
+  ohne eigene Beträge). **Teilen** als Link (`#reise=`, der Plan steckt Base64 in der Adresse, beim Öffnen
+  geprüft; ist schon ein eigener Plan da, fragt die Seite), **In den Kalender** als `.ics` (ganztägig je Flug und
+  Aufenthalt). Die Links zu Google Maps (`api=1`) und GetYourGuide (`/s/?q=`) baut `links.js`; aus der Sandbox
+  ließ sich keiner öffnen.
+
 Die Fotos kommen aus den Antworten, die ohnehin gespeichert werden (`images[].thumbnail` bei Google,
 `image` in Xotelos Liste); `python -m fairstay einlesen` liest sie für schon bekannte Unterkünfte nach.
 

@@ -352,6 +352,10 @@ def test_webseite_daten_und_sicherheit():
     daten = _seiten_daten(html)
     assert daten["live"] == "https://live.example.test" and daten["partner"] == {"booking": "123456", "tp": ""}
     assert daten["stand"] == "2026-12-19T08:00" and daten["demo"] is False
+    # every area with its island part and centre (the trip planner's transfer guide needs it)
+    gg = {g[0]: g for g in daten["gegenden"]}
+    assert len(gg) >= 35 and all(len(g) == 5 and g[3] and len(g[4]) == 2 for g in gg.values())
+    assert gg["ubud"][4] == [-8.507, 115.263]
     ort = next(o for o in daten["orte"] if o["id"] == "v99")
     assert ort["name"] == villa.name and ort["sz"] == 2 and ort["pool"] == "eigener" and ort["seg"] == "villa"
     a = _seiten_angebote(daten)["v99"]

@@ -57,15 +57,20 @@ Standard-Branch):
   Nutzer offen:** bezahlte Airbnb-Daten über einen Scraper-Dienst (Apify u. a.), trotz Airbnbs Bedingungen?
 - **Flüge:** Tabelle Hinflug × Rückflug (7 × 7, `flugMatrix`, `paarPreis`) und günstigste Termine
   (`flugTermine`); live über den Worker-Endpunkt `/matrix` (Travelpayouts week-matrix plus prices_for_dates).
+- **Reiseplaner „Meine Reise“** (dritter Reiter, README „Website“): Herz auf Karten und Flugkarten, „Merken“ in
+  Detailansicht und Flugtabelle; Zeitstrahl mit Flug, Fahrten (`fahrt`: Richtwerte aus `gegenden.mitte`, die jetzt
+  als fünftes Feld in `D.gegenden` stehen; Nusa-Inseln über Sanur), Aufenthalten, Lücken (`lueckeSuchen`),
+  Überschneidungen, Nyepi (`NYEPI`, 8.3.2027 „voraussichtlich“); Kosten, Reisezeit (`MONATE_BALI`), Checkliste
+  (`CHECKLISTE`, nur amtliche Links, keine Beträge), Teilen (`#reise=` Base64, `reiseGueltig` prüft jedes Feld),
+  `.ics`. Neue Links in `links.js`: `mapsRoute`, `mapsSuche`, `touren` (getestet). Dabei behoben: der
+  Flugkalender ragte bei 320 px heraus (`.monate` mit `min(290px, 100%)`).
 - Geprüft: `python -m pytest -q tests` 72, 1 übersprungen; `node --test live/worker.test.mjs` 7; Seite in
-  Chromium (iPhone 13, 360/820/1366 px): keine JS-Fehler, nichts ragt heraus; Flugtabelle mit und ohne Live.
-- **Offen, zuerst:** (1) Xotelo-Lauf mit allen Gegenden ansehen (Laufzeit unter 120 min? Protokoll „n gelistet, m
-  in der Gegend, k ab 4,0 gespeichert“, zusammengeführte Doppelte, neue Küste). (2) Reiseplaner „Meine Reise“
-  (ZIEL.md 1, 4–7): Flug und mehrere Aufenthalte merken (localStorage), Lücken, Transfer-Richtwerte, Kosten,
-  Reisezeit je Monat, Nyepi voraussichtlich 8.3.2027 (Flughafen 24 h zu), Einreise mit amtlichen Links
-  (allindonesia.imigrasi.go.id, lovebali.baliprov.go.id, evisa.imigrasi.go.id, auswaertiges-amt.de/IndonesienSicher,
-  krisenvorsorgeliste.diplo.de; keine eigenen Beträge), Touren-Links, Teilen per Link, .ics. (3) B6: Sterne für
-  Hotels der kleinen Gegenden. Dann L1, A4, E35, E26, F29 (Nutzer).
+  Chromium (iPhone 13, 320/360/390/820/1366 px): keine JS-Fehler, nichts ragt heraus; Flugtabelle mit und ohne
+  Live; Reiseplan mit Merken, Lücke suchen, Teilen in neuem Browser, kaputtem Link, `.ics`, Tagesbudget.
+- **Offen, zuerst:** (1) Xotelo-Lauf mit allen Gegenden ansehen (Lauf 50671611131, gestartet 19:47 UTC; Laufzeit
+  unter 120 min? Protokoll „n gelistet, m in der Gegend, k ab 4,0 gespeichert“, zusammengeführte Doppelte). Die
+  Küste für ganz Bali ist schon neu (Lauf `seite` 50671563453: 20 Ringe, 2.459 Punkte). (2) B6: Sterne für Hotels
+  der kleinen Gegenden. (3) Reiseplan am Handy prüfen lassen (E35). Dann L1, A4, E26, F29 (Nutzer).
 
 ## Übergabe (20.12.2026 nachts, sechster Stand)
 

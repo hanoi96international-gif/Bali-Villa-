@@ -129,6 +129,9 @@ console.log(JSON.stringify({{
   marker: L.mitMarker('/search/FRA0501DPS19011?t=x&marker=alt', '777'),
   markerJs: L.mitMarker('javascript:alert(1)', '777'),
   google: L.googleHotels('ChkQ/x'),
+  route: L.mapsRoute([-8.748, 115.167], [-8.5069, 115.2625]),
+  karte: L.mapsSuche('Restaurants Ubud, Bali'),
+  touren: L.touren('Nusa Penida, Bali'),
 }}));
 """, tmp_path)
     # Google Flights byte for byte as in Python (the address without dates is SerpApi's real one)
@@ -169,6 +172,15 @@ console.log(JSON.stringify({{
     assert links["marker"] == "https://www.aviasales.com/search/FRA0501DPS19011?t=x&marker=777"
     assert links["markerJs"] == ""
     assert links["google"] == "https://www.google.com/travel/hotels/entity/ChkQ%2Fx?hl=de&gl=de"
+    # trip planner: Google Maps URLs (api=1) and GetYourGuide's search
+    teile = urlsplit(links["route"])
+    q = parse_qs(teile.query)
+    assert teile.netloc == "www.google.com" and teile.path == "/maps/dir/"
+    assert q == {"api": ["1"], "origin": ["-8.7480,115.1670"], "destination": ["-8.5069,115.2625"], "travelmode": ["driving"]}
+    q = parse_qs(urlsplit(links["karte"]).query)
+    assert urlsplit(links["karte"]).path == "/maps/search/" and q == {"api": ["1"], "query": ["Restaurants Ubud, Bali"]}
+    teile = urlsplit(links["touren"])
+    assert teile.netloc == "www.getyourguide.de" and parse_qs(teile.query) == {"q": ["Nusa Penida, Bali"]}
 
 
 @braucht_node

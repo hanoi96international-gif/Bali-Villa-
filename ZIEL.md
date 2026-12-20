@@ -2,7 +2,7 @@
 
 Stand 20.12.2026 nachts. Was die Seite können muss, was davon da ist und was es braucht. Markierung wie in
 `CLAUDE.md`: **[Nutzer]** nur der Betreiber, **[Session]** baut eine Session, **[Daten]** braucht Läufe.
-**da** = gebaut und geprüft, **geplant** = als Nächstes dran (Reiseplaner „Meine Reise“, Abschnitte 1, 4–7).
+**da** = gebaut und geprüft, **offen** = noch nicht gebaut.
 
 Der Weg eines Gastes: *Wann fahre ich? → Flug → Unterkunft (oft zwei oder drei Orte) → Transfer → was mache ich
 dort? → Einreise und Vorbereitung → Überblick und Kosten → buchen.* Jeder Schritt endet bei einem Anbieter, der
@@ -12,7 +12,7 @@ wirklich bucht; FairStay sagt vorher ehrlich, ob der Preis gut ist.
 
 | Kann | Stand |
 |---|---|
-| Wetter je Monat (Trocken- und Regenzeit), Ferien und Feiertage auf Bali (Nyepi: ein Tag alles zu, auch der Flughafen) | geplant: Reiseplaner, Reisezeit je Monat, Nyepi |
+| Wetter je Monat (Trocken- und Regenzeit), Ferien und Feiertage auf Bali (Nyepi: ein Tag alles zu, auch der Flughafen) | da: Reisezeit je Monat im Reiseplan, Nyepi mit Warnung bei Flug oder Wechsel an dem Tag |
 | Günstige Reisetage sehen: Flugpreise je Tag im Kalender | da (Kalender mit Preisen je Tag) |
 | Hin- und Rückflug zusammen sehen: welche Kombination ist am günstigsten | da: Tabelle Hinflug × Rückflug (7 × 7 Tage) und günstigste Termine |
 
@@ -39,37 +39,37 @@ wirklich bucht; FairStay sagt vorher ehrlich, ob der Preis gut ist.
 | Ehrliche Preisbewertung gegen ähnliche Unterkünfte | da |
 | Airbnb | da: Suche bei Airbnb mit Gegend, Daten, Gästen, Schlafzimmern, Pool, Budget; je Villa „ähnliche Villen“ (keine erlaubte Preisquelle, siehe README) |
 | Bedarf filtern: Schlafzimmer, Pool, Strand, Budget, Note, Frühstück | da |
-| Mehrere Orte nacheinander (z. B. 5 Nächte Ubud, 7 Nächte Canggu) | geplant: Reiseplan mit mehreren Aufenthalten |
+| Mehrere Orte nacheinander (z. B. 5 Nächte Ubud, 7 Nächte Canggu) | da: „Meine Reise“ mit beliebig vielen Aufenthalten (höchstens 12), Lücken und Überschneidungen |
 
 ## 4. Transfer und unterwegs
 
 | Kann | Stand |
 |---|---|
-| Flughafen → Gegend: Fahrzeit und Richtpreis, Fahrer vorbuchen oder Grab/Gojek | geplant: Reiseplan zeigt den Transfer je Aufenthalt (Richtwerte von Hand, `kuratiert.json` später) |
-| Zwischen den Orten, Fähren nach Nusa Penida / Gilis | geplant: Richtwerte; Buchungslinks **[Nutzer]** Partnerprogramme F28 |
+| Flughafen → Gegend: Fahrzeit und Richtpreis, Fahrer vorbuchen oder Grab/Gojek | da: Richtwert je Fahrt (Zeit und Preis aus der Entfernung) und Route bei Google Maps; Fahrer vorbuchen offen (Partner) |
+| Zwischen den Orten, Fähren nach Nusa Penida / Gilis | da: Richtwerte (Schnellboot über Sanur); Buchungslinks **[Nutzer]** Partnerprogramme F28 |
 | Roller, Fahrer pro Tag | Hinweise |
 
 ## 5. Erleben
 
 | Kann | Stand |
 |---|---|
-| Je Gegend: was man dort macht (Surfen, Tempel, Reisterrassen, Tauchen) | da als Kurztext; geplant: Links zu Touren (GetYourGuide, Klook) je Gegend |
-| Restaurants, Beach Clubs | offen (Quelle: OpenStreetMap/Overture wie bei den Stränden) |
+| Je Gegend: was man dort macht (Surfen, Tempel, Reisterrassen, Tauchen) | da: Kurztext je Gegend und im Reiseplan Links zu Sehenswertem (Google Maps) und Touren (GetYourGuide) |
+| Restaurants, Beach Clubs | Link zur Suche bei Google Maps je Gegend; eigene Liste offen (Quelle: OpenStreetMap/Overture wie bei den Stränden) |
 
 ## 6. Einreise und Vorbereitung
 
 | Kann | Stand |
 |---|---|
-| Reisepass, Visum bei Ankunft oder online, Touristenabgabe, Ankunftserklärung | geplant: Checkliste mit Links zu den amtlichen Seiten (keine eigenen Beträge, die ändern sich) |
-| Versicherung, Impfungen, Geld, Strom, Mobilfunk | geplant: Checkliste |
+| Reisepass, Visum bei Ankunft oder online, Touristenabgabe, Ankunftserklärung | da: Checkliste mit Links zu den amtlichen Seiten (keine eigenen Beträge, die ändern sich) |
+| Versicherung, Impfungen, Geld, Strom, Mobilfunk | da: Checkliste |
 
 ## 7. Überblick, Kosten, teilen
 
 | Kann | Stand |
 |---|---|
-| Merken: Flug und Unterkünfte in „Meine Reise“ | geplant, im Browser gespeichert |
-| Gesamtkosten: Flug für alle, Unterkünfte, Transfer, Abgaben, Tagesbudget | geplant |
-| Teilen per Link, in den Kalender eintragen (.ics) | geplant |
+| Merken: Flug und Unterkünfte in „Meine Reise“ | da, im Browser gespeichert |
+| Gesamtkosten: Flug für alle, Unterkünfte, Transfer, Abgaben, Tagesbudget | da (Abgaben als Link, ohne Beträge) |
+| Teilen per Link, in den Kalender eintragen (.ics) | da |
 | Konto, Sync zwischen Geräten | offen (bräuchte einen Server) |
 
 ## 8. Betrieb und Vertrauen

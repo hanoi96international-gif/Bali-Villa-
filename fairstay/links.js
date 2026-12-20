@@ -108,6 +108,20 @@ const FairLinks = (() => {
     return u.toString();
   }
 
-  return { booking, airbnb, airbnbSuche, googleHotels, googleSuche, tripadvisor, googleFlights, skyscanner, aviasales, mitMarker, haus };
+  // Google Maps URLs (documented, no key): a driving route between two points, and a search on the map
+  const punkt = p => `${Number(p[0]).toFixed(4)},${Number(p[1]).toFixed(4)}`;
+  function mapsRoute(von, nach) {
+    return 'https://www.google.com/maps/dir/?' + new URLSearchParams({ api: '1', origin: punkt(von), destination: punkt(nach), travelmode: 'driving' });
+  }
+  function mapsSuche(text) {
+    return 'https://www.google.com/maps/search/?' + new URLSearchParams({ api: '1', query: text });
+  }
+  // tours and day trips: GetYourGuide's search
+  function touren(text) {
+    return 'https://www.getyourguide.de/s/?' + new URLSearchParams({ q: text });
+  }
+
+  return { booking, airbnb, airbnbSuche, googleHotels, googleSuche, tripadvisor, googleFlights, skyscanner, aviasales, mitMarker, haus,
+    mapsRoute, mapsSuche, touren };
 })();
 if (typeof module !== 'undefined') module.exports = FairLinks;
