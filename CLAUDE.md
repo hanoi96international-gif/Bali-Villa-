@@ -22,7 +22,29 @@
   force-push), danach Seite auf GitHub Pages. Modi: probe, klein, voll, pruefen, xotelo, fluege, seite (nur
   Seite, 0 Suchen; läuft auch bei jedem Push von Code oder `kuratiert.json` auf den Standard-Branch).
 
-## Übergabe (20.12.2026 spätabends, dritter Stand): hier anfangen
+## Übergabe (20.12.2026 spätabends, vierter Stand): hier anfangen
+
+**Letzte Aufträge des Nutzers (dieser Stand):** „Airbnb muss auch mit in die Ressourcen“, „Alles muss maximal
+kundenfreundlich sein und eine deutliche Verbesserung zu anderen Apps darstellen“, „Baue die Seite optimal auf,
+damit Kunden sich auf der Plattform direkt wohlfühlen“, „Das bisherige Design gefällt mir gar nicht / Analysieren
+und optimieren / Alles allgemein optimieren, damit wir uns abheben“. Umgesetzt (Commit `9f965e9`, README
+„Website“ und „Airbnb“):
+- Neue Seite (Vorlage `fairstay/seite.html`, `seite.SEITE` liest sie): Einstieg mit drei Versprechen und
+  Lesehilfe, besten Preise zum Wischen, **Preis-Barometer** je Karte (Vergleiche als Striche, fairer Preis,
+  dieser Preis), Ersparnis für den Aufenthalt, Gesamtpreis mit Steuern (`_gesamt_text`), ein Hauptknopf,
+  übrige Preise eingeklappt, Filter Budget/Strand/eigener Pool, **Karte** (Küste aus Overture `kueste` in
+  `straende.json`, `strand.KARTE`, `zuschneiden`, `vereinfachen`; am Rechner neben der Liste).
+- Airbnb: keine erlaubte Preisquelle (keine API, AGB verbieten Auslesen, nicht bei Google Hotels); Link
+  „Ähnliche Villen bei Airbnb“ je Villa (`seite.airbnb_vergleich`, im Browser nicht geöffnet: airbnb.de ist aus
+  der Sandbox gesperrt). Bezahlte Scraper (Apify u. a.) nur auf ausdrückliche Entscheidung des Nutzers.
+- Koordinaten mehr als 15 km von der Gegend werden verworfen (`modell.lage_plausibel`, `GEGEND_MITTE`).
+- Geprüft: Tests, Seite mit echten Daten in Chromium (iPhone 13 und 1280 px), keine JS-Fehler. **Offen:** am
+  echten Handy ansehen (Nutzer), Karte beim nächsten Lauf mit der neuen `straende.json` (der nächste Lauf holt
+  die Strände neu, weil `kueste` fehlt).
+- Vorher in dieser Session: B10 (Schnäppchen über 50 % mit 3 Seiten bestätigt → „gut“ mit Hinweis), F30
+  (Schritt „Lauf prüfen“, `python -m fairstay lauf`), Zusammenführung mit der anderen Session.
+
+## Übergabe (20.12.2026 spätabends, dritter Stand)
 
 **Letzter Auftrag des Nutzers:** „Weiter“ (die Liste unten der Reihe nach), dann auf die Frage, ob dieser Branch
 mit dem neuesten Stand der anderen Session zusammengeführt und auf den Standard-Branch gebracht werden soll:
@@ -134,8 +156,7 @@ einige tägliche Läufe mit dem neuen Code. Nummern wie im ersten Stand; erledig
 ### D. Strand und Lage
 
 21. ~~Strände im Lauf, Treppen an Klippen~~ (erledigt über Overture). Offen: echte Wege statt Luftlinie.
-22. **[Session]** Karte mit der Lage der Unterkünfte (Koordinaten sind da, Kacheln von OpenStreetMap mit
-    Namensnennung).
+22. ~~Karte mit der Lage der Unterkünfte~~ (gebaut, eigene Küste statt Kacheln, keine fremden Anfragen).
 
 ### E. Website
 
