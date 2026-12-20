@@ -20,6 +20,8 @@ CREATE TABLE IF NOT EXISTS angebot (
     preise TEXT NOT NULL,
     links TEXT NOT NULL DEFAULT '{}',
     stornierbar INTEGER,
+    verfuegbar INTEGER,
+    geprueft_um TEXT,
     PRIMARY KEY (unterkunft_id, abgefragt, anreise, naechte)
 );
 CREATE INDEX IF NOT EXISTS angebot_zeit ON angebot (abgefragt);
@@ -34,6 +36,11 @@ class Speicher:
     def __init__(self, pfad: str):
         self.db = sqlite3.connect(pfad)
         self.db.executescript(SCHEMA)
+        # databases of the first days lack the columns of the detail check
+        spalten = {r[1] for r in self.db.execute("PRAGMA table_info(angebot)")}
+        for spalte, typ in (("verfuegbar", "INTEGER"), ("geprueft_um", "TEXT")):
+            if spalte not in spalten:
+                self.db.execute(f"ALTER TABLE angebot ADD COLUMN {spalte} {typ}")
 
     def close(self) -> None:
         self.db.close()
@@ -53,9 +60,12 @@ class Speicher:
 
     def angebot(self, a: Angebot) -> None:
         self.db.execute(
-            "INSERT OR REPLACE INTO angebot VALUES (?, ?, ?, ?, ?, ?, ?)",
+            "INSERT OR REPLACE INTO angebot (unterkunft_id, abgefragt, anreise, naechte, preise, links, stornierbar, "
+            "verfuegbar, geprueft_um) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (a.unterkunft_id, a.abgefragt.isoformat(timespec="minutes"), a.anreise.isoformat(), a.naechte,
-             json.dumps(a.preise), json.dumps(a.links), None if a.stornierbar is None else int(a.stornierbar)))
+             json.dumps(a.preise), json.dumps(a.links), None if a.stornierbar is None else int(a.stornierbar),
+             None if a.verfuegbar is None else int(a.verfuegbar),
+             a.geprueft_um.isoformat(timespec="minutes") if a.geprueft_um else None))
 
     def commit(self) -> None:
         self.db.commit()
@@ -74,11 +84,12 @@ class Speicher:
 
     def angebote(self, abgefragt_ab: datetime) -> list[Angebot]:
         rows = self.db.execute(
-            "SELECT unterkunft_id, abgefragt, anreise, naechte, preise, links, stornierbar FROM angebot "
-            "WHERE abgefragt >= ?", (abgefragt_ab.isoformat(timespec="minutes"),))
+            "SELECT unterkunft_id, abgefragt, anreise, naechte, preise, links, stornierbar, verfuegbar, geprueft_um "
+            "FROM angebot WHERE abgefragt >= ?", (abgefragt_ab.isoformat(timespec="minutes"),))
         return [Angebot(uid, date.fromisoformat(an), n, json.loads(p), datetime.fromisoformat(ab),
-                        None if s is None else bool(s), json.loads(l))
-                for uid, ab, an, n, p, l, s in rows]
+                        None if s is None else bool(s), json.loads(l), None if v is None else bool(v),
+                        datetime.fromisoformat(g) if g else None)
+                for uid, ab, an, n, p, l, s, v, g in rows]
 
     def historie(self, bis: datetime, tage: int = HISTORIE_TAGE) -> dict[tuple[str, int], list[float]]:
         """Best nightly price of every observation in the window before `bis` (exclusive)."""

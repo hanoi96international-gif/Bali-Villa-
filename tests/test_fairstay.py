@@ -321,3 +321,83 @@ def test_kleiner_lauf_rohdaten_und_fehlerantwort(tmp_path):
     assert meldungen == [f"canggu-2026-12-22-{s}-1: Your account has run out of searches." for s in ("hotels", "villen")]
     assert len(list((tmp_path / "roh" / "2026-12-19").iterdir())) == 4
     assert not alt.exists()  # raw answers older than 14 days are deleted
+
+
+def test_details_lesen():
+    antwort = {"featured_prices": [{"source": "Agoda", "link": "https://www.google.com/travel/clk?pc=1",
+                                    "rate_per_night": {"extracted_lowest": 120}}],
+               "prices": [{"source": "Agoda", "link": "https://www.google.com/travel/clk?pc=2",
+                           "rate_per_night": {"extracted_lowest": 110}},
+                          {"source": "Booking.com", "link": "javascript:alert(1)", "total_rate": {"extracted_lowest": 360}},
+                          {"source": "Ohne Preis"}]}
+    verfuegbar, preise, links = serpapi.details_aus(antwort, 3)
+    assert verfuegbar and preise == {"Agoda": 110.0, "Booking.com": 120.0}
+    assert links == {"Agoda": "https://www.google.com/travel/clk?pc=2"}  # Google's link kept whole, javascript: dropped
+    assert serpapi.details_aus({"prices": []}, 3) == (False, {}, {})
+    assert serpapi.details_aus({"error": "Google Hotels hasn't returned any results."}, 3)[0] is None
+
+
+def test_pruefen_und_auswahl(tmp_path):
+    from fairstay.__main__ import auswahl_pruefen
+    villa, andere = _beispiel()
+    villa.quelle = "tok99"
+    for u, _ in andere:
+        u.quelle = f"tok{u.id}"
+    speicher = Speicher(str(tmp_path / "p.sqlite"))
+    angebote = [a for _, a in andere] + [_angebot("v99", 105), _angebot("v1", 80)]
+    for u, _ in andere + [(villa, None)]:
+        speicher.unterkunft(u)
+    for a in angebote:
+        speicher.angebot(a)
+    speicher.commit()
+    ergebnisse = modell.bewerte_markt(speicher.unterkuenfte(), speicher.angebote(JETZT), {})
+    # best first, one per accommodation, nothing with arrival in the past
+    auswahl = auswahl_pruefen(ergebnisse, 5, ANREISE)
+    assert [u.id for u, _ in auswahl][:2] == ["v1", "v99"] and len({u.id for u, _ in auswahl}) == len(auswahl)
+    assert auswahl_pruefen(ergebnisse, 5, ANREISE + timedelta(days=1)) == []
+
+    def abruf(params):
+        assert params["property_token"] in ("tokv1", "tok99") and params["check_in_date"] == "2026-12-23"
+        if params["property_token"] == "tokv1":
+            return {"prices": []}  # sold out
+        return {"prices": [{"source": "Agoda", "link": "https://www.google.com/travel/clk?x=1",
+                            "rate_per_night": {"extracted_lowest": 99}}]}
+
+    meldungen = []
+    assert serpapi.pruefen("geheim", speicher, auswahl[:2], JETZT, abruf, meldungen.append, tmp_path / "roh") == 2
+    neu = {a.unterkunft_id: a for a in speicher.angebote(JETZT)}
+    assert neu["v99"].verfuegbar and neu["v99"].preise == {"Agoda": 99.0} and neu["v99"].geprueft_um == JETZT
+    assert neu["v1"].verfuegbar is False and neu["v1"].preise == {"Agoda": 80}  # the list price stays as history
+    assert len(list((tmp_path / "roh" / "2026-12-19").glob("details-*.json"))) == 2
+    # checked offers are not chosen again
+    ergebnisse = modell.bewerte_markt(speicher.unterkuenfte(), speicher.angebote(JETZT), {})
+    assert {u.id for u, _ in auswahl_pruefen(ergebnisse, 5, ANREISE)} & {"v1", "v99"} == set()
+
+    from fairstay import seite
+    daten = _seiten_daten(seite.bauen(ergebnisse, {}, JETZT, demo=False))
+    karten = {k["id"]: k for k in daten["karten"]}
+    assert "v1" not in karten and daten["ausgebucht"] == 1  # sold out: not shown
+    assert karten["v99"]["verfuegbar"] and karten["v99"]["links"] == [
+        {"text": "Agoda 99 €", "link": "https://www.google.com/travel/clk?x=1", "preis": True}]
+    assert karten["v99"]["geprueft_zeit"] == "19.12., 16:00 Uhr"  # Bali time
+
+
+def test_alte_datenbank_bekommt_neue_spalten(tmp_path):
+    import sqlite3
+    pfad = tmp_path / "alt.sqlite"
+    db = sqlite3.connect(pfad)
+    db.executescript("""CREATE TABLE angebot (unterkunft_id TEXT NOT NULL, abgefragt TEXT NOT NULL, anreise TEXT NOT NULL,
+        naechte INTEGER NOT NULL, preise TEXT NOT NULL, links TEXT NOT NULL DEFAULT '{}', stornierbar INTEGER,
+        PRIMARY KEY (unterkunft_id, abgefragt, anreise, naechte));
+        INSERT INTO angebot VALUES ('v1', '2026-12-19T08:00', '2026-12-23', 3, '{"Agoda": 80}', '{}', NULL);""")
+    db.commit()
+    db.close()
+    a = Speicher(str(pfad)).angebote(JETZT)[0]
+    assert a.preise == {"Agoda": 80} and a.verfuegbar is None and a.geprueft_um is None
+
+
+def test_links_aus_der_liste_nur_zur_unterkunft():
+    from fairstay import seite
+    assert seite.unterkunftslink("https://www.bluepillow.com/search/5943?dest=bali") == ""
+    assert seite.unterkunftslink("https://www.booking.com/hotel/id/aberu-villas.en-gb.html").startswith("https://")
+    assert seite.unterkunftslink("javascript:alert(1)") == ""

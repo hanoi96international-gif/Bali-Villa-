@@ -115,6 +115,9 @@ class Angebot:
     abgefragt: datetime
     stornierbar: bool | None = None
     links: dict[str, str] = field(default_factory=dict)  # platform -> booking link
+    # set by a detail search of the offer: still bookable, and when that was checked
+    verfuegbar: bool | None = None
+    geprueft_um: datetime | None = None
 
     @property
     def bester(self) -> tuple[str, float]:

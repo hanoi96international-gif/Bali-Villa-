@@ -14,10 +14,13 @@ on:
   workflow_dispatch:
     inputs:
       modus:
-        description: "probe = 2 Suchen zum Prüfen · klein = 8 Suchen (passt ins Gratis-Paket) · voll = 96 Suchen · seite = nur Seite neu bauen (0 Suchen)"
+        description: "probe = 2 Suchen zum Prüfen · klein = 4 Suchen + Prüfung (passt ins Gratis-Paket) · voll = 96 Suchen + Prüfung · pruefen = nur die besten Angebote prüfen · seite = nur Seite neu bauen (0 Suchen)"
         type: choice
-        options: [probe, klein, voll, seite]
+        options: [probe, klein, voll, pruefen, seite]
         default: probe
+      anzahl:
+        description: "So viele Angebote prüfen (je 1 Suche)"
+        default: "4"
 
 permissions:
   contents: write
@@ -38,6 +41,10 @@ jobs:
       MODUS: ${{ github.event_name == 'push' && 'seite' || inputs.modus || vars.FAIRSTAY_MODUS || 'klein' }}
       # Booking.com partner id (repository variable); without it the links earn nothing
       FAIRSTAY_BOOKING_AID: ${{ vars.FAIRSTAY_BOOKING_AID }}
+      # small run: days until arrival, and how many of the best offers get a detail search (1 search each).
+      # Default 4 list searches + 4 checks = 8 a day, about the 250 of SerpApi's free plan in a month.
+      ANREISETAGE: ${{ vars.FAIRSTAY_ANREISETAGE || '3' }}
+      PRUEFEN: ${{ inputs.anzahl || vars.FAIRSTAY_PRUEFEN || '4' }}
     outputs:
       seite: ${{ steps.fertig.outputs.seite }}
     steps:
@@ -61,11 +68,16 @@ jobs:
         run: |
           if [ -z "$SERPAPI_KEY" ]; then echo "Secret SERPAPI_KEY fehlt"; exit 1; fi
           case "$MODUS" in
-            probe) python -m fairstay sammeln --probe --gegenden canggu --roh daten/roh ;;
-            klein) python -m fairstay sammeln --db daten/fairstay.sqlite --roh daten/roh --gegenden canggu --anreisetage 0,3 ;;
-            voll)  python -m fairstay sammeln --db daten/fairstay.sqlite --roh daten/roh ;;
-            *)     echo "Unbekannter Modus $MODUS"; exit 1 ;;
+            probe)   python -m fairstay sammeln --probe --gegenden canggu --roh daten/roh ;;
+            klein)   python -m fairstay sammeln --db daten/fairstay.sqlite --roh daten/roh --gegenden canggu --anreisetage "$ANREISETAGE" ;;
+            voll)    python -m fairstay sammeln --db daten/fairstay.sqlite --roh daten/roh ;;
+            pruefen) ;;
+            *)       echo "Unbekannter Modus $MODUS"; exit 1 ;;
           esac
+          # the best offers of the run, one detail search each: still bookable? links to the property
+          if [ "$MODUS" != probe ] && [ "$PRUEFEN" -gt 0 ]; then
+            python -m fairstay pruefen --db daten/fairstay.sqlite --roh daten/roh --anzahl "$PRUEFEN"
+          fi
 
       - name: Beschreibungen neu einlesen
         # descriptions of the last 14 days with the current parser (costs no searches)

@@ -92,5 +92,8 @@ def erzeugen(speicher, jetzt: datetime, seed: int = 7) -> None:
         for tage in ANREISE_TAGE:
             if rng.random() < 0.7:
                 rabatt = rng.uniform(0.15, 0.35) if kurzfristig and tage <= 5 else 0.0
-                speicher.angebot(_angebot(rng, u, preis, jetzt.date() + timedelta(days=tage), jetzt, rabatt))
+                a = _angebot(rng, u, preis, jetzt.date() + timedelta(days=tage), jetzt, rabatt)
+                if rabatt:  # the collector checks the best offers: most are bookable, some are gone
+                    a.verfuegbar, a.geprueft_um = rng.random() < 0.85, jetzt
+                speicher.angebot(a)
     speicher.commit()

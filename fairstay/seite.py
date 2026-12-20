@@ -47,6 +47,22 @@ def _abstand(abschlag: float | None, wovon: str) -> str:
     return f"{abs(abschlag) * 100:.0f} % {richtung} {wovon}"
 
 
+def bali(zeit: datetime) -> datetime:
+    """Stored times are UTC (the collector runs on GitHub's machines); Bali is UTC+8."""
+    return zeit + timedelta(hours=8)
+
+
+def _uhrzeit(zeit: datetime) -> str:
+    b = bali(zeit)
+    return f"{b.day}.{b.month}., {b:%H:%M} Uhr"
+
+
+def unterkunftslink(link: str | None) -> str:
+    """A link from Google's list only if it looks like the property's page; search pages lead elsewhere."""
+    link = sicherer_link(link)
+    return "" if "search" in urlsplit(link).path.lower() else link
+
+
 def sicherer_link(link: str | None) -> str:
     """Only web links; anything else from a data source becomes empty."""
     if not link:
@@ -70,9 +86,20 @@ def google_suche(name: str) -> str:
 
 
 def _links(e: Ergebnis, aid: str | None) -> list[dict]:
-    """Prices with their booking page where one is known (a price without a link is plain text), then searches."""
+    """Prices with their booking page where one is known (a price without a link is plain text), then searches.
+
+    Links of a checked offer come from Google's detail page and lead to the property on each platform; links
+    from the list are kept only where they look like the property's page.
+    """
     u, a = e.unterkunft, e.angebot
     links = []
+    if a.verfuegbar:
+        for plattform, preis in sorted(a.preise.items(), key=lambda kv: kv[1]):
+            links.append({"text": f"{plattform} {_euro(preis)}", "link": sicherer_link(a.links.get(plattform)),
+                          "preis": True})
+        if not any(l["link"] for l in links):
+            links.append({"text": "Bei Google suchen", "link": google_suche(u.name), "preis": False})
+        return links
     for plattform, preis in sorted(a.preise.items(), key=lambda kv: kv[1]):
         if plattform == "Google":
             # Google's lowest price over its partners: Google's search shows them; the stored link is the
@@ -82,7 +109,7 @@ def _links(e: Ergebnis, aid: str | None) -> list[dict]:
             if eigene:
                 links.append({"text": "Website", "link": eigene, "preis": False})
             continue
-        link = sicherer_link(a.links.get(plattform))
+        link = unterkunftslink(a.links.get(plattform))
         if not link and plattform == "Booking.com":
             link = booking_suche(u.name, a.anreise, a.naechte, aid)
         links.append({"text": f"{plattform} {_euro(preis)}", "link": link, "preis": True})
@@ -137,6 +164,9 @@ def _karte(e: Ergebnis, verlauf: list[tuple[str, float]], nummer: dict, preise: 
         "hinweis": b.hinweis,
         "gruende": gruende(u),
         "geprueft": u.geprueft,
+        "verfuegbar": a.verfuegbar,
+        "preis_zeit": _uhrzeit(a.abgefragt),
+        "geprueft_zeit": _uhrzeit(a.geprueft_um) if a.geprueft_um else "",
         "anreise": a.anreise.isoformat(),
         "anreise_text": _tag(a.anreise),
         "abreise_text": _tag(a.anreise + timedelta(days=a.naechte)),
@@ -231,9 +261,13 @@ def bauen(ergebnisse: list[Ergebnis], tagesverlauf: dict, stand: datetime, demo:
             nummer[e.unterkunft.id] = len(namen)
             namen.append([e.unterkunft.name, e.unterkunft.schlafzimmer])
     preise = {(e.unterkunft.id, e.angebot.anreise, e.angebot.naechte): e.angebot.bester[1] for e in ergebnisse}
+    # sold-out offers stay comparables (their price was the market), but are not shown
+    ausgebucht = len({e.unterkunft.id for e in ergebnisse if e.angebot.verfuegbar is False})
     karten = [_karte(e, tagesverlauf.get((e.unterkunft.id, e.angebot.naechte), []), nummer, preise, booking_aid)
-              for e in ergebnisse]
-    karten.sort(key=lambda k: (k["rang"], -(k["markt"] if k["markt"] is not None else -9), k["anreise"]))
+              for e in ergebnisse if e.angebot.verfuegbar is not False]
+    # checked and bookable first within a level
+    karten.sort(key=lambda k: (k["rang"], not k["verfuegbar"], -(k["markt"] if k["markt"] is not None else -9),
+                               k["anreise"]))
     anreisen = sorted({(k["anreise"], k["anreise_text"]) for k in karten})
     daten = {
         "karten": karten,
@@ -241,6 +275,7 @@ def bauen(ergebnisse: list[Ergebnis], tagesverlauf: dict, stand: datetime, demo:
         "segmente": SEGMENT_NAMEN,
         "gegenden": sorted({(k["gegend"], k["gegend_name"]) for k in karten}),
         "anreisen": anreisen,
+        "ausgebucht": ausgebucht,
     }
     # no "<" at all inside the script element: names from the data source cannot end it or open a comment
     json_text = json.dumps(daten, ensure_ascii=False).replace("<", "\\u003c")
@@ -252,10 +287,10 @@ def bauen(ergebnisse: list[Ergebnis], tagesverlauf: dict, stand: datetime, demo:
     else:
         hinweis = ("Prototyp: Die Bewertung lernt noch. Preise ändern sich schnell, maßgeblich ist die "
                    "Buchungsseite.")
-        stand_text = f"Stand {stand:%d.%m.%Y, %H:%M} Uhr (UTC)"
+        stand_text = f"Preise von {_uhrzeit(stand)} (Bali-Zeit)"
     zahlen = (f'<div><b>{unterkuenfte}</b><span>Unterkünfte geprüft</span></div>'
               f'<div><b>{deals}</b><span>sehr gute Preise</span></div>'
-              f'<div><b>{len(anreisen)}</b><span>Anreisetage</span></div>')
+              f'<div><b>{len(anreisen)}</b><span>{"Anreisetag" if len(anreisen) == 1 else "Anreisetage"}</span></div>')
     fuss = ("Links zu Buchungsseiten sind Partnerlinks: FairStay erhält eine Provision, der Preis bleibt gleich."
             if booking_aid else "Prototyp ohne Partnerlinks: FairStay verdient an keinem Link.")
     ersetzen = {
@@ -347,6 +382,8 @@ h3 { font-size: 16px; margin: 22px 0 8px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { font-size: 12px; background: var(--fair); border-radius: 6px; padding: 2px 7px; }
 .chip.geprueft { background: #dcefff; color: #0b4a7a; }
+.status { font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--quiet); }
+.status .frei { color: var(--top); font-weight: 600; }
 .links { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; }
 .links a { color: var(--ink); text-decoration: none; border: 1px solid var(--line); border-radius: 9px; padding: 6px 9px; }
 .links a.preis-link:first-child { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
@@ -433,6 +470,10 @@ const SEITE = 24;
 const zustand = { segment: '', gegend: '', anreise: '', sortierung: 'bewertung', nurDeals: false, zeigen: SEITE };
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const istDeal = k => k.stufe === 'top' || k.stufe === 'sehr_gut';
+// today on Bali (UTC+8): arrivals before it are over and are not shown
+const heute = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+daten.karten = daten.karten.filter(k => k.anreise >= heute);
+daten.anreisen = daten.anreisen.filter(([iso]) => iso >= heute);
 const ersparnis = k => k.markt == null ? -9 : k.markt;
 
 // With "every arrival" each accommodation appears once, with its best offer.
@@ -546,6 +587,11 @@ function karte(k) {
   }
   if (k.hinweis) c.append(el('div', 'hinweis', `Keine Bewertung: ${k.hinweis}`));
 
+  const status = el('div', 'status');
+  if (k.verfuegbar) status.append(el('span', 'frei', `✓ Noch frei, geprüft ${k.geprueft_zeit}`));
+  else status.append(el('span', null, `Preis von ${k.preis_zeit}, Verfügbarkeit nicht geprüft`));
+  c.append(status);
+
   const chips = el('div', 'chips');
   if (k.geprueft) chips.append(el('span', 'chip geprueft', 'Geprüft'));
   for (const g of k.gruende) chips.append(el('span', 'chip', g));
@@ -587,7 +633,8 @@ function liste() {
   karten = sortiert(karten);
   const deals = karten.filter(istDeal).length;
   document.querySelector('.zusammenfassung').textContent =
-    `${karten.length} ${karten.length === 1 ? 'Angebot' : 'Angebote'} · davon ${deals} mit sehr gutem Preis`;
+    `${karten.length} ${karten.length === 1 ? 'Angebot' : 'Angebote'} · davon ${deals} mit sehr gutem Preis` +
+    (daten.ausgebucht ? ` · ${daten.ausgebucht} bei der Prüfung ausgebucht und ausgeblendet` : '');
   const box = document.querySelector('.liste');
   box.replaceChildren(...karten.slice(0, zustand.zeigen).map(karte));
   if (!karten.length) box.append(el('p', 'leer', daten.karten.length ? 'Gerade nichts in dieser Auswahl.' : 'Noch keine Preise gesammelt.'));

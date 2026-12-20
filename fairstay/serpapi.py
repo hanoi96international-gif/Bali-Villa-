@@ -28,6 +28,7 @@ import shutil
 import urllib.error
 import urllib.parse
 import urllib.request
+from dataclasses import replace
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Callable
@@ -56,11 +57,10 @@ ROH_TAGE = 14  # raw responses are kept this many days, to re-read them after a 
 Abruf = Callable[[dict], dict]
 
 
-def such_parameter(gegend: str, anreise: date, naechte: int, suche: str, schluessel: str,
-                   seite: str | None = None) -> dict:
-    p = {
+def _basis(gegend: str, anreise: date, naechte: int, schluessel: str) -> dict:
+    return {
         "engine": "google_hotels",
-        "q": GEGENDEN[gegend],
+        "q": GEGENDEN.get(gegend) or f"{gegend.title()}, Bali",
         "check_in_date": anreise.isoformat(),
         "check_out_date": (anreise + timedelta(days=naechte)).isoformat(),
         "adults": 2,
@@ -69,6 +69,11 @@ def such_parameter(gegend: str, anreise: date, naechte: int, suche: str, schlues
         "gl": "de",
         "api_key": schluessel,
     }
+
+
+def such_parameter(gegend: str, anreise: date, naechte: int, suche: str, schluessel: str,
+                   seite: str | None = None) -> dict:
+    p = _basis(gegend, anreise, naechte, schluessel)
     p.update(SUCHEN[suche])
     if seite:
         p["next_page_token"] = seite
@@ -311,3 +316,65 @@ def einlesen(ordner: Path, speicher) -> int:
                 geaendert += 1
     speicher.commit()
     return geaendert
+
+
+def details_parameter(u: Unterkunft, a: Angebot, schluessel: str) -> dict:
+    """Detail search of one property for the nights of the offer: prices of every platform, with links."""
+    p = _basis(u.gegend, a.anreise, a.naechte, schluessel)
+    p["property_token"] = u.quelle
+    return p
+
+
+def details_aus(antwort: dict, naechte: int) -> tuple[bool | None, dict[str, float], dict[str, str]]:
+    """Bookable?, lowest price per night per platform, links. None: the answer says nothing (error)."""
+    if antwort.get("error"):
+        return None, {}, {}
+    preise: dict[str, float] = {}
+    links: dict[str, str] = {}
+    for liste in ("featured_prices", "prices"):
+        for eintrag in antwort.get(liste) or []:
+            quelle = eintrag.get("source")
+            nacht = (eintrag.get("rate_per_night") or {}).get("extracted_lowest")
+            gesamt = (eintrag.get("total_rate") or {}).get("extracted_lowest")
+            wert = nacht if isinstance(nacht, (int, float)) else (gesamt / naechte if isinstance(gesamt, (int, float))
+                                                                    else None)
+            if not quelle or not wert or wert <= 0:
+                continue
+            if quelle not in preise or wert < preise[quelle]:
+                preise[quelle] = float(wert)
+                link = eintrag.get("link") or ""
+                if urllib.parse.urlsplit(link).scheme in ("http", "https"):
+                    # Google's links lead to the property at the platform; their parameters are needed
+                    links[quelle] = link
+                else:
+                    links.pop(quelle, None)
+    return bool(preise), preise, links
+
+
+def pruefen(schluessel: str, speicher, auswahl: list[tuple[Unterkunft, Angebot]], jetzt: datetime | None = None,
+            abruf: Abruf = http_abruf, protokoll: Callable[[str], None] = print, roh: Path | None = None) -> int:
+    """Check the chosen offers with one detail search each; returns the number of checked offers."""
+    jetzt = jetzt or datetime.now()
+    geprueft = 0
+    for u, a in auswahl:
+        name = f"details-{u.gegend}-{a.anreise}-{u.id}"
+        if not u.quelle:
+            continue
+        try:
+            antwort = abruf(details_parameter(u, a, schluessel))
+        except Exception as fehler:  # one failed check must not stop the others
+            protokoll(f"{name}: {type(fehler).__name__} {entschaerfen(str(fehler), schluessel)}".strip())
+            continue
+        if roh is not None:
+            roh_speichern(roh, jetzt, name, antwort, schluessel)
+        verfuegbar, preise, links = details_aus(antwort, a.naechte)
+        if verfuegbar is None:
+            protokoll(f"{name}: {entschaerfen(antwort.get('error'), schluessel)}")
+            continue
+        # a bookable offer gets the prices and links of the check; a sold-out one keeps its list price as history
+        speicher.angebot(replace(a, verfuegbar=verfuegbar, geprueft_um=jetzt,
+                                 preise=preise or a.preise, links=links if preise else a.links))
+        geprueft += 1
+        protokoll(f"{u.name}: {'verfügbar ab ' + str(round(min(preise.values()))) + ' €' if verfuegbar else 'ausgebucht'}")
+    speicher.commit()
+    return geprueft
