@@ -25,18 +25,30 @@ jobs:
                   return {"fehler": f"{type(f).__name__} {f}"[:200]}
               finally:
                   time.sleep(1)
-          for q in ["Kuta", "Legian", "Sanur", "Nusa Dua", "Jimbaran", "Amed", "Lovina", "Nusa Penida", "Nusa Lembongan", "Munduk", "Sidemen", "Kerobokan", "Candidasa", "Tabanan", "Canggu", "Ubud"]:
-              for extra in ({}, {"location_type": "accommodation"}):
-                  a = get("search", query=q + " Bali", **extra)
-                  print("SEARCH", q, extra, json.dumps(a, ensure_ascii=False)[:600])
-          for n in list(range(297690, 297706)) + [303807, 311298, 311300, 311301, 469404, 1380108, 2645752, 3165440, 1599559, 6463003]:
-              key = f"g{n}"
+          import collections, re
+          kandidaten = {
+              "canggu": "g311298", "pererenan": "g5323528", "kerobokan": "g608486", "seminyak": "g469404",
+              "legian": "g608487", "kuta": "g297697", "jimbaran": "g297696", "pecatu": "g1380108",
+              "ungasan": "g1219108", "nusadua": "g297698", "tanjungbenoa": "g1465999", "sanur": "g297700",
+              "denpasar": "g297694", "ubud": "g297701", "tegalalang": "g608497", "tegallalang": "g23984724",
+              "gianyar": "g297695", "amed": "g608478", "bunutan": "g2528747", "tulamben": "g469406",
+              "candidasa": "g312684", "padangbai": "g1078452", "sidemen": "g608495", "karangasem": "g608484",
+              "kintamani": "g303952", "lovina": "g1599559", "singaraja": "g297699", "pemuteran": "g608493",
+              "munduk": "g608490", "bedugul": "g7713260", "tabanan": "g608496", "jembrana": "g608482",
+              "medewi": "g3175960", "nusapenida": "g2538506", "lembongan": "g1137831", "ceningan": "g2538504",
+              "bali": "g294226",
+          }
+          for name, key in kandidaten.items():
               a = get("list", location_key=key, limit=100, offset=0, sort="best_value")
-              res = (a.get("result") or {})
+              res = a.get("result") or {}
               liste = res.get("list") or []
               geo = [(e.get("geo") or {}) for e in liste]
               lat = sorted(g.get("latitude") for g in geo if g.get("latitude") is not None)
               lon = sorted(g.get("longitude") for g in geo if g.get("longitude") is not None)
-              mitte = (lat[len(lat)//2], lon[len(lon)//2]) if lat else None
+              mitte = (round(lat[len(lat)//2], 4), round(lon[len(lon)//2], 4)) if lat else None
+              spanne = (round(lat[len(lat)//10], 3), round(lat[-1 - len(lat)//10], 3), round(lon[len(lon)//10], 3), round(lon[-1 - len(lon)//10], 3)) if len(lat) > 9 else None
+              geos = collections.Counter(re.match(r"(g\d+)", e.get("key", "g0")).group(1) for e in liste)
+              arten = collections.Counter(e.get("accommodation_type") for e in liste)
               url = liste[0].get("url", "") if liste else ""
-              print("LIST", key, "n=", len(liste), "felder=", sorted(k for k in res if k != "list"), {k: res[k] for k in res if k != "list"}, "mitte=", mitte, url[-90:], a.get("fehler") or a.get("error") or "")
+              print("ORT", name, key, "gesamt=", res.get("total_count"), "n=", len(liste), "mitte=", mitte, "spanne=", spanne,
+                    "geos=", geos.most_common(6), "arten=", arten.most_common(5), url.split("Reviews-")[-1][:80], a.get("fehler") or a.get("error") or "")
