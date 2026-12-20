@@ -37,7 +37,10 @@ AGENT = "FairStay-Bali/1.0 (+https://github.com/hanoi96international-gif/Bali-Vi
 BALI = (-8.90, 114.40, -8.05, 115.75)
 ABFRAGE = ('[out:json][timeout:120];(way["natural"="beach"]({b});relation["natural"="beach"]({b});'
            'node["natural"="beach"]({b}););out geom;')
-UMWEG = 1.3  # streets are longer than the straight line
+# Streets are longer than the straight line. Calibrated on the 7 stays (Canggu) for which Google names a walking
+# time to the beach (20.12.2026): with 1.3 the estimate was 3 minutes short in the median, with 2.0 the median
+# error is 0 (single stays still differ by up to 5 minutes: Google walks to a named beach, not the nearest sand).
+UMWEG = 2.0
 METER_PRO_MINUTE = 75
 MAX_MINUTEN = 40  # farther than this, nobody walks to the beach: no value
 NAMEN = "© OpenStreetMap-Mitwirkende (ODbL)"

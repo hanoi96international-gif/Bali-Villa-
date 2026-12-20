@@ -186,7 +186,7 @@ def test_straende_von_openstreetmap(tmp_path):
     punkte = strand.punkte_aus(json.loads((FIXTURES / "osm-straende.json").read_text()))
     assert len(punkte) == 4  # the repeated point once
     nah = strand.gehminuten(-8.6560, 115.1310, punkte)  # about 400 m inland of Batu Bolong
-    assert 5 <= nah <= 9
+    assert 8 <= nah <= 12  # 400 m straight line, twice as long on the streets, 75 m a minute
     assert strand.gehminuten(-8.5069, 115.2625, punkte) is None  # Ubud: no walk to the beach
     unterkuenfte = {"a": Unterkunft("a", "A", "canggu", "villa", lat=-8.6560, lon=115.1310),
                     "b": Unterkunft("b", "B", "canggu", "villa", lat=-8.6560, lon=115.1310, strand_minuten=3),
@@ -255,3 +255,23 @@ def test_straende_ausweichen_und_geojson(tmp_path):
     assert "OpenStreetMap" in gespeichert["quelle"]
     html = b'<html><head><title>Error: rate limited</title><style>p{}</style></head><body><p>Too many</p></body>'
     assert strand._text(html) == "„Error: rate limited“ Error: rate limited Too many"
+
+
+def test_hotelsuche_wechselt_die_gegend():
+    gegenden = ["canggu", "seminyak", "uluwatu", "ubud"]
+    tage = [date(2026, 12, 20) + timedelta(days=i) for i in range(12)]
+    paare = {(serpapi.klassen_gegend(gegenden, t),
+              serpapi.such_parameter("x", ANREISE, 3, "hotels", "k", heute=t)["hotel_class"]) for t in tage}
+    assert len(paare) == 12  # every area with every class in 12 days
+
+    gefragt = []
+
+    def abruf(params):
+        gefragt.append((params["q"], params.get("vacation_rentals")))
+        return {"properties": []}
+
+    s = Speicher(":memory:")
+    serpapi.sammeln("k", s, jetzt=JETZT, gegenden=["canggu"], abruf=abruf, anreise_tage=(3,), seiten=1,
+                    hotel_gegenden=gegenden, protokoll=lambda _: None)
+    heute = serpapi.klassen_gegend(gegenden, JETZT.date())
+    assert gefragt == [(f"{heute.title()}, Bali", None), ("Canggu, Bali", "true")]

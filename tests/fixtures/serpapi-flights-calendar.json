@@ -1,12 +1,52 @@
 {
-  "_hinweis": "Aufbau wie das Beispiel der SerpApi-Doku zu engine=google_flights_calendar (gelesen 20.12.2026); Strecke und Preise geändert.",
-  "search_metadata": {"status": "Success", "google_flights_calendar_url": "https://www.google.com/travel/flights?tfs=x&hl=en&gl=de&curr=EUR"},
-  "search_parameters": {"engine": "google_flights_calendar", "hl": "en", "gl": "de", "type": "1", "departure_id": "FRA", "arrival_id": "DPS", "currency": "EUR"},
-  "prices": [
-    {"outbound_date": "2026-12-21", "return_date": "2027-01-04", "price": 1182},
-    {"outbound_date": "2026-12-22", "return_date": "2027-01-05", "price": 1068},
-    {"outbound_date": "2026-12-23", "return_date": "2027-01-06", "price": 964},
-    {"outbound_date": "2026-12-24", "return_date": "2027-01-07"},
-    {"outbound_date": "kein Datum", "return_date": "2027-01-08", "price": 900}
-  ]
+ "_hinweis": "Echte Antwort von SerpApi (google_flights_calendar, FRA-DPS, 20.12.2026), gekürzt: die ersten drei Tage, ein Tag mit low_price, dazu zwei kaputte Einträge zum Prüfen des Lesers. search_metadata ohne die Endpunkte von SerpApi.",
+ "search_metadata": {
+  "status": "Success",
+  "created_at": "2026-12-20 13:35:57 UTC",
+  "google_flights_calendar_url": "https://www.google.com/travel/flights?tfs=CBwQARoSagcIARIDRlJBcgcIARIDRFBTGhJqBwgBEgNEUFNyBwgBEgNGUkFAAUgBcAGCAQsI____________AZgBAQ&tfu=KgIIAw&hl=en&gl=de&curr=EUR"
+ },
+ "search_parameters": {
+  "engine": "google_flights_calendar",
+  "hl": "en",
+  "gl": "de",
+  "type": "1",
+  "departure_id": "FRA",
+  "arrival_id": "DPS",
+  "date_range_start": "2026-12-21",
+  "round_trip_days": 14,
+  "currency": "EUR",
+  "adults": 1
+ },
+ "prices": [
+  {
+   "outbound_date": "2026-12-21",
+   "return_date": "2027-01-04",
+   "price": 1804
+  },
+  {
+   "outbound_date": "2026-12-22",
+   "return_date": "2027-01-05",
+   "price": 1818
+  },
+  {
+   "outbound_date": "2026-12-23",
+   "return_date": "2027-01-06",
+   "price": 1971
+  },
+  {
+   "outbound_date": "2027-01-05",
+   "return_date": "2027-01-19",
+   "price": 728,
+   "low_price": true
+  },
+  {
+   "outbound_date": "2026-12-24",
+   "return_date": "2027-01-07"
+  },
+  {
+   "outbound_date": "kein Datum",
+   "return_date": "2027-01-08",
+   "price": 900
+  }
+ ]
 }

@@ -47,7 +47,15 @@ SUCHEN = {
 SEITEN = 2  # pages per search, about 20 results each; every page counts as one search at SerpApi
 # The hotel search asks one hotel class a day, in turn: the prices of most hotels come from Xotelo, which does
 # not know the class, and every Google answer adds the class of about 20 hotels (matched by name and place).
+# With several areas (hotel_gegenden) the area changes every three days: every area and class in 12 days.
+# First Xotelo run (20.12.2026): 225 of 290 offers without class, most in Seminyak, Uluwatu and Ubud, where
+# the daily Google search (Canggu only) never looked.
 KLASSEN = ("2,3", "4", "5")
+
+
+def klassen_gegend(gegenden: list[str], heute: date) -> str:
+    """The area of today's hotel search, in turn after all classes were asked."""
+    return gegenden[(heute.toordinal() // len(KLASSEN)) % len(gegenden)]
 PENSION_WOERTER = ("homestay", "guest house", "guesthouse", "losmen", "hostel")
 ZAHLWOERTER = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8}
 # "3BR", "3 BDR", "Three-Bedroom", "2 Bed Villa"
@@ -276,14 +284,17 @@ def preise_aus(prop: dict, naechte: int) -> tuple[dict[str, float], dict[str, st
 def sammeln(schluessel: str, speicher, jetzt: datetime | None = None, gegenden: list[str] | None = None,
             abruf: Abruf = http_abruf, protokoll: Callable[[str], None] = print,
             anreise_tage: tuple[int, ...] = ANREISE_TAGE, suchen: list[str] | None = None,
-            roh: Path | None = None, seiten: int = SEITEN) -> int:
-    """One collection run; returns the number of stored offers."""
+            roh: Path | None = None, seiten: int = SEITEN, hotel_gegenden: list[str] | None = None) -> int:
+    """One collection run; returns the number of stored offers. With hotel_gegenden the hotel search asks
+    today's area of these (klassen_gegend) instead of each of `gegenden`; the villa search stays."""
     jetzt = jetzt or datetime.now()
     gezaehlt = 0
-    for gegend in gegenden or list(GEGENDEN):
+    for gebiet in gegenden or list(GEGENDEN):
         for tage in anreise_tage:
             anreise = jetzt.date() + timedelta(days=tage)
             for suche in suchen or list(SUCHEN):
+                gegend = klassen_gegend(hotel_gegenden, jetzt.date()) if suche == "hotels" and hotel_gegenden \
+                    else gebiet
                 weiter = None
                 for seite in range(1, seiten + 1):
                     name = f"{gegend}-{anreise}-{suche}-{seite}"

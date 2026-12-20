@@ -29,7 +29,9 @@ Preis nur mit Preisen derselben Quelle, und die Karten sagen es dazu.
 **Hotelsterne:** Tripadvisors Liste nennt keine Sterne. Ein Hotel aus Xotelo wird deshalb erst bewertet, wenn
 Google (dieselbe Unterkunft, erkannt an Name und Lage) oder `kuratiert.json` seine Klasse kennt; vorher zeigt die
 Seite nur seine Preise je Buchungsseite. Die Google-Hotelsuche fragt jeden Tag eine andere Klasse ab
-(2–3, 4, 5 Sterne), so kommen täglich rund 20 Hotels mit Sternen dazu.
+(2–3, 4, 5 Sterne) und alle drei Tage eine andere Gegend (Canggu, Seminyak, Uluwatu, Ubud), so kommen täglich rund
+20 bis 40 Hotels mit Sternen dazu, und nach 12 Tagen war jede Gegend mit jeder Klasse dran. Im ersten Xotelo-Lauf
+(20.12.2026) hatten 225 von 290 Angeboten noch keine Klasse, die meisten außerhalb von Canggu.
 
 **Was aus Tripadvisors Liste nicht bewertet wird** (gefunden an einem Lauf mit 200 Unterkünften in Canggu und
 Uluwatu, 20.12.2026; vorher waren 9 von 162 Karten „sehr gute Preise“, die meisten davon falsch):
@@ -106,8 +108,10 @@ Erlaubt sind `luxus`, `geprueft`, `strand_minuten`, `blick`, `personal`, `fruehs
 Bei Unterkünften aus Tripadvisor steht der Name wie dort (zum Beispiel „Aston Canggu Beach Resort“).
 
 Die Gehminuten zum Strand kommen, wenn nicht von Hand angegeben, aus Googles Antwort (Gehzeit zu einem Strand in
-der Nähe, gibt es selten) oder werden aus OpenStreetMap geschätzt: Luftlinie zum nächsten Strand × 1,3 bei
-75 m pro Minute, auf der Seite mit „ca.“.
+der Nähe, gibt es selten) oder werden aus OpenStreetMap geschätzt: Luftlinie zum nächsten Strand × 2 bei
+75 m pro Minute, auf der Seite mit „ca.“. Der Faktor 2 ist an den 7 Unterkünften geeicht, für die Google eine
+Gehzeit nennt (mit 1,3 war die Schätzung im Mittel 3 Minuten zu kurz). Erster Abruf 20.12.2026: 5.233
+Strandpunkte; Gehminuten für alle Unterkünfte in Seminyak und Uluwatu, 191 von 245 in Canggu, keine in Ubud.
 
 ## Website
 
@@ -141,10 +145,11 @@ letzten 14 Tage, ohne Schlüssel) und `seite/index.html` (die bewertete Seite).
 2. *Actions → Preise sammeln → Run workflow* mit Modus **probe**: zwei Suchen, um Antwortformat und Seitenwechsel zu prüfen.
 3. Danach läuft er jeden Morgen (Bali-Zeit) im Modus **klein**:
    - **Xotelo** (kostenlos): je 100 Unterkünfte in Canggu, Seminyak, Uluwatu und Ubud, Anreise in 3 Tagen
-     (etwa 25 Minuten, weil der Lauf den Gratis-Dienst schont).
+     (gut 17 Minuten am 20.12.2026: 303 Preise, weil der Lauf den Gratis-Dienst schont).
    - **SerpApi** (8 Suchen am Tag, rund 250 im Monat, passt ins Gratis-Paket; jeder Lauf von Hand zählt mit):
-     Canggu, Hotels einer Sterneklasse und Villen mit je 2 Seiten (4 Suchen), die 2 besten Angebote einzeln
-     prüfen (2 Suchen), Google-Flights-Preiskalender für 2 Abflughäfen, reihum (2 Suchen).
+     Hotels einer Sterneklasse in einer Gegend (beides reihum) und Villen in Canggu mit je 2 Seiten (4 Suchen),
+     die 2 besten Angebote einzeln prüfen (2 Suchen), Google-Flights-Preiskalender für 2 Abflughäfen, reihum
+     (2 Suchen).
    - **Travelpayouts** (kostenlos, nur mit `TRAVELPAYOUTS_TOKEN`): Flüge von allen Abflughäfen, 3 Monate.
    - **OpenStreetMap**: Strände, wenn die Datei älter als 30 Tage ist.
 

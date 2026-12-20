@@ -6,6 +6,7 @@ The file carries its data as JSON and renders it in the browser, so it can be se
 
 from __future__ import annotations
 
+import base64
 import html
 import json
 from datetime import date, datetime, timedelta
@@ -214,12 +215,37 @@ AIRLINES = {
 QUELLEN = {"aviasales": "Aviasales", "google": "Google Flights", "demo": "Beispiel"}
 
 
-def google_flights(f: "fl.Flug") -> str:
-    """Google Flights with the trip filled in; the price there is live."""
-    frage = f"Flights to {f.nach} from {f.von} on {f.hin.isoformat()}"
+def _pb(feld: int, wert) -> bytes:
+    """One protobuf field: a number as varint, text or bytes length-delimited."""
+    def varint(n: int) -> bytes:
+        aus = bytearray()
+        while True:
+            teil, n = n & 0x7F, n >> 7
+            aus.append(teil | (0x80 if n else 0))
+            if not n:
+                return bytes(aus)
+    if isinstance(wert, int):
+        return varint(feld << 3) + varint(wert)
+    roh = wert.encode() if isinstance(wert, str) else wert
+    return varint(feld << 3 | 2) + varint(len(roh)) + roh
+
+
+def google_flights(f: "fl.Flug", mit_daten: bool = True) -> str:
+    """Google Flights with the trip filled in; the price there is live.
+
+    The parameter tfs is a protobuf. Without dates it is, byte for byte, the address SerpApi gives for the price
+    calendar FRA-DPS (google_flights_calendar_url, 20.12.2026): two legs (field 3) with airports (13, 14), one adult
+    (8), economy (9), round trip (19). The date of a leg is field 2, as in the library fast-flights."""
+    def strecke(tag, von, nach):
+        return ((_pb(2, tag.isoformat()) if mit_daten and tag else b"")
+                + _pb(13, _pb(1, 1) + _pb(2, von)) + _pb(14, _pb(1, 1) + _pb(2, nach)))
+    tfs = _pb(1, 28) + _pb(2, 1) + _pb(3, strecke(f.hin, f.von, f.nach))
     if f.zurueck:
-        frage += f" through {f.zurueck.isoformat()}"
-    return "https://www.google.com/travel/flights?" + urlencode({"q": frage, "curr": "EUR", "hl": "de", "gl": "de"})
+        tfs += _pb(3, strecke(f.zurueck, f.nach, f.von))
+    tfs += _pb(8, 1) + _pb(9, 1) + _pb(14, 1) + _pb(16, _pb(1, 2**64 - 1)) + _pb(19, 1 if f.zurueck else 2)
+    kodiert = base64.urlsafe_b64encode(tfs).decode().rstrip("=")
+    return "https://www.google.com/travel/flights?" + urlencode(
+        {"tfs": kodiert, "tfu": "KgIIAw", "hl": "de", "gl": "de", "curr": "EUR"})
 
 
 def mit_marker(link: str, marker: str | None) -> str:
@@ -252,7 +278,9 @@ def _flugkarte(e: "fl.FlugErgebnis", marker: str | None) -> dict:
     eigener = mit_marker(f.link, marker if f.quelle == "aviasales" else None)
     if eigener:
         links.append({"text": f"Bei {quelle} {_euro(f.preis)}", "link": eigener, "preis": True})
-    if f.quelle != "google":
+    if f.quelle == "google":  # the price calendar has no link of its own: the same trip at Google Flights
+        links.append({"text": "Bei Google Flights ansehen", "link": google_flights(f), "preis": True})
+    else:
         links.append({"text": "Bei Google Flights vergleichen", "link": google_flights(f), "preis": not eigener})
     return {
         "id": "|".join(str(x) for x in (f.von, f.hin, f.zurueck or "")),

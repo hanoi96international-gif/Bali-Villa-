@@ -113,6 +113,8 @@ def main(argv: list[str] | None = None) -> None:
     s = unter.add_parser("sammeln", help="Preise über SerpApi holen (braucht SERPAPI_KEY)")
     s.add_argument("--db", default="fairstay.sqlite")
     s.add_argument("--gegenden", default=",".join(serpapi.GEGENDEN))
+    s.add_argument("--hotel-gegenden", default="",
+                   help="die Hotelsuche (eine Sterneklasse am Tag) wechselt reihum zwischen diesen Gegenden")
     s.add_argument("--anreisetage", default=",".join(map(str, serpapi.ANREISE_TAGE)),
                    help="Tage bis zur Anreise, z. B. 0,3")
     s.add_argument("--suchen", default=",".join(serpapi.SUCHEN), help="hotels, villen")
@@ -264,7 +266,8 @@ def main(argv: list[str] | None = None) -> None:
     speicher = Speicher(args.db)
     anzahl = serpapi.sammeln(schluessel, speicher, gegenden=gegenden,
                              anreise_tage=tuple(int(t) for t in args.anreisetage.split(",") if t),
-                             suchen=[x for x in args.suchen.split(",") if x], roh=roh, seiten=args.seiten)
+                             suchen=[x for x in args.suchen.split(",") if x], roh=roh, seiten=args.seiten,
+                             hotel_gegenden=[g for g in args.hotel_gegenden.split(",") if g] or None)
     print(f"{anzahl} Angebote gespeichert in {args.db}")
     speicher.close()
 

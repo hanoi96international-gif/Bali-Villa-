@@ -100,9 +100,14 @@ def test_speicher_fluege(tmp_path):
 def test_google_preiskalender_lesen():
     antwort = json.loads((FIXTURES / "serpapi-flights-calendar.json").read_text())
     fl = flugdaten.kalender_aus(antwort, "FRA", "DPS", JETZT)
+    # real answer of 20.12.2026: Christmas departures at about 1,800 EUR, early January 728 (low_price)
     assert [(f.hin, f.zurueck, f.preis) for f in fl] == [
-        (date(2026, 12, 21), date(2027, 1, 4), 1182), (date(2026, 12, 22), date(2027, 1, 5), 1068),
-        (date(2026, 12, 23), date(2027, 1, 6), 964)]
+        (date(2026, 12, 21), date(2027, 1, 4), 1804), (date(2026, 12, 22), date(2027, 1, 5), 1818),
+        (date(2026, 12, 23), date(2027, 1, 6), 1971), (date(2027, 1, 5), date(2027, 1, 19), 728)]
+    # an empty calendar (MUC-DPS on 20.12.2026) gives no flights
+    leer = {"search_information": {"flights_results_state": "Fully empty"},
+            "error": "Google Flights Calendar hasn't returned any results for this query."}
+    assert flugdaten.kalender_aus(leer, "MUC", "DPS", JETZT) == []
     assert all(f.quelle == "google" and f.umstiege is None for f in fl)
     p = flugdaten.kalender_parameter("FRA", date(2026, 12, 21), "geheim")
     assert p["engine"] == "google_flights_calendar" and p["round_trip_days"] == 14 and p["type"] == 1
@@ -133,7 +138,7 @@ def test_fluege_sammeln_ohne_schluessel_in_daten(tmp_path):
     meldungen = []
     anzahl = flugdaten.sammeln(s, ["FRA", "MUC"], "google", "geheim123", jetzt=JETZT, abruf=abruf,
                                protokoll=meldungen.append, roh=tmp_path / "roh")
-    assert anzahl == 3 and len(gefragt) == 2
+    assert anzahl == 4 and len(gefragt) == 2
     assert any("MUC" in m and "***" in m for m in meldungen)
     for datei in (tmp_path / "roh").rglob("*.json"):
         assert "geheim123" not in datei.read_text()
@@ -168,7 +173,7 @@ def test_flugkarten_auf_der_seite():
     assert len(reise) == 1 and reise[0]["airline"] == "Qatar Airways" and reise[0]["stufe"] == "sehr_gut"
     links = reise[0]["links"]
     assert links[0]["link"].endswith("marker=12345") and "marker=alt" not in links[0]["link"]
-    assert links[1]["link"].startswith("https://www.google.com/travel/flights?q=Flights+to+DPS+from+FRA+on+2027-01-12")
+    assert links[1]["link"].startswith("https://www.google.com/travel/flights?tfs=")
     assert karten[0]["stufe"] == "sehr_gut"  # best first
 
 
@@ -178,3 +183,20 @@ def test_demo_mit_fluegen(tmp_path):
     text = (tmp_path / "seite" / "index.html").read_text()
     daten = json.loads(text.split('<script id="daten" type="application/json">')[1].split("</script>")[0])
     assert daten["fluege"] and daten["flughaefen"] and "Flugreisen bewertet" in text
+
+
+def test_google_flights_link():
+    from urllib.parse import parse_qs, urlsplit
+    from fairstay import seite
+    kalender = json.loads((FIXTURES / "serpapi-flights-calendar.json").read_text())
+    echt = parse_qs(urlsplit(kalender["search_metadata"]["google_flights_calendar_url"]).query)["tfs"][0]
+    f = fluege.Flug("FRA", "DPS", date(2027, 1, 5), date(2027, 1, 19), 728, JETZT, quelle="google")
+    # without dates exactly the address of SerpApi's real answer
+    assert parse_qs(urlsplit(seite.google_flights(f, mit_daten=False)).query)["tfs"][0] == echt
+    import base64
+    tfs = parse_qs(urlsplit(seite.google_flights(f)).query)["tfs"][0]
+    roh = base64.urlsafe_b64decode(tfs + "=" * (-len(tfs) % 4))
+    assert b"\x12\n2027-01-05" in roh and b"\x12\n2027-01-19" in roh
+    # a calendar flight has no link of its own: the card links to the same trip at Google Flights
+    karte = seite._flugkarte(fluege.FlugErgebnis(f, fluege.bewerten(f, None, None), []), None)
+    assert karte["links"][0]["text"] == "Bei Google Flights ansehen" and karte["links"][0]["preis"]
