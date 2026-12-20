@@ -14,6 +14,7 @@ from __future__ import annotations
 import bisect
 import json
 import math
+import re
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -55,22 +56,37 @@ def aktuell(pfad: Path, tage: int, heute: date) -> bool:
     return (heute - stand).days <= tage
 
 
-def _anfragen(url: str, daten: dict) -> dict:
-    """POST a form, return the JSON answer; anything else raises with status, type and the start of the body."""
-    anfrage = urllib.request.Request(url, data=urllib.parse.urlencode(daten).encode(),
-                                     headers={"User-Agent": AGENT, "Accept": "application/json"})
+def _text(roh: bytes) -> str:
+    """Title and the start of the visible text of an HTML answer, for the log."""
+    html = roh[:20000].decode("utf-8", "replace")
+    titel = re.search(r"<title[^>]*>(.*?)</title>", html, re.S | re.I)
+    text = re.sub(r"<(script|style)[^>]*>.*?</\1>|<[^>]+>", " ", html, flags=re.S | re.I)
+    text = " ".join(text.split())
+    return (f"„{' '.join(titel.group(1).split())}“ " if titel else "") + text[:200]
+
+
+def _anfragen(url: str, daten: dict, methode: str = "POST") -> dict:
+    """Ask by POST (form) or GET (query), return the JSON answer; anything else raises with status, type, the
+    address after redirects (urllib turns a redirected POST into a GET without the form) and the text."""
+    kopf = {"User-Agent": AGENT, "Accept": "application/json"}
+    form = urllib.parse.urlencode(daten)
+    if methode == "GET":
+        anfrage = urllib.request.Request(url + "?" + form, headers=kopf)
+    else:
+        anfrage = urllib.request.Request(url, data=form.encode(), headers=kopf)
     try:
         with urllib.request.urlopen(anfrage, timeout=180) as antwort:
-            status, typ, roh = antwort.status, antwort.headers.get("Content-Type", ""), antwort.read()
+            status, typ, roh, ziel = antwort.status, antwort.headers.get("Content-Type", ""), antwort.read(), \
+                antwort.geturl()
     except urllib.error.HTTPError as e:
-        status, typ, roh = e.code, e.headers.get("Content-Type", "") if e.headers else "", e.read() or b""
+        status, typ, roh, ziel = e.code, e.headers.get("Content-Type", "") if e.headers else "", e.read() or b"", url
     try:
         if status == 200:
             return json.loads(roh)
     except ValueError:
         pass
-    anfang = " ".join(roh[:160].decode("utf-8", "replace").split())
-    raise RuntimeError(f"HTTP {status} {typ.split(';')[0]}: {anfang}")
+    weiter = f" nach {ziel.split('?')[0]}" if ziel.split("?")[0] != url else ""
+    raise RuntimeError(f"{methode} HTTP {status} {typ.split(';')[0]}{weiter}: {_text(roh)}")
 
 
 def quellen(bbox: tuple[float, float, float, float] = BALI):
@@ -90,15 +106,18 @@ def holen(ziel: Path, bbox: tuple[float, float, float, float] = BALI, heute: dat
     punkte: list[list[float]] = []
     quelle = ""
     for name, url, daten, lesen in quellen(bbox):
-        try:
-            punkte = lesen(anfragen(url, daten))
-        except Exception as e:  # try the next server
-            fehler.append(f"{name}: {type(e).__name__} {e}")
-            continue
+        for methode in ("POST", "GET"):  # some servers redirect a POST and lose the query
+            try:
+                punkte = lesen(anfragen(url, daten, methode))
+            except Exception as e:  # the other method, then the next server
+                fehler.append(f"{name}: {type(e).__name__} {e}")
+                continue
+            if punkte:
+                break
+            fehler.append(f"{name}: {methode} keine Strände")
         if punkte:
             quelle = name
             break
-        fehler.append(f"{name}: keine Strände")
     for f in fehler:
         print(f"Strände: {f}")
     if not punkte:

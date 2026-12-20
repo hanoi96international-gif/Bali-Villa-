@@ -237,7 +237,7 @@ def test_straende_ausweichen_und_geojson(tmp_path):
                                                    [-8.657, 115.132], [-8.656, 115.131]]
     gefragt = []
 
-    def anfragen(url, daten):
+    def anfragen(url, daten, methode="POST"):
         gefragt.append(url)
         if "ohsome" in url:
             assert daten["bboxes"] == "114.4,-8.9,115.75,-8.05" and daten["filter"] == "natural=beach"
@@ -248,7 +248,10 @@ def test_straende_ausweichen_und_geojson(tmp_path):
 
     ziel = tmp_path / "s.json"
     assert strand.holen(ziel, heute=date(2026, 12, 20), anfragen=anfragen) == 5
-    assert len(gefragt) == len(strand.OVERPASS_URLS) + 1
+    # POST and GET at every Overpass server (private.coffee: twice without beaches), then ohsome by POST
+    assert len(gefragt) == 2 * len(strand.OVERPASS_URLS) + 1
     gespeichert = json.loads(ziel.read_text())
     assert gespeichert["server"] == "api.ohsome.org" and gespeichert["stand"] == "2026-12-20"
     assert "OpenStreetMap" in gespeichert["quelle"]
+    html = b'<html><head><title>Error: rate limited</title><style>p{}</style></head><body><p>Too many</p></body>'
+    assert strand._text(html) == "„Error: rate limited“ Error: rate limited Too many"
