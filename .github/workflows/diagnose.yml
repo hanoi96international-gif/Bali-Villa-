@@ -1,0 +1,35 @@
+name: Diagnose (temporär)
+# Temporary check: does Xotelo allow calls from a browser (CORS), and which guest parameters change the rates?
+on:
+  push:
+    branches: [claude/epic-euler-4fzqkj]
+    paths: [".github/workflows/diagnose.yml"]
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Xotelo CORS und Parameter
+        run: |
+          O="https://hanoi96international-gif.github.io"
+          U="https://data.xotelo.com/api/rates"
+          IN=$(date -u -d "+10 days" +%F); OUT=$(date -u -d "+13 days" +%F)
+          H="g311298-d12169927"   # Aston Canggu Beach Resort
+          V="g311298-d15028750"   # Zin Canggu Resort & Villas
+          echo "== GET mit Origin =="
+          curl -sS -D - -o r.json -H "Origin: $O" "$U?hotel_key=$H&chk_in=$IN&chk_out=$OUT&adults=2&rooms=1&currency=EUR"; head -c 600 r.json; echo
+          echo "== Preflight OPTIONS =="
+          curl -sS -D - -o /dev/null -X OPTIONS -H "Origin: $O" -H "Access-Control-Request-Method: GET" "$U?hotel_key=$H&chk_in=$IN&chk_out=$OUT"
+          for p in "adults=1&rooms=1" "adults=2&rooms=1" "adults=3&rooms=1" "adults=4&rooms=1" "adults=4&rooms=2" "adults=2&rooms=1&age_of_children=5,8" "adults=2&rooms=1&children=2"; do
+            echo "== $p =="
+            curl -sS "$U?hotel_key=$V&chk_in=$IN&chk_out=$OUT&currency=EUR&$p" | python3 -c "import json,sys; d=json.load(sys.stdin); r=(d.get('result') or {}); print(d.get('error'), r.get('chk_in'), r.get('chk_out'), [(x['name'], x['rate']) for x in (r.get('rates') or [])])"
+            sleep 1
+          done
+          echo "== 7 Nächte =="
+          OUT7=$(date -u -d "+17 days" +%F)
+          curl -sS "$U?hotel_key=$V&chk_in=$IN&chk_out=$OUT7&currency=EUR&adults=2" | head -c 800; echo
+          echo "== heatmap =="
+          curl -sS -D - -H "Origin: $O" "https://data.xotelo.com/api/heatmap?hotel_key=$V&chk_out=$OUT" | head -c 1500; echo
+          echo "== search =="
+          curl -sS -D - -H "Origin: $O" "https://data.xotelo.com/api/search?query=canggu&location_type=accommodation" | head -c 800; echo
+          echo "== list mit Origin =="
+          curl -sS -D - -o l.json -H "Origin: $O" "https://data.xotelo.com/api/list?location_key=g311298&limit=2&offset=0&sort=best_value"; head -c 300 l.json; echo
