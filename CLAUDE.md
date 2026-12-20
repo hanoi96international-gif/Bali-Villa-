@@ -12,7 +12,8 @@
 - `fairstay/modell.py`: Segmente, Vergleichsgruppe, fairer Preis (Stufe 1), Preisbewertung, Schwellen.
 - `fairstay/speicher.py`: SQLite mit Preisgeschichte (Tabellen `unterkunft`, `angebot`, `flug`).
   `fairstay/serpapi.py`: Sammler (Google Hotels über SerpApi). `fairstay/xotelo.py`: Sammler (Tripadvisors
-  Preisvergleich über Xotelo, kostenlos) und Abgleich mit Google. `fairstay/strand.py`: Strände (OpenStreetMap).
+  Preisvergleich über Xotelo, kostenlos) und Abgleich mit Google. `fairstay/strand.py`: Strände und Klippen
+  (OpenStreetMap über Overture Maps, sonst Overpass).
 - `fairstay/fluege.py`: Bewertung von Flügen. `fairstay/flugdaten.py`: Sammler (Google Flights über SerpApi,
   Aviasales über Travelpayouts).
 - `fairstay/seite.py`: die Website (eine statische Seite, Daten als JSON, Text nur per textContent; „<“ im JSON
@@ -21,144 +22,113 @@
   force-push), danach Seite auf GitHub Pages. Modi: probe, klein, voll, pruefen, xotelo, fluege, seite (nur
   Seite, 0 Suchen; läuft auch bei jedem Push von Code oder `kuratiert.json` auf den Standard-Branch).
 
-## Übergabe (20.12.2026 nachts): hier anfangen
+## Übergabe (20.12.2026 spätabends, zweiter Stand): hier anfangen
 
-**Letzte Aufträge des Nutzers:** „Der Anfang war ganz okay aber das muss weiter durchgearbeitet werden“, dann
-„Das selbe für Flüge“, „Finde eine kostenlose Lösung für die Daten Recherche“, **„Es muss für alles eine Lösung
-gefunden werden / Nicht anders zufrieden geben“**, zuletzt „Übergabe anlegen und eine Liste mit allen offenen
-Punkten und Verbesserungen“ (dieser Stand). Die Frage, ob der Branch auf den Standard-Branch darf, ist noch
-**unbeantwortet**: ohne Zustimmung nichts auf `claude/epic-knuth-66tt7j` pushen und keinen Lauf starten.
+**Letzter Auftrag des Nutzers:** „Weiter“ (also die Liste unten der Reihe nach). Davor: „Es muss für alles eine
+Lösung gefunden werden / Nicht anders zufrieden geben“.
 
-**Stand (Branch `claude/awesome-feynman-ns267v`, Commits `6f13af6` und `2e7d330`, nicht auf dem Standard-Branch
-`claude/epic-knuth-66tt7j`; der tägliche Lauf und die Daten auf `daten` laufen noch mit dem alten Code):**
-- Unterkünfte kostenlos über **Xotelo** (`fairstay/xotelo.py`, Tripadvisors Preisvergleich, live geprüft),
-  Preise nur innerhalb derselben Quelle verglichen (`Angebot.quelle`: Tripadvisor oft ohne Steuern), Abgleich mit
-  Google über Name und Lage (`xotelo.abgleich`), eine Karte je Unterkunft (`doppelte_entfernen`). Ohne Bewertung
-  und ohne Vergleich bleiben (`modell.ohne_vergleich`) Hotels ohne bekannte Sterne und Villen ohne Schlafzimmer im
-  Namen (`Unterkunft.groesse_unbekannt`: Tripadvisors „Villa“ ist oft eine Anlage, Preis der günstigsten
-  Einheit). Hostels und Unterkünfte unter 4,0 von 5 (`xotelo.MIN_NOTE`) holt der Sammler gar nicht; Namen wie
-  „Guesthouse“, „Homestay“, „Bungalows“ machen eine Pension, auch wenn Tripadvisor „Villa“ sagt. Die
-  Google-Hotelsuche fragt täglich eine andere Sterneklasse (`serpapi.KLASSEN`, `hotel_class` an der Doku geprüft).
-  Probe 20.12.2026 (200 Unterkünfte Canggu/Uluwatu, nachgespielt): 125 Karten, 87 ohne Sterne, 15 Villen ohne
-  Größe, 1 „sehr guter Preis“ (vorher 9, meist falsch).
-- **Flüge** (`fairstay/fluege.py` Bewertung, `fairstay/flugdaten.py` Sammler, Abschnitt „Flüge nach Bali“ der
-  Seite): Google-Flights-Preiskalender über SerpApi (Format an der Doku geprüft, 2 Suchen am Tag, Flughäfen
-  reihum, Reisen zu 14 Tagen) und Travelpayouts/Aviasales (kostenlos; **Format ungeprüft**, braucht
-  `TRAVELPAYOUTS_TOKEN` vom Nutzer). Ab FRA, MUC, BER, DUS, HAM, VIE, ZRH nach DPS, hin und zurück, 1 Person.
-- **Strand**: Gehminuten aus Googles `nearby_places` (nur 4 von 109 Unterkünften) und aus OpenStreetMap
-  (`fairstay/strand.py`, Overpass mit Ausweich-Servern, im GitHub-Lauf einmal im Monat; aus der Cloud-Sandbox
-  brach die Verbindung ab, ungeprüft). Geschätzte Minuten zeigt die Seite mit „ca.“.
-- Workflow: Schritte für Strände, Xotelo, Prüfung, Flüge; Modi `xotelo` und `fluege`; SerpApi-Budget 8 am Tag
-  (4 Hotelsuche, 2 Prüfung, 2 Flüge).
-- Tests: `python -m pytest -q tests` (43). Quellen, Grenzen und Verworfenes stehen in der README.
-- Hilfen dieser Session lagen nur im Scratchpad (weg mit der Session): Abzug von `daten`, Probe-Datenbanken der
-  Xotelo-Läufe mit Rohantworten, Playwright-Skripte für Screenshots der Seite.
+**Standard-Branch:** `claude/epic-knuth-66tt7j` steht auf `27c087c` (der Stand von `claude/awesome-feynman-ns267v`
+mit Xotelo, Flügen, Stränden; dorthin gebracht von der Session davor, die auch den Flug-Lauf um 13:35 UTC
+startete). **Die Arbeit dieser Session liegt nur auf `claude/cool-shannon-hxvpih`** (8 Commits ab `a004e23`); ob
+sie auf den Standard-Branch darf, ist gefragt und noch offen. Erst dann nutzt der tägliche Lauf sie.
 
-## Offene Punkte und Verbesserungen (Stand 20.12.2026 nachts)
+**Was diese Session gebaut hat (alles mit Tests, `python -m pytest -q tests`: 51 und 1 übersprungen ohne
+pyarrow):**
+- **Strände über Overture Maps** (`strand.overture_umrisse`): Overpass war vom GitHub-Runner aus zweimal nicht
+  erreichbar (overpass-api.de „Network is unreachable“ bzw. 502, kumi und private.coffee ohne JSON). Overture
+  liefert dieselben OSM-Strände als GeoParquet auf S3; gelesen mit HTTP-Ranges (`BereichsDatei`), nur Footer und
+  Row-Groups um Bali: 108 MB in 55 s, 159 Strände, 165 Klippen (Ausgabe 2026-12-16.0). Braucht `pyarrow`; der
+  Workflow installiert es nur, wenn die Datei fällig ist (`straende --nur-pruefen`, Exit 3). Overpass bleibt
+  Ausweg und nennt Status und Anfang der Antwort. Umrisse auf 25 m verdichtet, dazu 2 Minuten Zugang
+  (`ZUGANG_MINUTEN`: gegen Googles Gehzeiten von 7 Unterkünften in Canggu Fehler 2,1 statt 3,6 min). Kreuzt die
+  Luftlinie zum Strand eine Klippe (`Klippen.kreuzt`), +5 min und „über Treppen“ (22 Unterkünfte in Uluwatu, z. B.
+  Bvlgari, Alila, The Edge, Bombora Balangan). Aus der Cloud-Sandbox geht S3 (`*.amazonaws.com` erlaubt).
+- **Flüge:** echte, gekürzte Kalender-Antworten als Fixtures (FRA mit `low_price`, MUC leer „Fully empty“);
+  Reiselängen reihum 14/21/14 Tage (`flugdaten.reiselaenge`). SerpApi-Doku ist aus der Sandbox nicht erreichbar.
+- **Datum:** Anreise und Flugkalender ab dem Datum auf Bali (`heute=bali_heute()`); der Lauf um 22:23 UTC ist dort
+  schon der nächste Morgen. Xotelo fragt je Lauf einen Anreisetag reihum (`--reihum`, Variable
+  `FAIRSTAY_XOTELO_ANREISE`, Standard 1,3,7).
+- **Hotelklasse:** Google-Hotelsuche fragt Gegend und Klasse reihum (`serpapi.reihum`, Seminyak neu in
+  `serpapi.GEGENDEN`, alle 12 Paare in 12 Tagen, weiter 4 Suchen am Tag). Hotels ohne Klasse bleiben auch bei
+  Google unbewertet (`modell.ohne_vergleich`); Noten zählen erst ab 10 Bewertungen (`modell._note`).
+- **Sehr guter Preis** (und Top-Deal) muss zusätzlich günstiger sein als 9 von 10 Vergleichen nach den
+  Korrekturen (`MAX_BILLIGER`, `FairerPreis.billiger`); die Rechnung auf der Karte nennt es. Mit den echten Daten
+  7 statt 22 von 93 bewerteten. Liegt die günstigste Seite über 30 % unter der nächsten, zählt der nächste Preis
+  (`Angebot.ausreisser`, `AUSREISSER`), die Karte nennt den billigen. Xotelo-Karten zeigen den Preis mit 21 %.
+- Der Lauf druckt Angebote je Quelle und die Gründe fehlender Bewertungen (`__main__.zaehlen`). Ein Test spielt
+  den ganzen Ablauf mit Fixtures durch (`test_ganzer_ablauf_mit_fixtures`).
+
+**Erster Xotelo-Lauf (13:38–13:56 UTC, Code `27c087c`):** 336 gefragt, 303 Preise (Canggu 79, Seminyak 73,
+Uluwatu 59, Ubud 92), 17 min. Mit dem Code dieser Session: 290 Xotelo-Angebote, davon 270 unbewertet (256
+Hotelklasse unbekannt, 36 Villen ohne Größe); Google 134 Angebote, 6 sehr gute Preise. Xotelos `tax` war immer
+`null`. Daten: 560 KB SQLite, 2,8 MB Rohantworten am Tag (14 Tage aufbewahrt, etwa 40 MB).
+
+## Offene Punkte und Verbesserungen (Stand 20.12.2026 spätabends)
 
 Markierung: **[Nutzer]** kann nur der Nutzer, **[Session]** kann eine Session allein, **[Daten]** braucht erst
-einige tägliche Läufe mit dem neuen Code.
+einige tägliche Läufe mit dem neuen Code. Nummern wie im ersten Stand; erledigte sind gestrichen.
 
-### A. Inbetriebnahme (blockiert alles Weitere)
+### A. Inbetriebnahme
 
-1. **[Nutzer]** Zustimmung, `claude/awesome-feynman-ns267v` auf `claude/epic-knuth-66tt7j` zu bringen (vorher
-   `git fetch` und prüfen, ob der Standard-Branch weitergelaufen ist). Erst danach landen Xotelo-Daten auf
-   `daten`: Der alte Code würde sie mit Googles Preisen mischen.
-2. **[Session]** Danach Modus `xotelo` und `fluege` von Hand starten (`gh api …/workflows/460708835/dispatches`)
-   und die Rohantworten auf `daten` prüfen: Strände aus Overpass (Zahl der Punkte, Stichprobe der Minuten),
-   Google-Flights-Kalender (Feldnamen `prices`, `outbound_date`, `return_date`, `price`), Laufzeit von Xotelo
-   (4 Gegenden × 100 Unterkünfte, etwa 30 min; Grenze des Jobs 120 min).
+1. ~~Branch auf den Standard-Branch~~ (erledigt für `awesome-feynman`). **[Nutzer]** Zustimmung für
+   `claude/cool-shannon-hxvpih` (vorher `git fetch origin claude/epic-knuth-66tt7j` und
+   `git merge-base --is-ancestor origin/claude/epic-knuth-66tt7j HEAD`).
+2. ~~Modus `xotelo` und `fluege` prüfen~~ (erledigt, siehe oben). Nach dem Merge: im nächsten Lauf prüfen, dass
+   „Strände holen“ über Overture klappt (Log: „Overture …: 159 Strände“) und `straende.json` auf `daten` liegt.
 3. **[Nutzer]** GitHub Pages einschalten (Settings → Pages → Source „GitHub Actions“); bis dahin scheitert der Job
-   „veroeffentlichen“ mit 404.
-4. **[Nutzer]** Travelpayouts-Konto, Secret `TRAVELPAYOUTS_TOKEN`, Variable `FAIRSTAY_TP_MARKER` (Schritte in der
-   README). **[Session]** danach die erste echte Antwort von `aviasales/v3/prices_for_dates` gegen den Leser
-   (`flugdaten.aviasales_aus`) prüfen und die erfundene Fixture `tests/fixtures/aviasales-prices-for-dates.json`
-   durch eine echte (gekürzte) ersetzen.
-5. **[Session]** SerpApi-Budget im Blick: 8 Suchen am Tag sind 248 im Monat bei 250 gratis. Jeder Lauf von Hand
-   (Modus `probe`, `klein`, `pruefen`, `fluege`) geht darüber; dann `FAIRSTAY_PRUEFEN` oder
-   `FAIRSTAY_FLUG_SUCHEN` für einige Tage senken. Verbrauch: serpapi.com → Account (nur der Nutzer).
+   „veroeffentlichen“ mit 404 (auch heute zweimal).
+4. **[Nutzer]** Travelpayouts-Konto, Secret `TRAVELPAYOUTS_TOKEN`, Variable `FAIRSTAY_TP_MARKER`. **[Session]**
+   danach die erste echte Antwort gegen `flugdaten.aviasales_aus` prüfen, erfundene Fixture ersetzen.
+5. **[Session]** SerpApi-Budget: 8 am Tag; am 20.12. liefen von Hand schon probe, klein, pruefen und fluege.
 
 ### B. Unterkünfte: Datenqualität
 
-6. **[Daten]** Hotelsterne: In der Probe hatten 87 von 125 Xotelo-Karten keine Klasse und blieben unbewertet.
-   Zählen, wie schnell die tägliche Klassen-Suche (`serpapi.KLASSEN`) sie füllt. Falls zu langsam: Sterne aus
-   OpenStreetMap (Tag `stars` an `tourism=hotel`, in denselben Overpass-Abruf wie die Strände; Abdeckung auf Bali
-   ungeprüft) oder von Hand in `kuratiert.json` für die größten Hotels.
-7. **[Session]** Villen ohne Größe (15 von 125): Schlafzimmer aus Googles Ferienvillen derselben Anlage übernehmen
-   geht nicht (Google zeigt eine bestimmte Villa, Tripadvisor die günstigste Einheit). Möglich: `kuratiert.json`
-   (`schlafzimmer`) für häufige Anlagen, oder solche Anlagen als Hotel führen, sobald Google ihre Sterne kennt
-   (eingebaut in `xotelo.anreichern`, an echten Daten noch nicht gesehen).
-8. **[Daten]** Abgleich Tripadvisor ↔ Google (`xotelo.gleich`: ≤ 250 m und gleiche Namenswörter) an echten Paaren
-   stichprobenartig prüfen; falsche Paare würden Sterne falsch übertragen.
-9. **[Session]** Pensionen sind sehr gemischt (Uluwatu 16–175 € je Nacht, Note 8–10): Der faire Preis korrigiert
-   die Note nur um ±6 %. Verbesserung: Note und Zahl der Bewertungen stärker in die Vergleichsgruppe
-   (`modell._distanz`), Vergleiche mit sehr wenigen Bewertungen (z. B. 1) nicht als Vergleich nehmen (Ausreißer
-   wie 268 € mit einer Bewertung).
-10. **[Session]** Echte Schnäppchen gehen in „keine“ unter (mehr als 50 % unter dem fairen Preis, `ZU_GUT`), z. B.
-    ein Gästehaus für 8 € mit Note 8,4. Die Prüfung (`pruefen`) gilt nur für Google-Angebote. Verbesserung: solche
-    Xotelo-Angebote über das passende Google-Angebot (Abgleich) oder ein zweites Xotelo-Angebot gegenprüfen und
-    dann freigeben.
-11. **[Session]** Steuern: Xotelo-Preise meist ohne die 21 % (die Antwort hat ein Feld `tax`, in der Probe immer
-    leer). Prüfen, ob es bei manchen Plattformen gefüllt ist; sonst auf der Karte zusätzlich „ca. … € mit Steuern“
-    zeigen, damit Besucher nicht an der Kasse überrascht werden.
-12. **[Session]** Xotelo-Karten haben keine Buchungslinks je Plattform (nur Tripadvisor und Google-Suche).
-    Verbesserung: Suche bei Booking.com mit Partner-ID (`booking_aid`, sobald es eine gibt), Agoda-Suche nach Namen.
-13. **[Daten]** Eigene Preisgeschichte fehlt anfangs (Stufe „top“ braucht 5 Beobachtungen). Xotelos
-    `/heatmap` (günstige und teure Tage je Unterkunft) als Ersatz prüfen.
-14. **[Session]** Xotelo fragt nur eine Anreise (in 3 Tagen). Weitere Tage verdoppeln die Laufzeit; besser
-    reihum je Tag eine andere Anreise (wie die Klassen bei Google), damit Last-Minute und „in einer Woche“ beide
-    vorkommen.
-15. **[Session]** Seminyak und Ubud sind im Code, aber nur Canggu und Uluwatu an echten Xotelo-Daten angesehen.
+6. **[Daten]** Hotelsterne: Rotation über Gegend und Klasse ist gebaut; nach 12 Tagen zählen, wie viele der etwa
+   260 Xotelo-Hotels eine Klasse haben (`zaehlen` im Log: „Hotelklasse noch unbekannt“). Overture-Places haben
+   keine Sterne; Overpass (`stars`) war vom Runner nicht erreichbar. Sonst `kuratiert.json` für die größten.
+7. **[Session]** Villen ohne Größe (36 von 290): offen wie zuvor.
+8. ~~Abgleich prüfen~~ (21 Paare in Canggu, alle richtig). Für die anderen Gegenden nach der Rotation wieder.
+9. ~~Noten mit wenigen Bewertungen~~ (erledigt: `_note`).
+10. **[Session]** Schnäppchen über 50 % (`ZU_GUT`): am 20.12. zehn, davon drei Xotelo-Pensionen mit 1–2
+    Bewertungen und ein Ausreißer (jetzt `ausreisser`), sieben Google-Angebote (4-Sterne-Hotels für 18–30 €,
+    vermutlich Schlafsaal oder Zimmer ohne Fenster). Offen: gegenprüfen statt verwerfen.
+11. ~~Steuern~~ (Karte nennt den Preis mit 21 %; `tax` immer leer).
+12. **[Session]** Xotelo-Karten ohne Buchungslinks je Plattform (offen).
+13. **[Daten]** Xotelos `/heatmap` als Ersatz für die fehlende Preisgeschichte prüfen (offen).
+14. ~~Anreise reihum~~ (erledigt).
+15. ~~Seminyak und Ubud ansehen~~ (im Lauf: 73 bzw. 92 Preise; Ubud hat keinen Strand, richtig ohne Minuten).
+34. **[Daten]** Nach ein paar Läufen den Anteil sehr guter Preise je Segment zählen (Ziel etwa 5 %), dann
+    `MAX_BILLIGER` und die Schwellen nachstellen.
 
 ### C. Flüge
 
-16. **[Daten]** Erste echte Antworten prüfen (Punkt 2 und 4), dann die Schwellen nachstellen (Anteil sehr guter
-    Preise ≈ 5 %); die Preisgeschichte je Reise wächst erst über Wochen.
-17. **[Session]** Der Kalender fragt nur Reisen zu 14 Tagen (`flugdaten.REISETAGE`). Reihum 10, 14 und 21 Tage
-    fragen, damit die Vergleiche nicht nur eine Reiselänge kennen.
-18. **[Session]** Link „Bei Google Flights suchen“ (`seite.google_flights`, Format `?q=Flights to DPS from …`)
-    ist nicht geprüft; einmal im Browser öffnen.
-19. **[Session]** Aviasales-Preise sind bis 48 h alt (Cache) und ohne Verfügbarkeit; auf der Karte deutlicher
-    sagen. Gepäck und Umsteigezeiten fehlen in der Bewertung.
-20. **[Session]** Weitere Abflughäfen (z. B. Stuttgart, Köln, Amsterdam stehen schon in `fluege.FLUGHAEFEN`, aber
-    nicht in `ABFLUG`) und Ziele (Lombok, Jakarta) nur, wenn das Budget reicht.
+16. **[Daten]** Schwellen nachstellen, wenn Wochen an Preisen da sind (heute 42 Preise FRA: 4 gut, 0 sehr gut).
+17. ~~Reiselängen reihum~~ (erledigt: 14/21/14).
+18. **[Session]** Link „Bei Google Flights suchen“ ungeprüft (google.com aus der Sandbox gesperrt). Die
+    Kalender-Antwort hat `search_metadata.google_flights_calendar_url`, einen echten Link zur Strecke.
+19. **[Session]** Aviasales-Preise bis 48 h alt; Gepäck und Umsteigezeiten fehlen.
+20. **[Session]** Weitere Abflughäfen und Ziele nur mit Budget. MUC lieferte am 20.12. nichts („Fully empty“).
 
 ### D. Strand und Lage
 
-21. **[Daten]** Overpass im GitHub-Lauf bestätigen (Punkt 2). Die Minuten sind Luftlinie × 1,3 bei 75 m je Minute;
-    an den Klippen von Uluwatu führen oft nur Treppen hinunter: dort Minuten als „bis zur Treppe“ kennzeichnen
-    oder mit echten Wegen (OSM `highway=footway/steps`) rechnen.
-22. **[Session]** Karte bzw. Lage der Unterkünfte auf der Seite (aus dem ersten Entwurf offen; Koordinaten sind da,
-    Kartenkacheln von OpenStreetMap mit Namensnennung).
+21. ~~Strände im Lauf, Treppen an Klippen~~ (erledigt über Overture). Offen: echte Wege statt Luftlinie.
+22. **[Session]** Karte mit der Lage der Unterkünfte (offen).
 
 ### E. Website
 
-23. **[Session]** Englische Fassung (aus dem ersten Entwurf offen).
-24. **[Session]** Preis-Alarm (aus dem ersten Entwurf offen): ohne Server z. B. als RSS/Atom-Feed der neuen
-    sehr guten Preise, den GitHub Pages mit ausliefert.
-25. **[Session]** Seite am Handy prüfen (bisher nur Chromium mit Screenshots), Ladezeit mit allen Karten,
-    Barrierefreiheit (Kontraste, Tastatur), Suchmaschinen (Titel, Beschreibung, Sitemap).
-26. **[Nutzer]** Fotos der Unterkünfte nur mit geklärten Rechten (Google und Tripadvisor erlauben das Übernehmen
-    nicht).
+23.–25. **[Session]** Englische Fassung, Preis-Alarm als RSS, Prüfung am Handy und für Suchmaschinen (offen).
+26. **[Nutzer]** Fotos nur mit geklärten Rechten.
 
-### F. Betrieb und Recht (vor einem echten Start)
+### F. Betrieb und Recht
 
-27. **[Nutzer]** Xotelo um Erlaubnis fragen oder dessen bezahlten Zugang nutzen; Xotelo ist kein offizieller
-    Dienst von Tripadvisor.
-28. **[Nutzer]** Partnerprogramme: Agoda (Lite API mit Echtzeitpreisen, nach Aufnahme mit fertiger Website),
-    Booking.com (Partner-ID für Links), Travelpayouts-Marker für Flüge.
-29. **[Nutzer]** Impressum und Datenschutzerklärung (Deutschland: Pflicht für eine geschäftliche Seite).
-30. **[Session]** Benachrichtigung, wenn der tägliche Lauf scheitert (heute nur in GitHub sichtbar), und eine
-    Zeile im Lauf, die zählt: Angebote je Quelle, Karten ohne Bewertung je Grund, SerpApi-Suchen.
-31. **[Session]** Der Branch `daten` hält einen einzigen Commit mit der wachsenden SQLite-Datei; Größe
-    beobachten, alte Rohantworten werden nach 14 Tagen gelöscht (`serpapi.ROH_TAGE`).
+27.–29. **[Nutzer]** Xotelo fragen, Partnerprogramme, Impressum und Datenschutz (offen).
+30. Zählzeile ist gebaut (`zaehlen`); offen: Benachrichtigung bei gescheitertem Lauf.
+31. **[Session]** Größe von `daten` beobachten (heute gut 4 MB mit Rohantworten).
 
 ### G. Code und Tests
 
-32. **[Session]** Die Fixture für den Google-Flights-Kalender folgt der Doku (Werte geändert), die für Aviasales
-    ist erfunden: beide nach dem ersten echten Lauf durch echte, gekürzte Antworten ersetzen.
-33. **[Session]** Ein Test, der den ganzen Ablauf mit Fixtures durchspielt (sammeln → bewerten → Seite bauen),
-    statt nur der einzelnen Teile.
+32. ~~Echte Kalender-Fixture~~ (erledigt); Aviasales folgt mit dem Token.
+33. ~~Test des ganzen Ablaufs~~ (erledigt).
 
 ## Verlauf
 
@@ -196,4 +166,7 @@ einige tägliche Läufe mit dem neuen Code.
   Verworfenes in der README), Xotelo als Preisquelle für Unterkünfte, Flüge nach Bali (Modell, Sammler, Abschnitt
   der Seite), Gehminuten zum Strand aus Google und OpenStreetMap. Ein Lauf mit 200 Unterkünften aus Xotelo zeigte
   9 „sehr gute Preise“, die meisten falsch (Zimmer von Villen-Anlagen als Villa, Hostels, schwach bewertete
-  Bungalows); danach die Regeln aus dem Stand oben. Nichts davon ist auf dem Standard-Branch oder gelaufen.
+  Bungalows); danach die Regeln aus dem Stand oben. Später am Abend auf den Standard-Branch gebracht (`27c087c`).
+- 20.12.2026 spätabends (Branch `claude/cool-shannon-hxvpih`): erster Xotelo-Lauf auf GitHub ausgewertet, Strände
+  über Overture, Klippen, Gegend- und Klassen-Rotation, Regel „9 von 10 Vergleichen“, Ausreißer-Preise, Datum
+  auf Bali; Einzelheiten in der Übergabe oben.
