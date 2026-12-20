@@ -26,6 +26,10 @@ CREATE INDEX IF NOT EXISTS angebot_zeit ON angebot (abgefragt);
 """
 
 
+# details that some answers leave out; missing is not the same as changed
+LUECKEN = ("bewertung", "anzahl_bewertungen", "sterne", "lat", "lon", "strand_minuten")
+
+
 class Speicher:
     def __init__(self, pfad: str):
         self.db = sqlite3.connect(pfad)
@@ -35,9 +39,16 @@ class Speicher:
         self.db.close()
 
     def unterkunft(self, u: Unterkunft) -> None:
-        """Insert or update with what the source says now. Hand-made facts (scout check, luxury level of a
-        villa, distance to the beach) live in kuratiert.json and are applied when rating."""
+        """Insert or update with what the source says now; a detail that one answer leaves out (rating, hotel
+        class, position) keeps its earlier value. Hand-made facts (scout check, luxury level of a villa,
+        distance to the beach) live in kuratiert.json and are applied when rating."""
         daten = asdict(u)
+        alt = self.db.execute("SELECT daten FROM unterkunft WHERE id = ?", (u.id,)).fetchone()
+        if alt:
+            frueher = json.loads(alt[0])
+            for feld in LUECKEN:
+                if daten.get(feld) in (None, 0) and frueher.get(feld) not in (None, 0):
+                    daten[feld] = frueher[feld]
         self.db.execute("INSERT OR REPLACE INTO unterkunft VALUES (?, ?)", (u.id, json.dumps(daten)))
 
     def angebot(self, a: Angebot) -> None:

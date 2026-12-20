@@ -104,6 +104,10 @@ def test_bewerte_markt_und_speicher(tmp_path):
     stufe = {e.unterkunft.id: e.bewertung.stufe for e in ergebnisse}
     assert stufe["v99"] == "top" and len(ergebnisse) == 17
     assert speicher.letzter_lauf() == JETZT
+    # an answer without a rating does not erase the rating seen before
+    speicher.unterkunft(_villa(1, bewertung=None, anzahl_bewertungen=0, pool="gemeinsam"))
+    gespeichert = speicher.unterkuenfte()["v1"]
+    assert (gespeichert.bewertung, gespeichert.anzahl_bewertungen, gespeichert.pool) == (9.2, 80, "gemeinsam")
     # a field of a newer version in the stored data does not break loading
     speicher.db.execute("UPDATE unterkunft SET daten = json_set(daten, '$.neu', 1) WHERE id = 'v1'")
     assert speicher.unterkuenfte()["v1"].name == "Villa 1"
