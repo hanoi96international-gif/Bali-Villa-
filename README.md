@@ -60,6 +60,17 @@ Uluwatu, 20.12.2026; vorher waren 9 von 162 Karten „sehr gute Preise“, die m
 - **Schwach bewertete Unterkünfte** (unter 4,0 von 5) fehlen wie bei der Google-Suche. Ein Bungalow mit 2,8 von 5
   lag sonst 43 % unter den Pensionen ringsum und sah wie ein Schnäppchen aus.
 
+**Airbnb (Stand 20.12.2026):** Airbnb hat keine offene Schnittstelle für Preise (das Partnerprogramm endete
+2021), listet nicht bei Google Hotels (keiner der 1.430 Preise vom 20.12.2026 kam von Airbnb, auch Tripadvisors
+Preisvergleich führt Airbnb nicht) und verbietet in seinen Nutzungsbedingungen das automatische Auslesen seiner
+Seiten. Dienste, die Airbnb trotzdem auslesen (etwa Scraper bei Apify), kosten Geld und verlagern nur das Problem;
+für eine öffentliche Seite wäre das ein rechtliches Risiko. Deshalb hat jede Villenkarte den Link „Ähnliche
+Villen bei Airbnb“: Airbnbs eigene Suche um die Villa herum (etwa 1,3 km), für dieselben Nächte, ganze
+Unterkünfte mit mindestens so vielen Schlafzimmern (`seite.airbnb_vergleich`). So vergleicht man in einem
+Fingertipp, ohne dass FairStay Airbnbs Preise speichert. Bluepillow, eine Metasuche, die auch Airbnb-Inserate
+führt, kommt über Google Hotels schon vor (101 Preise am 20.12.2026); ob ein Bluepillow-Preis ein Airbnb-Inserat
+ist, verrät die Antwort nicht (die erkennbaren waren Booking.com).
+
 **Verworfen, mit Grund (Stand 20.12.2026):** Amadeus Self-Service (am 17.7.2026 eingestellt), Hotellook von
 Travelpayouts (20.10.2025 eingestellt), Kiwi.com Tequila (seit 2024 nur auf Einladung), liteAPI/Nuitée (Suchen nur
 gratis, solange auch gebucht wird), Booking.com Demand API (nur für Managed Affiliate Partner mit Vertrag), Agoda
@@ -130,10 +141,27 @@ zu kurz), × 2 ohne Zugang 2,4 Minuten, × 1,3 mit den 2 Minuten 2,1 Minuten.
 
 ## Website
 
-`python -m fairstay seite` baut eine einzelne statische Seite (`index.html`, Daten als JSON darin): Einstieg mit
-den Zahlen des Tages, „Die besten Preise gerade“, alle Angebote mit Filtern (Klasse, Gegend, Anreise,
-Sortierung), auf jeder Karte die Rechnung des fairen Preises mit den Vergleichsunterkünften, dazu „So bewerten
-wir“ und Fragen. Sie ist vorerst mit `noindex` vor Suchmaschinen verborgen.
+`python -m fairstay seite` baut eine einzelne statische Seite (`index.html`, Daten als JSON darin; Vorlage mit
+CSS und Skript in `fairstay/seite.html`). Sie ist vorerst mit `noindex` vor Suchmaschinen verborgen.
+
+Aufbau seit 20.12.2026 (Neugestaltung, damit sich die Seite von Buchungsportalen abhebt):
+- Einstieg: drei Versprechen (jeder Preis mit Rechnung, kein Ranking gegen Geld, Gesamtpreis mit Steuern), die
+  Zahlen des Tages in einer Zeile (Nullen weggelassen) und eine Lesehilfe für das Barometer; danach sofort
+  „Die besten Preise gerade“ zum Wischen.
+- **Preis-Barometer** auf jeder Karte: jede Vergleichsunterkunft als Strich auf einer Skala von günstig bis
+  teuer, der faire Preis als Linie, dieser Preis als Punkt in der Farbe seiner Stufe. Darunter ein Satz mit dem
+  Abstand zum fairen Preis und der Ersparnis für den ganzen Aufenthalt in Euro.
+- Gesamtpreis für alle Nächte mit Steuern (bei Tripadvisor-Preisen mit 21 % gerechnet), ein Knopf zum günstigsten
+  Preis mit Link (sonst zu Google Hotels oder Tripadvisor, der günstigste Preis steht darunter), die übrigen
+  Preise eingeklappt, kleine Links zu Airbnb (ähnliche Villen) und zur Lage auf OpenStreetMap.
+- Filter: Klasse, Gegend, Anreise, Budget pro Nacht, Weg zum Strand, eigener Pool, nur sehr gute Preise,
+  Sortierung.
+- **Karte**: die Küste aus OpenStreetMap (Overture Maps, auf 30 m vereinfacht, im Strände-Abruf), jedes Angebot
+  der Auswahl als Punkt in der Farbe seiner Stufe; ein Tippen listet die Angebote an der Stelle, ein zweites
+  öffnet die Karte in der Liste. Am Rechner steht die Karte neben der Liste, am Handy über den Knopf „Karte“.
+  Unterkünfte, deren Koordinaten mehr als 15 km von ihrer Gegend liegen (Tripadvisor setzte „Pondok Lulik“ nach
+  Java), verlieren ihre Lage (`modell.lage_plausibel`): keine Strandminuten, kein Abgleich, kein Punkt.
+- „So bewerten wir“ und Fragen wie bisher.
 
 Veröffentlicht wird sie mit **GitHub Pages**: einmal unter *Settings → Pages → Build and deployment → Source*
 „GitHub Actions“ wählen. Danach stellt jeder Lauf von „Preise sammeln“ die Seite neu online, ebenso jede

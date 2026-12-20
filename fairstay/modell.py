@@ -78,6 +78,23 @@ GEGEND_NAMEN = {
     "bingin": "Bingin",
     "ubud": "Ubud",
 }
+# Centre of each area, and how far a stay of it may lie. TripAdvisor puts some stays far off: on 20.12.2026
+# "Pondok Lulik" (Canggu) lay in Java and "Desa Seni" (Canggu) 37 km to the north. Such coordinates would give
+# wrong walks to the beach, wrong matches with Google and a wrong place on the map, so they are not used.
+GEGEND_MITTE = {
+    "canggu": (-8.647, 115.138), "pererenan": (-8.640, 115.123), "seminyak": (-8.690, 115.168),
+    "uluwatu": (-8.815, 115.110), "bingin": (-8.806, 115.113), "ubud": (-8.507, 115.263),
+}
+GEGEND_RADIUS_M = 15_000
+
+
+def lage_plausibel(u: "Unterkunft") -> bool:
+    """The stay's coordinates lie in its area (unknown areas and missing coordinates count as fine)."""
+    mitte = GEGEND_MITTE.get(u.gegend)
+    if mitte is None or u.lat is None or u.lon is None:
+        return True
+    x = math.radians(u.lon - mitte[1]) * math.cos(math.radians(mitte[0]))
+    return 6_371_000 * math.hypot(x, math.radians(u.lat - mitte[0])) <= GEGEND_RADIUS_M
 
 
 @dataclass

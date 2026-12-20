@@ -361,7 +361,8 @@ def test_webseite_links_und_daten():
     # without a partner id no search by name: the price is plain text, the link goes to the property at Google
     karte = next(k for k in _seiten_daten(ohne)["karten"] if k["id"] == "v99")
     assert [(l["text"], bool(l["link"])) for l in karte["links"]] == [
-        ("Booking.com 105 €", False), ("Agoda 110 €", False), ("Bei Google Hotels ansehen", True)]
+        ("Booking.com 105 €", False), ("Agoda 110 €", False), ("Bei Google Hotels ansehen", True),
+        ("Ähnliche Villen bei Airbnb", True)]
 
 
 def test_schluessel_landet_nirgends(tmp_path):
@@ -452,7 +453,8 @@ def test_pruefen_und_auswahl(tmp_path):
     assert karten["v99"]["verfuegbar"] and karten["v99"]["links"] == [
         {"text": "Agoda 99 €", "link": "https://www.google.com/travel/clk?x=1", "preis": True},
         {"text": "Bei Google Hotels ansehen", "link": "https://www.google.com/travel/hotels/entity/tok99?hl=de&gl=de",
-         "preis": False}]
+         "preis": False}, {"text": "Ähnliche Villen bei Airbnb", "link": seite.airbnb_vergleich(villa, neu["v99"]),
+                           "preis": False}]
     assert karten["v99"]["geprueft_zeit"] == "19.12., 16:00 Uhr"  # Bali time
 
 
@@ -501,3 +503,45 @@ def test_lauf_pruefen_meldet_fehlende_quellen(tmp_path, capsys):
     with pytest.raises(SystemExit) as ende:
         main(["lauf", "--db", str(pfad), "--seit", seit, "--erwartet", "google", "--nur-warnen", "fluege-google"])
     assert ende.value.code == 0 and "::warning::Google Flights" in capsys.readouterr().out
+
+
+def test_vergleich_mit_airbnb_lage_und_gesamtpreis():
+    from urllib.parse import parse_qs, urlsplit
+    from fairstay import seite
+    villa = _villa(99, lat=-8.6431, lon=115.1286, schlafzimmer=3)
+    a = _angebot("v99", 120)
+    teile = urlsplit(seite.airbnb_vergleich(villa, a))
+    q = parse_qs(teile.query)
+    # Airbnb's search around the villa for the same nights: whole homes with at least its bedrooms
+    assert teile.netloc == "www.airbnb.de" and teile.path == "/s/Pererenan--Bali--Indonesia/homes"
+    assert q["checkin"] == ["2026-12-23"] and q["checkout"] == ["2026-12-26"] and q["min_bedrooms"] == ["3"]
+    assert q["room_types[]"] == ["Entire home/apt"] and float(q["ne_lat"][0]) > -8.6431 > float(q["sw_lat"][0])
+    assert seite.airbnb_vergleich(_villa(1, art="hotel"), a) == ""  # hotels have no match there
+    assert seite.osm_lage(villa) == "https://www.openstreetmap.org/?mlat=-8.6431&mlon=115.1286#map=17/-8.6431/115.1286"
+    assert seite.osm_lage(_villa(1)) == ""
+    assert seite._gesamt_text(120, a) == "3 Nächte zusammen 360 € mit Steuern"
+    xotelo = _angebot("v99", 100, quelle="xotelo")
+    assert seite._gesamt_text(100, xotelo) == "3 Nächte zusammen ca. 363 € mit Steuern"  # TripAdvisor without the 21 %
+
+
+def test_seite_mit_karte_und_barometer():
+    from fairstay import seite
+    villa, andere = _beispiel()
+    villa = Unterkunft(**{**villa.__dict__, "lat": -8.6431, "lon": 115.1286})
+    weit = _villa(98, lat=-6.93, lon=107.62)  # TripAdvisor put a Canggu stay into Java
+    unterkuenfte = {u.id: u for u, _ in andere} | {villa.id: villa, weit.id: weit}
+    ergebnisse = bewerte_markt(unterkuenfte, [a for _, a in andere] + [_angebot("v99", 105), _angebot("v98", 140)], {})
+    kueste = [[[-8.70, 115.10], [-8.60, 115.10], [-8.60, 115.20]]]
+    html = seite.bauen(ergebnisse, {}, JETZT, demo=False, kueste=kueste)
+    daten = _seiten_daten(html)
+    karten = {k["id"]: k for k in daten["karten"]}
+    assert daten["kueste"] == kueste and daten["rahmen"] == list(seite.KARTE)
+    assert karten["v99"]["lat"] == -8.6431 and karten["v98"]["lat"] is None  # outside the map: not drawn
+    assert karten["v99"]["gesamt_text"] == "3 Nächte zusammen 315 € mit Steuern" and karten["v99"]["pool"] == "eigener"
+    # the page draws the barometer and the map from these fields
+    for teil in ("function barometer(", "function lagekarte(", 'id="budget"', 'id="strand"', 'id="eigenerpool"',
+                 "So liest du jede Karte"):
+        assert teil in html
+    # a stay far outside its area loses its coordinates before the beach and the match
+    from fairstay import modell as m
+    assert not m.lage_plausibel(weit) and m.lage_plausibel(villa) and m.lage_plausibel(_villa(1))

@@ -7,11 +7,12 @@ import json
 import os
 import sys
 from collections import Counter
+from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from . import demo, flugdaten, fluege, kuratiert, seite, serpapi, strand, xotelo
-from .modell import STUFEN, ZU_GUT, Angebot, Ergebnis, Unterkunft, bewerte_markt, qualitaet_ok
+from .modell import STUFEN, ZU_GUT, Angebot, Ergebnis, Unterkunft, bewerte_markt, lage_plausibel, qualitaet_ok
 
 # offers worth a detail search, best first
 PRUEFEN_STUFEN = ("top", "sehr_gut")  # then too good to believe, then "gut"
@@ -27,6 +28,11 @@ def _bewerten(speicher: Speicher, von_hand: Path | None,
     lauf_start = stand.replace(second=0, microsecond=0) - timedelta(hours=6)
     angebote = speicher.angebote(lauf_start)
     unterkuenfte = speicher.unterkuenfte()
+    falsch = [i for i, u in unterkuenfte.items() if not lage_plausibel(u)]
+    for i in falsch:  # coordinates far outside the stay's area: not used for the beach, the match or the map
+        unterkuenfte[i] = replace(unterkuenfte[i], lat=None, lon=None)
+    if falsch:
+        print(f"{len(falsch)} Unterkünfte mit Koordinaten weit außerhalb ihrer Gegend: Lage nicht verwendet")
     # the same property at TripAdvisor and at Google Hotels: stars and staff from Google, one card on the page
     paare = xotelo.abgleich(unterkuenfte)
     unterkuenfte = xotelo.anreichern(unterkuenfte, paare)
@@ -148,7 +154,8 @@ def _bewerten_und_bauen(speicher: Speicher, ausgabe: Path, demo_daten: bool, von
     marker = os.environ.get("FAIRSTAY_TP_MARKER", "").strip() or None
     flug_ergebnisse, flug_stand = _fluege_bewerten(speicher)
     datei.write_text(seite.bauen(ergebnisse, speicher.tagesverlauf(lauf_start), stand, demo_daten, aid,
-                                 flug_ergebnisse, marker, flug_stand, strand.namensnennung(straende)),
+                                 flug_ergebnisse, marker, flug_stand, strand.namensnennung(straende),
+                                 strand.kueste_laden(straende)),
                      encoding="utf-8")
     print(f"Seite geschrieben: {datei}")
 

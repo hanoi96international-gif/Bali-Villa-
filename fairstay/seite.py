@@ -10,9 +10,11 @@ import base64
 import html
 import json
 from datetime import date, datetime, timedelta
+from pathlib import Path
 from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
 
 from . import fluege as fl
+from .strand import KARTE
 from .modell import (BESTAETIGT, EIGENABSCHLAG_TOP, FAIR_BAND, GEGEND_NAMEN, KORREKTUR_GRENZE, MAX_BILLIGER,
                      MAX_VERGLEICHE, MIN_BEWERTUNGEN, MIN_HISTORIE, MIN_VERGLEICHE, SCHWELLEN, SEGMENT_NAMEN, STUFEN,
                      ZU_GUT, Ergebnis, gruende)
@@ -82,6 +84,46 @@ def booking_suche(name: str, anreise: date, naechte: int, aid: str | None = None
     if aid:
         werte["aid"] = aid
     return "https://www.booking.com/searchresults.html?" + urlencode(werte)
+
+
+def airbnb_vergleich(u, a) -> str:
+    """Airbnb's own search for whole homes around a villa, for the same nights and at least its bedrooms.
+
+    It compares, it does not find the same villa: Airbnb has no open interface (its affiliate programme ended
+    in 2021), does not list at Google Hotels (none of 1,430 prices of 20.12.2026 came from Airbnb), and its terms
+    forbid reading its pages by program. A link to its search is what is allowed."""
+    if u.art != "villa":
+        return ""
+    p = {"checkin": a.anreise.isoformat(), "checkout": (a.anreise + timedelta(days=a.naechte)).isoformat(),
+         "adults": 2, "room_types[]": "Entire home/apt"}
+    if u.schlafzimmer:
+        p["min_bedrooms"] = u.schlafzimmer
+    if u.lat is not None and u.lon is not None:
+        d = 0.012  # about 1.3 km to each side
+        p.update(ne_lat=round(u.lat + d, 4), ne_lng=round(u.lon + d, 4), sw_lat=round(u.lat - d, 4),
+                 sw_lng=round(u.lon - d, 4), search_by_map="true")
+    ort = quote(GEGEND_NAMEN.get(u.gegend, u.gegend.title()).replace(" ", "-"))
+    return f"https://www.airbnb.de/s/{ort}--Bali--Indonesia/homes?" + urlencode(p)
+
+
+def _auf_der_karte(u) -> bool:
+    return u.lat is not None and u.lon is not None and KARTE[0] <= u.lat <= KARTE[2] and KARTE[1] <= u.lon <= KARTE[3]
+
+
+def osm_lage(u) -> str:
+    """The property on OpenStreetMap, with a marker."""
+    if u.lat is None or u.lon is None:
+        return ""
+    lat, lon = round(u.lat, 5), round(u.lon, 5)
+    return f"https://www.openstreetmap.org/?mlat={lat}&mlon={lon}#map=17/{lat}/{lon}"
+
+
+def _gesamt_text(preis: float, a) -> str:
+    """What the stay costs as a whole, with Bali's 21 % where the source shows prices without them."""
+    nacht = "Nacht" if a.naechte == 1 else "Nächte"
+    if a.quelle == "xotelo":
+        return f"{a.naechte} {nacht} zusammen ca. {_euro(preis * a.naechte * (1 + STEUER))} mit Steuern"
+    return f"{a.naechte} {nacht} zusammen {_euro(preis * a.naechte)} mit Steuern"
 
 
 def google_suche(name: str) -> str:
@@ -210,7 +252,14 @@ def _karte(e: Ergebnis, verlauf: list[tuple[str, float]], nummer: dict, preise: 
         "anreise_text": _tag(a.anreise),
         "abreise_text": _tag(a.anreise + timedelta(days=a.naechte)),
         "naechte": a.naechte,
-        "links": _links(e, aid),
+        "links": _links(e, aid) + [l for l in (
+            {"text": "Ähnliche Villen bei Airbnb", "link": airbnb_vergleich(u, a), "preis": False},
+            {"text": "Lage (OpenStreetMap)", "link": osm_lage(u), "preis": False}) if l["link"]],
+        "gesamt_text": _gesamt_text(b.preis, a),
+        "lat": round(u.lat, 4) if _auf_der_karte(u) else None,
+        "lon": round(u.lon, 4) if _auf_der_karte(u) else None,
+        "strand": u.strand_minuten,
+        "pool": u.pool,
         "verlauf": [round(v) for _, v in verlauf][-28:],
         "normal": round(b.normalpreis) if b.normalpreis else None,
     }
@@ -316,6 +365,7 @@ def _flugkarte(e: "fl.FlugErgebnis", marker: str | None) -> dict:
         "rang": RANG[b.stufe],
         "preis": round(b.preis),
         "preis_text": _euro(b.preis),
+        "fair": round(b.fair.wert) if b.fair else None,
         "fair_text": _euro(b.fair.wert) if b.fair else "",
         "basis_text": _euro(b.fair.basis) if b.fair else "",
         "markt": round(b.marktabschlag, 3) if b.marktabschlag is not None else None,
@@ -450,7 +500,7 @@ def _fragen(partner: bool, mit_fluegen: bool = False) -> str:
 
 def bauen(ergebnisse: list[Ergebnis], tagesverlauf: dict, stand: datetime, demo: bool,
           booking_aid: str | None = None, flug_ergebnisse: list | None = None, flug_marker: str | None = None,
-          flug_stand: datetime | None = None, strand_quelle: str = "") -> str:
+          flug_stand: datetime | None = None, strand_quelle: str = "", kueste: list | None = None) -> str:
     nummer: dict[str, int] = {}
     namen: list[list] = []
     for e in ergebnisse:
@@ -473,6 +523,8 @@ def bauen(ergebnisse: list[Ergebnis], tagesverlauf: dict, stand: datetime, demo:
         "gegenden": sorted({(k["gegend"], k["gegend_name"]) for k in karten}),
         "anreisen": anreisen,
         "ausgebucht": ausgebucht,
+        "kueste": kueste or [],  # land rings [[lat, lon], ...] for the map
+        "rahmen": list(KARTE),
     }
     fluege = flugkarten(flug_ergebnisse or [], flug_marker)
     daten["fluege"] = fluege
@@ -490,13 +542,16 @@ def bauen(ergebnisse: list[Ergebnis], tagesverlauf: dict, stand: datetime, demo:
         hinweis = ("Prototyp: Die Bewertung lernt noch. Preise ändern sich schnell, maßgeblich ist die "
                    "Buchungsseite.")
         stand_text = f"Preise von {_uhrzeit(stand)} (Bali-Zeit)"
-    zahlen = (f'<div><b>{unterkuenfte}</b><span>Unterkünfte geprüft</span></div>'
-              f'<div><b>{deals}</b><span>sehr gute Preise</span></div>'
-              f'<div><b>{len(anreisen)}</b><span>{"Anreisetag" if len(anreisen) == 1 else "Anreisetage"}</span></div>')
+    # the day's numbers in one line; a zero says nothing to a visitor and is left out
+    zahlen = f'<div><b>{unterkuenfte}</b><span>Unterkünfte geprüft</span></div>'
+    if deals:
+        zahlen += f'<div><b>{deals}</b><span>{"sehr guter Preis" if deals == 1 else "sehr gute Preise"}</span></div>'
+    zahlen += f'<div><b>{len(anreisen)}</b><span>{"Anreisetag" if len(anreisen) == 1 else "Anreisetage"}</span></div>'
     if fluege:
         flugdeals = sum(k["stufe"] in ("top", "sehr_gut") for k in fluege)
-        zahlen += (f'<div><b>{len(fluege)}</b><span>Flugreisen bewertet</span></div>'
-                   f'<div><b>{flugdeals}</b><span>sehr gute Flugpreise</span></div>')
+        zahlen += f'<div><b>{len(fluege)}</b><span>Flugreisen bewertet</span></div>'
+        if flugdeals:
+            zahlen += f'<div><b>{flugdeals}</b><span>sehr gute Flugpreise</span></div>'
     fuss = ("Links zu Buchungsseiten sind Partnerlinks: FairStay erhält eine Provision, der Preis bleibt gleich."
             if booking_aid or flug_marker else "Prototyp ohne Partnerlinks: FairStay verdient an keinem Link.")
     quellen = sorted({k["quelle"] for k in fluege})
@@ -517,499 +572,5 @@ def bauen(ergebnisse: list[Ergebnis], tagesverlauf: dict, stand: datetime, demo:
     return seite
 
 
-SEITE = """<!DOCTYPE html>
-<html lang="de">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
-<meta name="description" content="FairStay Bali zeigt, ob der Preis einer Unterkunft auf Bali gut ist: verglichen mit ähnlichen Unterkünften und mit dem üblichen Preis.">
-<title>FairStay Bali · Ist der Preis gut?</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230e6e5c'/%3E%3Cpath d='M9 17l5 5 9-11' stroke='white' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<style>
-:root { --bg: #f7f5f0; --card: #fff; --ink: #1b2428; --quiet: #5e6a70; --line: #e4dfd4; --accent: #0e6e5c;
-  --accent-soft: #e2f1ec; --top: #0b6b3a; --sehr: #2f8f57; --gut: #d9efe1; --fair: #edebe5; --teuer: #fbe3d3;
-  --teuer-ink: #9a3b07; --warn: #fff4d1; --warn-ink: #6b5200; --radius: 16px; }
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg);
-  color: var(--ink); -webkit-text-size-adjust: 100%; }
-a { color: var(--accent); }
-.innen { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
-.leiste { position: sticky; top: 0; z-index: 5; background: rgba(247, 245, 240, 0.92); backdrop-filter: blur(8px);
-  border-bottom: 1px solid var(--line); }
-.leiste .innen { display: flex; align-items: center; justify-content: space-between; height: 52px; gap: 12px; }
-.marke { font-weight: 750; font-size: 18px; color: var(--ink); text-decoration: none; letter-spacing: -0.01em; }
-.marke span { color: var(--accent); }
-.leiste nav { display: flex; gap: 14px; font-size: 14px; }
-.leiste nav a { color: var(--quiet); text-decoration: none; }
-.held { background: linear-gradient(160deg, #0e6e5c 0%, #12806b 55%, #3aa184 100%); color: #fff; }
-.held .innen { padding-top: 28px; padding-bottom: 28px; }
-.held h1 { margin: 0; font-size: clamp(26px, 6vw, 40px); line-height: 1.15; letter-spacing: -0.02em; max-width: 720px; }
-.held p { margin: 10px 0 0; max-width: 640px; opacity: 0.93; }
-.zahlen { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
-.zahlen div { background: rgba(255, 255, 255, 0.14); border-radius: 12px; padding: 8px 12px; flex: 1 1 0; min-width: 96px; max-width: 180px; }
-.zahlen b { display: block; font-size: 22px; line-height: 1.2; }
-.zahlen span { font-size: 13px; opacity: 0.9; }
-.stand { font-size: 13px; opacity: 0.85; margin-top: 12px; }
-.banner { margin: 16px 0 0; padding: 10px 14px; border-radius: 12px; background: var(--warn); color: var(--warn-ink);
-  font-size: 14px; }
-.abschnitt { padding: 28px 0 8px; scroll-margin-top: 56px; }
-h2 { font-size: 22px; margin: 0 0 12px; letter-spacing: -0.01em; }
-h3 { font-size: 16px; margin: 22px 0 8px; }
-.beste { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
-.tabs { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px; scrollbar-width: none; }
-.tabs::-webkit-scrollbar { display: none; }
-.tab { flex: 0 0 auto; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px;
-  padding: 7px 14px; font: inherit; font-size: 14px; cursor: pointer; }
-.tab[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
-.tab small { opacity: 0.7; margin-left: 4px; }
-.filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 4px 0 12px; font-size: 14px; }
-.filter select { font: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 7px 9px;
-  background: var(--card); color: var(--ink); max-width: 100%; }
-.filter label { display: flex; gap: 6px; align-items: center; color: var(--quiet); }
-.zusammenfassung { margin: 0 0 12px; font-size: 14px; color: var(--quiet); }
-.liste { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
-.karte { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px;
-  display: flex; flex-direction: column; gap: 9px; min-width: 0; }
-.karte.deal { border-color: #a9d8bd; box-shadow: 0 1px 0 #a9d8bd; }
-.kopf { display: flex; justify-content: space-between; gap: 10px; align-items: start; }
-.name { font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; }
-.meta { color: var(--quiet); font-size: 13px; margin-top: 2px; }
-.stufe { flex: 0 0 auto; font-size: 12px; font-weight: 650; border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
-.stufe.top { background: var(--top); color: #fff; } .stufe.sehr_gut { background: var(--sehr); color: #fff; }
-.stufe.gut { background: var(--gut); color: #134e2c; } .stufe.fair, .stufe.keine { background: var(--fair); color: var(--quiet); }
-.stufe.teuer { background: var(--teuer); color: var(--teuer-ink); }
-.preise { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.preis { font-size: 26px; font-weight: 750; letter-spacing: -0.01em; }
-.preis small { font-size: 13px; font-weight: 400; color: var(--quiet); }
-.fair { color: var(--quiet); font-size: 13px; }
-.abschlag { font-size: 14px; }
-.abschlag b { color: var(--top); } .abschlag b.neutral { color: var(--quiet); } .abschlag b.mehr { color: var(--teuer-ink); }
-.hinweis { font-size: 13px; color: var(--warn-ink); background: var(--warn); border-radius: 8px; padding: 6px 9px; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { font-size: 12px; background: var(--fair); border-radius: 6px; padding: 2px 7px; }
-.chip.geprueft { background: #dcefff; color: #0b4a7a; }
-.status { font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--quiet); }
-.status .frei { color: var(--top); font-weight: 600; }
-.links { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; }
-.links a { color: var(--ink); text-decoration: none; border: 1px solid var(--line); border-radius: 9px; padding: 6px 9px; }
-.links a.preis-link:first-child { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
-.links .ohne-link { border: 1px dashed var(--line); border-radius: 9px; padding: 6px 9px; color: var(--quiet); }
-details { font-size: 14px; }
-summary { cursor: pointer; color: var(--accent); }
-.rechnung { margin: 8px 0 0; padding: 10px 12px; background: var(--bg); border-radius: 10px; font-size: 13px; }
-.rechnung p { margin: 0 0 6px; }
-.rechnung ul { margin: 0 0 6px; padding-left: 18px; }
-.rechnung table { width: 100%; border-collapse: collapse; margin-top: 4px; }
-.rechnung td { padding: 2px 0; vertical-align: top; } .rechnung td:last-child { text-align: right; white-space: nowrap; padding-left: 8px; }
-svg.verlauf { width: 100%; height: 44px; display: block; }
-.legende { font-size: 11px; color: var(--quiet); margin-top: 2px; }
-.mehr-knopf { display: block; margin: 16px auto 0; font: inherit; border: 1px solid var(--line); background: var(--card);
-  border-radius: 999px; padding: 9px 18px; cursor: pointer; }
-.leer { color: var(--quiet); padding: 18px 0; }
-.schritte { padding-left: 20px; margin: 0; } .schritte li { margin-bottom: 10px; }
-.stufen { margin: 0; display: grid; gap: 10px; } .stufen div { display: grid; grid-template-columns: 150px 1fr; gap: 10px; align-items: start; }
-.stufen dt { margin: 0; } .stufen dd { margin: 0; font-size: 14px; }
-.tabelle { overflow-x: auto; }
-table.klassen, .tabelle table { border-collapse: collapse; width: 100%; font-size: 14px; background: var(--card);
-  border-radius: 12px; overflow: hidden; }
-.tabelle th, .tabelle td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
-.tabelle thead th { background: var(--accent-soft); font-size: 13px; }
-.klein { font-size: 13px; color: var(--quiet); }
-#fragen details { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin-bottom: 8px; }
-#fragen summary { color: var(--ink); font-weight: 600; }
-#fragen p { margin: 8px 0 0; color: var(--quiet); }
-footer { border-top: 1px solid var(--line); margin-top: 28px; padding: 18px 0 32px; color: var(--quiet); font-size: 13px; }
-footer p { margin: 0 0 6px; }
-@media (max-width: 520px) {
-  .leiste nav { gap: 10px; font-size: 13px; }
-  .stufen div { grid-template-columns: 1fr; gap: 4px; }
-}
-</style>
-</head>
-<body>
-<div class="leiste"><div class="innen">
-  <a class="marke" href="#">Fair<span>Stay</span> Bali</a>
-  <nav aria-label="Abschnitte"><a href="#angebote">Unterkünfte</a><a href="#fluege" id="nav-fluege" hidden>Flüge</a><a href="#methode">Methode</a><a href="#fragen">Fragen</a></nav>
-</div></div>
-<header class="held"><div class="innen">
-  <h1>Ist der Preis für deine Unterkunft auf Bali gut?</h1>
-  <p>Wir vergleichen jeden Preis mit ähnlichen Unterkünften für dieselben Nächte und mit dem üblichen Preis derselben
-    Unterkunft. Von der Pension bis zur Luxusvilla, jeden Morgen neu. Für Flüge nach Bali genauso.</p>
-  <div class="zahlen">{{ZAHLEN}}</div>
-  <div class="stand">{{STAND}}</div>
-</div></header>
-<main class="innen">
-  <p class="banner">{{HINWEIS}}</p>
-  <section class="abschnitt" id="beste-abschnitt" hidden>
-    <h2>Die besten Preise gerade</h2>
-    <div class="beste"></div>
-  </section>
-  <section class="abschnitt" id="angebote">
-    <h2>Alle Angebote</h2>
-    <div class="tabs" role="group" aria-label="Klasse"></div>
-    <div class="filter">
-      <select id="gegend" aria-label="Gegend"><option value="">Alle Gegenden</option></select>
-      <select id="anreise" aria-label="Anreise"><option value="">Jede Anreise</option></select>
-      <select id="sortierung" aria-label="Sortierung">
-        <option value="bewertung">Beste Bewertung zuerst</option>
-        <option value="ersparnis">Größte Ersparnis zuerst</option>
-        <option value="preis">Niedrigster Preis zuerst</option>
-      </select>
-      <label><input type="checkbox" id="nurdeals"> nur sehr gute Preise</label>
-    </div>
-    <p class="zusammenfassung" aria-live="polite"></p>
-    <div class="liste"></div>
-    <button class="mehr-knopf" type="button" hidden>Mehr anzeigen</button>
-  </section>
-  <section class="abschnitt" id="fluege" hidden>
-    <h2>Flüge nach Bali</h2>
-    <p class="klein flug-stand"></p>
-    <div class="tabs" role="group" aria-label="Abflughafen"></div>
-    <div class="filter">
-      <select id="flugmonat" aria-label="Monat"><option value="">Jeder Monat</option></select>
-      <select id="flugsortierung" aria-label="Sortierung der Flüge">
-        <option value="bewertung">Beste Bewertung zuerst</option>
-        <option value="ersparnis">Größte Ersparnis zuerst</option>
-        <option value="preis">Niedrigster Preis zuerst</option>
-        <option value="datum">Frühester Abflug zuerst</option>
-      </select>
-      <label><input type="checkbox" id="flugdeals"> nur sehr gute Preise</label>
-    </div>
-    <p class="zusammenfassung" aria-live="polite"></p>
-    <div class="liste"></div>
-    <button class="mehr-knopf" type="button" hidden>Mehr anzeigen</button>
-  </section>
-  {{METHODE}}
-  {{FRAGEN}}
-</main>
-<footer><div class="innen">
-  <p>Unterkünfte: Preise pro Nacht für 2 Personen, aus Google Hotels (mit Steuern und Gebühren) und aus dem
-    Preisvergleich von Tripadvisor über Xotelo (oft ohne Steuern); verglichen wird nur innerhalb einer Quelle. {{FUSS}}</p>
-  <p>FairStay Bali ist ein Prototyp. {{STAND}}</p>
-</div></footer>
-<script id="daten" type="application/json">{{DATEN}}</script>
-<script>
-const daten = JSON.parse(document.getElementById('daten').textContent);
-const REL = '{{REL}}';
-const SEITE = 24;
-const zustand = { segment: '', gegend: '', anreise: '', sortierung: 'bewertung', nurDeals: false, zeigen: SEITE };
-const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const istDeal = k => k.stufe === 'top' || k.stufe === 'sehr_gut';
-// today on Bali (UTC+8): arrivals before it are over and are not shown
-const heute = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
-daten.karten = daten.karten.filter(k => k.anreise >= heute);
-daten.anreisen = daten.anreisen.filter(([iso]) => iso >= heute);
-const ersparnis = k => k.markt == null ? -9 : k.markt;
-
-// With "every arrival" each accommodation appears once, with its best offer.
-function auswahl(ohneSegment) {
-  let karten = daten.karten;
-  if (zustand.gegend) karten = karten.filter(k => k.gegend === zustand.gegend);
-  if (zustand.anreise) karten = karten.filter(k => k.anreise === zustand.anreise);
-  else {
-    const gesehen = new Set();
-    karten = karten.filter(k => !gesehen.has(k.id) && gesehen.add(k.id));
-  }
-  if (!ohneSegment && zustand.segment) karten = karten.filter(k => k.segment === zustand.segment);
-  return karten;
-}
-
-function tabs() {
-  const box = document.querySelector('#angebote .tabs');
-  const basis = auswahl(true);
-  box.replaceChildren();
-  for (const [id, name] of [['', 'Alle']].concat(Object.entries(daten.segmente))) {
-    const anzahl = id ? basis.filter(k => k.segment === id).length : basis.length;
-    const b = el('button', 'tab', name);
-    b.type = 'button';
-    b.append(el('small', null, String(anzahl)));
-    b.setAttribute('aria-pressed', String(zustand.segment === id));
-    b.addEventListener('click', () => { zustand.segment = id; zustand.zeigen = SEITE; neu(); });
-    box.append(b);
-  }
-}
-
-const SVG = 'http://www.w3.org/2000/svg';
-function linie(svg, attrs) {
-  const l = document.createElementNS(SVG, attrs.points ? 'polyline' : 'line');
-  for (const [k, v] of Object.entries(attrs)) l.setAttribute(k, v);
-  l.setAttribute('vector-effect', 'non-scaling-stroke');
-  svg.append(l);
-}
-
-// Daily prices of the last weeks, the usual price dashed, today's price as the last point.
-function verlauf(werte, normal, heute, deal, text) {
-  if (werte.length < 2) return null;
-  const box = el('div');
-  const svg = document.createElementNS(SVG, 'svg');
-  svg.setAttribute('class', 'verlauf'); svg.setAttribute('viewBox', '0 0 280 44'); svg.setAttribute('preserveAspectRatio', 'none');
-  svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', `Preisverlauf, heute ${heute} Euro`);
-  box.append(svg);
-  const reihe = werte.concat([heute]);
-  const alle = normal ? reihe.concat([normal]) : reihe;
-  const lo = Math.min(...alle) * 0.95, hi = Math.max(...alle) * 1.05;
-  const x = i => 4 + i / (reihe.length - 1) * 268, y = v => 37 - (v - lo) / (hi - lo) * 30;
-  if (normal) linie(svg, { x1: 0, x2: 280, y1: y(normal), y2: y(normal), stroke: '#c9c3b6', 'stroke-dasharray': '4 4' });
-  linie(svg, { points: werte.map((v, i) => `${x(i)},${y(v)}`).join(' '), fill: 'none', stroke: '#9aa5ab', 'stroke-width': 1.5 });
-  const farbe = deal ? '#0b6b3a' : '#1b2428', n = reihe.length - 1;
-  linie(svg, { x1: x(n - 1), y1: y(werte[n - 1]), x2: x(n), y2: y(heute), stroke: farbe, 'stroke-width': 1.5 });
-  linie(svg, { x1: x(n), y1: y(heute), x2: x(n), y2: y(heute), stroke: farbe, 'stroke-width': 7, 'stroke-linecap': 'round' });
-  box.append(el('div', 'legende', `${text || `Preis der letzten ${werte.length} Tage`} · gestrichelt: üblicher Preis · Punkt: heute`));
-  return box;
-}
-
-function rechnung(k) {
-  const d = el('details');
-  d.append(el('summary', null, `So kommt der faire Preis zustande`));
-  const r = el('div', 'rechnung');
-  r.append(el('p', null, `Mittlerer Preis (Median) von ${k.vergleich} für dieselben Nächte: ${k.basis_text}.`));
-  if (k.korrekturen.length) {
-    r.append(el('p', null, 'Unterschiede zu ihnen:'));
-    const ul = el('ul');
-    for (const t of k.korrekturen) ul.append(el('li', null, t));
-    r.append(ul);
-  } else r.append(el('p', null, 'Keine Unterschiede, die den Preis ändern.'));
-  r.append(el('p', null, `Fairer Preis: ${k.fair_text} pro Nacht.`));
-  if (k.billiger_text) r.append(el('p', null, k.billiger_text));
-  r.append(el('p', null, k.normal ? `Üblicher Preis dieser Unterkunft: ${k.normal} €.`
-    : 'Für einen üblichen Preis dieser Unterkunft fehlen noch Beobachtungen.'));
-  if (k.vergleiche.length) {
-    r.append(el('p', null, 'Die Vergleiche:'));
-    const t = el('table');
-    for (const [nr, preis] of k.vergleiche) {
-      const [name, zimmer] = daten.namen[nr], z = el('tr');
-      z.append(el('td', null, k.villa ? `${name} (${zimmer} SZ)` : name), el('td', null, `${preis} €`));
-      t.append(z);
-    }
-    r.append(t);
-  }
-  d.append(r);
-  return d;
-}
-
-function karte(k) {
-  const c = el('article', istDeal(k) ? 'karte deal' : 'karte');
-  const kopf = el('div', 'kopf');
-  const titel = el('div');
-  titel.append(el('div', 'name', k.name));
-  const zimmer = k.villa ? ` · ${k.schlafzimmer} Schlafzimmer` : '';
-  titel.append(el('div', 'meta', `${k.gegend_name} · ${k.segment_name}${zimmer}`));
-  titel.append(el('div', 'meta', `${k.anreise_text} bis ${k.abreise_text} · ${k.naechte} Nächte`));
-  kopf.append(titel, el('span', `stufe ${k.stufe}`, k.stufe_name));
-  c.append(kopf);
-
-  const preise = el('div', 'preise');
-  const preis = el('span', 'preis', k.preis_text); preis.append(el('small', null, ' / Nacht'));
-  preise.append(preis);
-  if (k.fair_text) preise.append(el('span', 'fair', `fairer Preis ${k.fair_text}`));
-  c.append(preise);
-
-  abschlag(c, k);
-
-  const status = el('div', 'status');
-  if (k.verfuegbar) status.append(el('span', 'frei', `✓ Noch frei, geprüft ${k.geprueft_zeit}`));
-  else if (k.quelle === 'xotelo') status.append(el('span', null,
-    `Preise von ${k.plattformen} Buchungsseiten laut Tripadvisor, ${k.preis_zeit}; oft ohne Steuern (auf Bali 21 %, `
-    + `dann ca. ${k.steuer_text})`));
-  else status.append(el('span', null, `Preis von ${k.preis_zeit}, Verfügbarkeit nicht geprüft`));
-  c.append(status);
-  if (k.ausreisser_text) c.append(el('div', 'hinweis', k.ausreisser_text));
-
-  const chips = el('div', 'chips');
-  if (k.geprueft) chips.append(el('span', 'chip geprueft', 'Geprüft'));
-  for (const g of k.gruende) chips.append(el('span', 'chip', g));
-  if (k.note && !k.gruende.some(g => g.startsWith('Bewertung'))) chips.append(el('span', 'chip', `Bewertung ${k.note}`));
-  if (chips.childElementCount) c.append(chips);
-
-  const v = verlauf(k.verlauf, k.normal, k.preis, istDeal(k));
-  if (v) c.append(v);
-
-  c.append(linkleiste(k));
-  if (k.fair_text) c.append(rechnung(k));
-  return c;
-}
-
-function abschlag(c, k) {
-  if (k.markt_text) {
-    const a = el('div', 'abschlag');
-    a.append(el('b', k.markt < -0.05 ? 'mehr' : k.markt < 0.05 ? 'neutral' : null, k.markt_text));
-    if (k.ersparnis_text && k.markt >= 0.05) a.append(document.createTextNode(` · ${k.ersparnis_text}`));
-    if (k.eigen_text) a.append(document.createTextNode(` · ${k.eigen_text}`));
-    c.append(a);
-  }
-  if (k.hinweis) c.append(el('div', 'hinweis', k.stufe === 'keine' ? `Keine Bewertung: ${k.hinweis}` : k.hinweis));
-}
-
-function linkleiste(k) {
-  const links = el('div', 'links');
-  for (const l of k.links) {
-    if (!l.link) { links.append(el('span', 'ohne-link', l.text)); continue; }
-    const a = el('a', l.preis ? 'preis-link' : null, l.text);
-    a.href = l.link; a.rel = REL; a.target = '_blank';
-    links.append(a);
-  }
-  return links;
-}
-
-function sortiert(karten) {
-  if (zustand.sortierung === 'preis') return karten.slice().sort((a, b) => a.preis - b.preis);
-  if (zustand.sortierung === 'ersparnis') return karten.slice().sort((a, b) => ersparnis(b) - ersparnis(a));
-  return karten;
-}
-
-function beste() {
-  const box = document.querySelector('.beste');
-  const gesehen = new Set();
-  const karten = daten.karten.filter(k => istDeal(k) && !gesehen.has(k.id) && gesehen.add(k.id)).slice(0, 3);
-  document.getElementById('beste-abschnitt').hidden = !karten.length;
-  box.replaceChildren(...karten.map(karte));
-}
-
-function liste() {
-  let karten = auswahl(false);
-  if (zustand.nurDeals) karten = karten.filter(istDeal);
-  karten = sortiert(karten);
-  const deals = karten.filter(istDeal).length;
-  document.querySelector('#angebote .zusammenfassung').textContent =
-    `${karten.length} ${karten.length === 1 ? 'Angebot' : 'Angebote'} · davon ${deals} mit sehr gutem Preis` +
-    (daten.ausgebucht ? ` · ${daten.ausgebucht} bei der Prüfung ausgebucht und ausgeblendet` : '');
-  const box = document.querySelector('#angebote .liste');
-  box.replaceChildren(...karten.slice(0, zustand.zeigen).map(karte));
-  if (!karten.length) box.append(el('p', 'leer', daten.karten.length ? 'Gerade nichts in dieser Auswahl.' : 'Noch keine Preise gesammelt.'));
-  const mehr = document.querySelector('#angebote .mehr-knopf');
-  mehr.hidden = karten.length <= zustand.zeigen;
-  mehr.textContent = `Mehr anzeigen (${karten.length - zustand.zeigen})`;
-}
-
-function neu() { tabs(); liste(); }
-
-function fuellen(id, eintraege) {
-  const s = document.getElementById(id);
-  for (const [wert, name] of eintraege) { const o = el('option', null, name); o.value = wert; s.append(o); }
-  return s;
-}
-fuellen('gegend', daten.gegenden).addEventListener('change', e => { zustand.gegend = e.target.value; zustand.zeigen = SEITE; neu(); });
-fuellen('anreise', daten.anreisen.map(([iso, text]) => [iso, `Anreise ${text}`]))
-  .addEventListener('change', e => { zustand.anreise = e.target.value; zustand.zeigen = SEITE; neu(); });
-document.getElementById('sortierung').addEventListener('change', e => { zustand.sortierung = e.target.value; liste(); });
-document.getElementById('nurdeals').addEventListener('change', e => { zustand.nurDeals = e.target.checked; zustand.zeigen = SEITE; liste(); });
-document.querySelector('#angebote .mehr-knopf').addEventListener('click', () => { zustand.zeigen += SEITE; liste(); });
-beste();
-neu();
-// ---- flights ----
-const fz = { von: '', monat: '', sortierung: 'bewertung', nurDeals: false, zeigen: SEITE };
-daten.fluege = daten.fluege.filter(k => k.hin >= heute);
-const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
-const monatName = m => `${MONATE[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
-
-function flugrechnung(k) {
-  const d = el('details');
-  d.append(el('summary', null, 'So kommt der faire Preis zustande'));
-  const r = el('div', 'rechnung');
-  r.append(el('p', null, `Mittlerer Preis (Median) von ${k.vergleich}: ${k.basis_text}.`));
-  if (k.korrekturen.length) {
-    r.append(el('p', null, 'Unterschiede zu ihnen:'));
-    const ul = el('ul');
-    for (const t of k.korrekturen) ul.append(el('li', null, t));
-    r.append(ul);
-  }
-  r.append(el('p', null, `Fairer Preis: ${k.fair_text} pro Person.`));
-  r.append(el('p', null, k.normal ? `Üblicher Preis dieser Reise: ${k.normal} €.`
-    : 'Für einen üblichen Preis dieser Reise fehlen noch Beobachtungen.'));
-  if (k.vergleiche.length) {
-    r.append(el('p', null, 'Die Vergleiche (Abflug, Airline):'));
-    const t = el('table');
-    for (const [wann, airline, preis] of k.vergleiche) {
-      const z = el('tr');
-      z.append(el('td', null, airline ? `${wann}, ${airline}` : wann), el('td', null, `${preis} €`));
-      t.append(z);
-    }
-    r.append(t);
-  }
-  d.append(r);
-  return d;
-}
-
-function flugkarte(k) {
-  const c = el('article', istDeal(k) ? 'karte deal' : 'karte');
-  const kopf = el('div', 'kopf');
-  const titel = el('div');
-  titel.append(el('div', 'name', `${k.von_name} → ${k.nach_name}`));
-  titel.append(el('div', 'meta', k.zurueck_text ? `${k.hin_text} bis ${k.zurueck_text} · ${k.naechte} Nächte`
-    : `${k.hin_text} · nur Hinflug`));
-  const wie = [k.airline, k.umstiege, k.dauer && `Hinflug ${k.dauer}`].filter(Boolean).join(' · ');
-  if (wie) titel.append(el('div', 'meta', wie));
-  kopf.append(titel, el('span', `stufe ${k.stufe}`, k.stufe_name));
-  c.append(kopf);
-  const preise = el('div', 'preise');
-  const preis = el('span', 'preis', k.preis_text); preis.append(el('small', null, ' pro Person'));
-  preise.append(preis);
-  if (k.fair_text) preise.append(el('span', 'fair', `fairer Preis ${k.fair_text}`));
-  c.append(preise);
-  abschlag(c, k);
-  c.append(el('div', 'status', `Preis gesehen ${k.gesehen} bei ${k.quelle}; er kann inzwischen weg sein`));
-  const v = verlauf(k.verlauf, k.normal, k.preis, istDeal(k), `Preis dieser Reise, ${k.verlauf.length}× gesehen`);
-  if (v) c.append(v);
-  c.append(linkleiste(k));
-  if (k.fair_text) c.append(flugrechnung(k));
-  return c;
-}
-
-function flugauswahl(ohneVon) {
-  let karten = daten.fluege;
-  if (fz.monat) karten = karten.filter(k => k.monat === fz.monat);
-  if (!ohneVon && fz.von) karten = karten.filter(k => k.von === fz.von);
-  return karten;
-}
-
-function flugtabs() {
-  const box = document.querySelector('#fluege .tabs');
-  const basis = flugauswahl(true);
-  box.replaceChildren();
-  for (const [id, name] of [['', 'Alle']].concat(daten.flughaefen)) {
-    const b = el('button', 'tab', name);
-    b.type = 'button';
-    b.append(el('small', null, String(id ? basis.filter(k => k.von === id).length : basis.length)));
-    b.setAttribute('aria-pressed', String(fz.von === id));
-    b.addEventListener('click', () => { fz.von = id; fz.zeigen = SEITE; flugneu(); });
-    box.append(b);
-  }
-}
-
-function flugliste() {
-  let karten = flugauswahl(false);
-  if (fz.nurDeals) karten = karten.filter(istDeal);
-  if (fz.sortierung === 'preis') karten = karten.slice().sort((a, b) => a.preis - b.preis);
-  else if (fz.sortierung === 'ersparnis') karten = karten.slice().sort((a, b) => ersparnis(b) - ersparnis(a));
-  else if (fz.sortierung === 'datum') karten = karten.slice().sort((a, b) => a.hin < b.hin ? -1 : a.hin > b.hin ? 1 : a.preis - b.preis);
-  const deals = karten.filter(istDeal).length;
-  document.querySelector('#fluege .zusammenfassung').textContent =
-    `${karten.length} ${karten.length === 1 ? 'Reise' : 'Reisen'} · davon ${deals} mit sehr gutem Preis`;
-  const box = document.querySelector('#fluege .liste');
-  box.replaceChildren(...karten.slice(0, fz.zeigen).map(flugkarte));
-  if (!karten.length) box.append(el('p', 'leer', 'Gerade nichts in dieser Auswahl.'));
-  const mehr = document.querySelector('#fluege .mehr-knopf');
-  mehr.hidden = karten.length <= fz.zeigen;
-  mehr.textContent = `Mehr anzeigen (${karten.length - fz.zeigen})`;
-}
-
-function flugneu() { flugtabs(); flugliste(); }
-
-if (daten.fluege.length) {
-  document.getElementById('fluege').hidden = false;
-  document.getElementById('nav-fluege').hidden = false;
-  document.querySelector('#fluege .flug-stand').textContent =
-    `Hin und zurück, Preis pro Person mit Steuern und Gebühren. Je Reise die günstigste Verbindung. ${daten.flug_stand}`;
-  fuellen('flugmonat', daten.flugmonate.map(m => [m, monatName(m)]))
-    .addEventListener('change', e => { fz.monat = e.target.value; fz.zeigen = SEITE; flugneu(); });
-  document.getElementById('flugsortierung').addEventListener('change', e => { fz.sortierung = e.target.value; flugliste(); });
-  document.getElementById('flugdeals').addEventListener('change', e => { fz.nurDeals = e.target.checked; fz.zeigen = SEITE; flugliste(); });
-  document.querySelector('#fluege .mehr-knopf').addEventListener('click', () => { fz.zeigen += SEITE; flugliste(); });
-  flugneu();
-}
-</script>
-</body>
-</html>
-"""
+# the page itself (HTML, CSS and the script that renders the cards) lives next to this file
+SEITE = (Path(__file__).with_name("seite.html")).read_text(encoding="utf-8")

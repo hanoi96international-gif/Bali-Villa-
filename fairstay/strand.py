@@ -64,6 +64,10 @@ ZUGANG_MINUTEN = 2  # out of the property, across the road and the sand: Google'
 MAX_MINUTEN = 40  # farther than this, nobody walks to the beach: no value
 DICHTE_M = 25  # outline points at most this far apart (the maps have edges of up to 650 m along a beach)
 NAMEN = "© OpenStreetMap-Mitwirkende (ODbL)"
+# The map on the page: the coast of the four areas (Canggu, Seminyak, Uluwatu, Ubud), from Overture's land
+# polygons (made from OpenStreetMap's coastline), cut to this box and simplified to about 30 m.
+KARTE = (-8.87, 115.03, -8.44, 115.36)  # south, west, north, east
+KUESTE_TOLERANZ = 0.0003  # degrees, about 33 m
 # Many beaches of the Bukit (Uluwatu, Bingin, Padang Padang, Nyang Nyang) lie below cliffs: from the stays on
 # top the way down is a staircase or a steep path. When the straight line to the nearest beach crosses a
 # mapped cliff (natural=cliff), the walk counts this much longer and the card says "über Treppen".
@@ -78,6 +82,7 @@ class Fund:
     strand: list[Umriss]
     herkunft: str
     klippen: list[Umriss] = field(default_factory=list)
+    kueste: list[Umriss] = field(default_factory=list)  # land polygons, for the map
 
 
 def abfrage(bbox: tuple[float, float, float, float] = BALI) -> str:
@@ -85,14 +90,14 @@ def abfrage(bbox: tuple[float, float, float, float] = BALI) -> str:
 
 
 def aktuell(pfad: Path, tage: int, heute: date) -> bool:
-    """The file exists, has the cliffs (files before them are fetched again) and was fetched at most `tage`
-    days ago."""
+    """The file exists, has the cliffs and the coast (files before them are fetched again) and was fetched at
+    most `tage` days ago."""
     try:
         daten = json.loads(pfad.read_text(encoding="utf-8"))
         stand = date.fromisoformat(daten.get("stand", ""))
     except (OSError, ValueError, AttributeError):
         return False
-    return "klippen" in daten and (heute - stand).days <= tage
+    return "klippen" in daten and "kueste" in daten and (heute - stand).days <= tage
 
 
 # ---------------------------------------------------------------- HTTP
@@ -234,7 +239,7 @@ def overture_umrisse(bbox: tuple[float, float, float, float] = BALI, liste: Call
     else:
         raise RuntimeError("keine Ausgabe mit Strand-Daten gefunden")
     name = ausgabe.split("/")[1]
-    umrisse: dict[str, list[Umriss]] = {"beach": [], "cliff": []}
+    umrisse: dict[str, list[Umriss]] = {"beach": [], "cliff": [], "land": []}
     geladen = 0
     for k in schluessel:
         quelle = datei(OVERTURE_URL + k)
@@ -254,12 +259,13 @@ def overture_umrisse(bbox: tuple[float, float, float, float] = BALI, liste: Call
             t = t.filter(pc.is_in(t.column("class"), value_set=pa.array(list(umrisse))))
             for klasse, b, geo in zip(t.column("class").to_pylist(), t.column("bbox").to_pylist(),
                                       t.column("geometry").to_pylist()):
-                if b and geo and _ueberlappt((b["xmin"], b["ymin"], b["xmax"], b["ymax"]), bbox):
+                rahmen = KARTE if klasse == "land" else bbox
+                if b and geo and _ueberlappt((b["xmin"], b["ymin"], b["xmax"], b["ymax"]), rahmen):
                     umrisse[klasse] += wkb_umrisse(geo)
         geladen += getattr(quelle, "geladen", 0)
     protokoll(f"Overture {name}: {len(umrisse['beach'])} Strände und {len(umrisse['cliff'])} Klippen aus "
               f"{len(schluessel)} Dateien, {geladen / 1e6:.0f} MB geladen")
-    return Fund(umrisse["beach"], f"Overture Maps {name}", umrisse["cliff"])
+    return Fund(umrisse["beach"], f"Overture Maps {name}", umrisse["cliff"], umrisse["land"])
 
 
 # ---------------------------------------------------------------- Overpass
@@ -434,8 +440,9 @@ def holen(ziel: Path, bbox: tuple[float, float, float, float] = BALI, heute: dat
     klippen = [[[round(lat, 5), round(lon, 5)] for lat, lon in k] for k in fund.klippen if len(k) >= 2]
     ziel.parent.mkdir(parents=True, exist_ok=True)
     stand = (heute or date.today()).isoformat()
+    kueste = kueste_aus(fund.kueste)
     ziel.write_text(json.dumps({"quelle": NAMEN, "herkunft": fund.herkunft, "stand": stand, "punkte": punkte,
-                                "klippen": klippen}, separators=(",", ":")), encoding="utf-8")
+                                "klippen": klippen, "kueste": kueste}, separators=(",", ":")), encoding="utf-8")
     return len(punkte)
 
 
@@ -449,6 +456,73 @@ def klippen_laden(pfad: Path | None) -> "Klippen":
     if pfad is None or not pfad.exists():
         return Klippen([])
     return Klippen([[tuple(p) for p in k] for k in json.loads(pfad.read_text(encoding="utf-8")).get("klippen") or []])
+
+
+def kueste_laden(pfad: Path | None) -> list[list[list[float]]]:
+    """The coast for the map: rings of [lat, lon], empty without a file or from a source without it."""
+    if pfad is None or not pfad.exists():
+        return []
+    return json.loads(pfad.read_text(encoding="utf-8")).get("kueste") or []
+
+
+def zuschneiden(ring: Umriss, rahmen: tuple[float, float, float, float] = KARTE) -> Umriss:
+    """The part of a closed ring inside the box (Sutherland-Hodgman): the cut edges run along the box."""
+    sued, west, nord, ost = rahmen
+    kanten = ((0, sued, True), (0, nord, False), (1, west, True), (1, ost, False))  # axis, value, keep above
+    punkte = list(ring)
+    for achse, wert, oben in kanten:
+        if not punkte:
+            break
+        innen = (lambda p: p[achse] >= wert) if oben else (lambda p: p[achse] <= wert)
+        neu: Umriss = []
+        for i, b in enumerate(punkte):
+            a = punkte[i - 1]
+            if innen(b) != innen(a):
+                anteil = (wert - a[achse]) / (b[achse] - a[achse])
+                neu.append((a[0] + (b[0] - a[0]) * anteil, a[1] + (b[1] - a[1]) * anteil))
+            if innen(b):
+                neu.append(b)
+        punkte = neu
+    return punkte
+
+
+def vereinfachen(linie: Umriss, toleranz: float = KUESTE_TOLERANZ) -> Umriss:
+    """Douglas-Peucker in degrees: the points that keep the line within `toleranz`."""
+    if len(linie) < 3:
+        return list(linie)
+    behalten = [False] * len(linie)
+    behalten[0] = behalten[-1] = True
+    stapel = [(0, len(linie) - 1)]
+    while stapel:
+        anfang, ende = stapel.pop()
+        (y1, x1), (y2, x2) = linie[anfang], linie[ende]
+        laenge = math.hypot(x2 - x1, y2 - y1)
+        weiteste, abstand = None, toleranz
+        for i in range(anfang + 1, ende):
+            y, x = linie[i]
+            d = (abs((x2 - x1) * (y1 - y) - (x1 - x) * (y2 - y1)) / laenge if laenge
+                 else math.hypot(x - x1, y - y1))
+            if d > abstand:
+                weiteste, abstand = i, d
+        if weiteste is not None:
+            behalten[weiteste] = True
+            stapel += [(anfang, weiteste), (weiteste, ende)]
+    return [p for p, b in zip(linie, behalten) if b]
+
+
+def kueste_aus(polygone: list[Umriss], rahmen: tuple[float, float, float, float] = KARTE,
+               toleranz: float = KUESTE_TOLERANZ) -> list[list[list[float]]]:
+    """Land rings for the map: cut to the box, simplified, rounded to about a metre; tiny pieces left out."""
+    ringe = []
+    for ring in polygone:
+        teil = vereinfachen(zuschneiden(ring, rahmen), toleranz)
+        if len(teil) >= 3 and abs(_flaeche(teil)) >= toleranz ** 2 * 4:
+            ringe.append([[round(lat, 5), round(lon, 5)] for lat, lon in teil])
+    return ringe
+
+
+def _flaeche(ring: Umriss) -> float:
+    return sum(a[1] * b[0] - b[1] * a[0] for a, b in zip(ring, ring[1:] + ring[:1])) / 2
 
 
 def namensnennung(pfad: Path | None) -> str:

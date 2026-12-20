@@ -199,7 +199,7 @@ def test_straende_von_openstreetmap(tmp_path):
     assert neu["b"].strand_minuten == 3 and not neu["b"].strand_geschaetzt and neu["c"].strand_minuten is None
     assert any("ca. " in g for g in modell.gruende(neu["a"]))
     datei = tmp_path / "s.json"
-    datei.write_text(json.dumps({"stand": "2026-12-01", "punkte": punkte, "klippen": []}))
+    datei.write_text(json.dumps({"stand": "2026-12-01", "punkte": punkte, "klippen": [], "kueste": []}))
     assert strand.laden(datei) == [tuple(p) for p in punkte]
     assert strand.aktuell(datei, 30, date(2026, 12, 20)) and not strand.aktuell(datei, 10, date(2026, 12, 20))
     assert not strand.aktuell(tmp_path / "fehlt.json", 30, date(2026, 12, 20))
@@ -237,7 +237,8 @@ def test_straende_von_overture(tmp_path):
     batu_bolong = [(-8.659, 115.1295), (-8.6581, 115.1285), (-8.659, 115.1295)]
     lombok = [(-8.60, 116.10), (-8.61, 116.11), (-8.60, 116.10)]  # outside Bali
     klippe = [(-8.8150, 115.0870), (-8.8160, 115.0890)]
-    zeilen = [("beach", batu_bolong), ("tree", batu_bolong), ("beach", lombok), ("cliff", klippe)]
+    land = [(-8.70, 115.10), (-8.60, 115.10), (-8.60, 115.20), (-8.70, 115.20), (-8.70, 115.10)]
+    zeilen = [("beach", batu_bolong), ("tree", batu_bolong), ("beach", lombok), ("cliff", klippe), ("land", land)]
 
     def bbox(r):
         return {"xmin": min(p[1] for p in r), "ymin": min(p[0] for p in r),
@@ -246,7 +247,7 @@ def test_straende_von_overture(tmp_path):
     tabelle = pa.table({"class": [k for k, _ in zeilen], "bbox": [bbox(r) for _, r in zeilen],
                         "geometry": [_wkb_polygon([r]) for _, r in zeilen]})
     datei = tmp_path / "part-00000.zstd.parquet"
-    pq.write_table(tabelle, datei, row_group_size=1)  # four row groups: the one near Lombok is skipped
+    pq.write_table(tabelle, datei, row_group_size=1)  # one row group each: the one near Lombok is skipped
     gelesen = []
 
     def liste(prefix, trenner=""):
@@ -260,8 +261,32 @@ def test_straende_von_overture(tmp_path):
         return open(datei, "rb", buffering=0)
 
     fund = strand.overture_umrisse(liste=liste, datei=oeffnen, protokoll=lambda _: None)
-    assert fund.strand == [batu_bolong] and fund.klippen == [klippe] and fund.herkunft == "Overture Maps 2026-12-16.0"
+    assert fund.strand == [batu_bolong] and fund.klippen == [klippe] and fund.herkunft == "Overture Maps 2026-12-16.0" and fund.kueste == [land]
     assert gelesen == [strand.OVERTURE_URL + "release/2026-12-16.0/theme=base/type=land/part-00000.zstd.parquet"]
+
+
+def test_kueste_fuer_die_karte(tmp_path):
+    # a square island half outside the map: cut along the edge of the box
+    insel = [(-8.90, 115.10), (-8.80, 115.10), (-8.80, 115.20), (-8.90, 115.20)]
+    teil = strand.zuschneiden(insel)
+    assert min(p[0] for p in teil) == strand.KARTE[0] and max(p[0] for p in teil) == -8.80 and len(teil) == 4
+    assert strand.zuschneiden([(-8.0, 114.0), (-8.1, 114.0), (-8.1, 114.1)]) == []  # far outside
+    # a straight coast with small wiggles keeps its ends, a bay deeper than the tolerance stays
+    linie = [(-8.7, 115.10 + i / 1000) for i in range(11)]
+    linie[3] = (-8.70002, 115.103)
+    linie[7] = (-8.701, 115.107)
+    assert strand.vereinfachen(linie) == [linie[0], linie[6], linie[7], linie[8], linie[10]]  # 3 is gone
+    ringe = strand.kueste_aus([insel, [(-8.70, 115.10), (-8.70001, 115.10001), (-8.70, 115.10002)]])
+    assert len(ringe) == 1 and all(len(p) == 2 for p in ringe[0])  # the speck is left out
+    # holen stores it; a file without the coast counts as old
+    def quelle(bbox, protokoll):
+        return strand.Fund([[(-8.659, 115.1295), (-8.6581, 115.1285)]], "Test", [], [insel])
+    ziel = tmp_path / "s.json"
+    strand.holen(ziel, heute=date(2026, 12, 20), quellen=(("Test", quelle),), protokoll=lambda _: None)
+    assert strand.kueste_laden(ziel) == ringe and strand.aktuell(ziel, 30, date(2026, 12, 20))
+    alt = tmp_path / "alt.json"
+    alt.write_text(json.dumps({"stand": "2026-12-20", "punkte": [[-8.6, 115.1]], "klippen": []}))
+    assert not strand.aktuell(alt, 30, date(2026, 12, 20)) and strand.kueste_laden(alt) == []
 
 
 def test_strand_unter_der_klippe():
