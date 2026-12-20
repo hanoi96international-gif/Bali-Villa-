@@ -2,7 +2,9 @@ import json
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from fairstay import modell, serpapi
+import pytest
+
+from fairstay import kuratiert, modell, serpapi
 from fairstay.modell import Angebot, Unterkunft, bewerte_markt
 from fairstay.speicher import Speicher
 
@@ -102,11 +104,50 @@ def test_bewerte_markt_und_speicher(tmp_path):
     stufe = {e.unterkunft.id: e.bewertung.stufe for e in ergebnisse}
     assert stufe["v99"] == "top" and len(ergebnisse) == 17
     assert speicher.letzter_lauf() == JETZT
-    # a scout check survives a later automatic update
-    villa.geprueft = True
-    speicher.unterkunft(villa)
-    speicher.unterkunft(_villa(99, strand_minuten=8, fruehstueck=False))
-    assert speicher.unterkuenfte()["v99"].geprueft
+    # a field of a newer version in the stored data does not break loading
+    speicher.db.execute("UPDATE unterkunft SET daten = json_set(daten, '$.neu', 1) WHERE id = 'v1'")
+    assert speicher.unterkuenfte()["v1"].name == "Villa 1"
+
+
+def test_angaben_von_hand(tmp_path):
+    datei = tmp_path / "kuratiert.json"
+    datei.write_text(json.dumps({"unterkuenfte": {
+        "villa  3": {"luxus": True, "strand_minuten": 4, "_quelle": "Besuch 12/2026"},
+        "Villa 7": {"geprueft": True, "pool": "gemeinsam"}}}))
+    eintraege = kuratiert.laden(datei)
+    neu = kuratiert.anwenden({v.id: v for v in (_villa(3), _villa(7), _villa(8))}, eintraege)
+    assert (neu["v3"].segment, neu["v3"].strand_minuten) == ("luxus", 4)
+    assert neu["v7"].geprueft and neu["v7"].segment == "komfort"
+    assert neu["v8"] == _villa(8)
+    assert kuratiert.laden(tmp_path / "fehlt.json") == {}
+    for falsch in ({"Villa 1": {"luxus": "ja"}}, {"Villa 1": {"sterne": True}}, {"Villa 1": {"farbe": "rot"}},
+                   {"Villa 1": {"pool": "privat"}}):
+        datei.write_text(json.dumps({"unterkuenfte": falsch}))
+        with pytest.raises(kuratiert.KuratiertFehler):
+            kuratiert.laden(datei)
+
+
+def test_zu_gut_um_wahr_zu_sein():
+    villa, andere = _beispiel()
+    fair = modell.fairer_preis(villa, modell.vergleichsgruppe(villa, andere))
+    b = modell.bewerten(villa, _angebot("v99", 60), fair, None)
+    assert b.stufe == "keine" and b.marktabschlag > 0.5 and "unsicher" in b.hinweis
+    villa.geprueft = True  # after a scout check the price counts
+    assert modell.bewerten(villa, _angebot("v99", 60), fair, None).stufe == "sehr_gut"
+
+
+def test_hotels_nach_sternen():
+    hotel = _villa(1, art="hotel", pool="gemeinsam", sterne=3, schlafzimmer=1)
+    assert hotel.segment == "einfach"
+    assert _villa(2, art="hotel", pool="gemeinsam", sterne=4).segment == "komfort"
+    assert _villa(3, art="hotel", pool="gemeinsam").segment == "komfort"  # unknown class
+    vier = _villa(4, art="hotel", pool="gemeinsam", sterne=4, schlafzimmer=1)
+    andere = [(vier, _angebot("v4", 50)),
+              (_villa(5, art="hotel", pool="gemeinsam", sterne=5, schlafzimmer=1, luxus=False), _angebot("v5", 90)),
+              (_villa(6, art="hotel", pool="gemeinsam", schlafzimmer=1), _angebot("v6", 60))]
+    # a 4-star hotel is compared with 5-star (one class apart) and unknown, never with 2-star
+    zwei = _villa(7, art="hotel", pool="gemeinsam", sterne=2, schlafzimmer=1)
+    assert [v.id for v, _ in modell.vergleichsgruppe(vier, andere + [(zwei, _angebot("v7", 20))])] == ["v6", "v5"]
 
 
 def test_serpapi_antwort_lesen():
@@ -117,7 +158,7 @@ def test_serpapi_antwort_lesen():
 
     def lesen(teil):
         prop = next(p for n, p in props.items() if teil in n)
-        return serpapi.unterkunft_aus(prop, "canggu", "villa"), serpapi.preise_aus(prop, 3)
+        return serpapi.unterkunft_aus(prop, "canggu"), serpapi.preise_aus(prop, 3)
 
     # the unit after " - " wins over Google's "1 bedroom"
     u, (preise, links) = lesen("Casa Alma")
@@ -146,15 +187,32 @@ def test_serpapi_antwort_lesen():
     prop = dict(props["The Clifton Villas Canggu"])
     del prop["prices"]
     assert serpapi.preise_aus(prop, 3)[0] == {"Google": 141.0}
-    p = serpapi.such_parameter("ubud", ANREISE, 3, "luxus", "geheim")
-    assert p["check_out_date"] == "2026-12-26" and p["vacation_rentals"] == "true" and p["min_price"] == 250
+    p = serpapi.such_parameter("ubud", ANREISE, 3, "villen", "geheim", "CBI=")
+    assert p["check_out_date"] == "2026-12-26" and p["vacation_rentals"] == "true" and p["next_page_token"] == "CBI="
+    assert "min_price" not in p and "max_price" not in p  # no price bands: they skew the comparables
+
+
+def test_rohantworten_neu_einlesen(tmp_path):
+    antwort = json.loads((Path(__file__).parent / "fixtures" / "serpapi-villa-canggu.json").read_text())
+    prop = next(p for p in antwort["properties"] if "Casa Alma" in p["name"])
+    speicher = Speicher(str(tmp_path / "s.sqlite"))
+    alt = serpapi.unterkunft_aus(prop, "canggu")
+    alt.schlafzimmer, alt.luxus = 1, True  # what an older parser stored
+    speicher.unterkunft(alt)
+    ordner = tmp_path / "roh" / "2026-12-20"
+    ordner.mkdir(parents=True)
+    (ordner / "canggu-2026-12-22-villa.json").write_text(json.dumps(antwort))
+    (ordner / "notizen.json").write_text("{}")
+    assert serpapi.einlesen(tmp_path / "roh", speicher) == 1  # only accommodations stored before
+    u = speicher.unterkuenfte()[alt.id]
+    assert (u.schlafzimmer, u.luxus, u.segment) == (3, False, "villa")
 
 
 def test_echte_antwort_bewerten():
     antwort = json.loads((Path(__file__).parent / "fixtures" / "serpapi-villa-canggu.json").read_text())
     unterkuenfte, angebote = {}, []
     for prop in antwort["properties"]:
-        u = serpapi.unterkunft_aus(prop, "canggu", "villa")
+        u = serpapi.unterkunft_aus(prop, "canggu")
         preise, links = serpapi.preise_aus(prop, 3)
         unterkuenfte[u.id] = u
         angebote.append(Angebot(u.id, ANREISE, 3, preise, JETZT, links=links))
@@ -174,13 +232,18 @@ def test_sammeln_ueberspringt_fehler(tmp_path):
         aufrufe.append(params)
         if len(aufrufe) == 1:
             raise TimeoutError()
-        return {"properties": [{"name": "Homestay Beispiel", "overall_rating": 4.5, "reviews": 30,
-                                "rate_per_night": {"extracted_lowest": 20}}]}
+        seite = 2 if params.get("next_page_token") else 1
+        return {"properties": [{"name": f"Homestay Beispiel {seite}", "overall_rating": 4.5, "reviews": 30,
+                                "rate_per_night": {"extracted_lowest": 20}}],
+                "serpapi_pagination": {} if seite == 2 else {"next_page_token": "CBI="}}
 
     meldungen = []
     anzahl = serpapi.sammeln("k", speicher, JETZT, ["ubud"], abruf, meldungen.append)
-    assert len(aufrufe) == len(serpapi.ANREISE_TAGE) * len(serpapi.SUCHEN) and anzahl == len(aufrufe) - 1
-    assert meldungen == [f"ubud {JETZT.date()} einfach: TimeoutError"]
+    # the failed first page skips that search; every other search fetches both pages
+    suchen = len(serpapi.ANREISE_TAGE) * len(serpapi.SUCHEN)
+    assert len(aufrufe) == 2 * suchen - 1 and anzahl == len(aufrufe) - 1
+    assert sum(1 for a in aufrufe if a.get("next_page_token") == "CBI=") == suchen - 1
+    assert meldungen == [f"ubud-{JETZT.date()}-hotels-1: TimeoutError"]
     assert all("geheim" not in m for m in meldungen)
 
 
@@ -215,8 +278,8 @@ def test_kleiner_lauf_rohdaten_und_fehlerantwort(tmp_path):
 
     meldungen = []
     anzahl = serpapi.sammeln("k", speicher, JETZT, ["canggu"], abruf, meldungen.append,
-                             anreise_tage=(0, 3), segmente=["einfach", "villa"], roh=tmp_path / "roh")
-    assert anzahl == 2
-    assert meldungen == [f"canggu 2026-12-22 {s}: Your account has run out of searches." for s in ("einfach", "villa")]
+                             anreise_tage=(0, 3), roh=tmp_path / "roh")
+    assert anzahl == 2  # one page each: the answers have no next page
+    assert meldungen == [f"canggu-2026-12-22-{s}-1: Your account has run out of searches." for s in ("hotels", "villen")]
     assert len(list((tmp_path / "roh" / "2026-12-19").iterdir())) == 4
     assert not alt.exists()  # raw answers older than 14 days are deleted

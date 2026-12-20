@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       modus:
-        description: "probe = 1 Suche zum Prüfen · klein = 8 Suchen (passt ins Gratis-Paket) · voll = 96 Suchen"
+        description: "probe = 2 Suchen zum Prüfen · klein = 8 Suchen (passt ins Gratis-Paket) · voll = 96 Suchen"
         type: choice
         options: [probe, klein, voll]
         default: probe
@@ -51,6 +51,8 @@ jobs:
             voll)  python -m fairstay sammeln --db daten/fairstay.sqlite --roh daten/roh ;;
             *)     echo "Unbekannter Modus $MODUS"; exit 1 ;;
           esac
+          # descriptions of earlier days with the current parser (costs no searches)
+          if [ "$MODUS" != probe ]; then python -m fairstay einlesen --db daten/fairstay.sqlite --roh daten/roh; fi
 
       - name: Seite bauen
         if: env.MODUS != 'probe'

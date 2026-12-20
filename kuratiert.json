@@ -1,0 +1,4 @@
+{
+  "_hinweis": "Angaben von Hand, die keine Datenquelle verlässlich liefert. Schlüssel ist der Name genau wie bei Google Hotels. Erlaubt: luxus, geprueft, strand_minuten, blick, personal, fruehstueck, pool (eigener/gemeinsam/keiner), schlafzimmer, art (pension/hotel/villa), sterne. Beispiel: \"Villa Beispiel Canggu\": {\"luxus\": true, \"strand_minuten\": 6}",
+  "unterkuenfte": {}
+}

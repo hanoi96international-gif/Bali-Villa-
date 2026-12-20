@@ -244,9 +244,8 @@ function karte(k) {
     a.append(el('b', k.markt < -0.05 ? 'mehr' : k.markt < 0.05 ? 'neutral' : null, k.markt_text));
     if (k.eigen_text) a.append(document.createTextNode(` · ${k.eigen_text}`));
     c.append(a);
-  } else if (k.hinweis) {
-    c.append(el('div', 'fair', `Keine Bewertung: ${k.hinweis}`));
   }
+  if (k.hinweis) c.append(el('div', 'fair', `Keine Bewertung: ${k.hinweis}`));
 
   const chips = el('div', 'chips');
   if (k.geprueft) chips.append(el('span', 'chip geprueft', 'Geprüft'));

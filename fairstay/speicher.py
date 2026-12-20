@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import statistics
-from dataclasses import asdict
+from dataclasses import asdict, fields
 from datetime import date, datetime, timedelta
 
 from .modell import HISTORIE_TAGE, Angebot, Unterkunft
@@ -35,13 +35,9 @@ class Speicher:
         self.db.close()
 
     def unterkunft(self, u: Unterkunft) -> None:
-        """Insert or update; flags set once (scout check, luxury level) are never lost by a later update."""
-        alt = self.db.execute("SELECT daten FROM unterkunft WHERE id = ?", (u.id,)).fetchone()
+        """Insert or update with what the source says now. Hand-made facts (scout check, luxury level of a
+        villa, distance to the beach) live in kuratiert.json and are applied when rating."""
         daten = asdict(u)
-        if alt:
-            frueher = json.loads(alt[0])
-            for merkmal in ("geprueft", "luxus"):
-                daten[merkmal] = daten[merkmal] or bool(frueher.get(merkmal))
         self.db.execute("INSERT OR REPLACE INTO unterkunft VALUES (?, ?)", (u.id, json.dumps(daten)))
 
     def angebot(self, a: Angebot) -> None:
@@ -54,7 +50,12 @@ class Speicher:
         self.db.commit()
 
     def unterkuenfte(self) -> dict[str, Unterkunft]:
-        return {i: Unterkunft(**json.loads(d)) for i, d in self.db.execute("SELECT id, daten FROM unterkunft")}
+        felder = {f.name for f in fields(Unterkunft)}
+        ergebnis = {}
+        for i, d in self.db.execute("SELECT id, daten FROM unterkunft"):
+            # fields of an older or newer version are skipped instead of breaking the load
+            ergebnis[i] = Unterkunft(**{k: v for k, v in json.loads(d).items() if k in felder})
+        return ergebnis
 
     def letzter_lauf(self) -> datetime | None:
         row = self.db.execute("SELECT MAX(abgefragt) FROM angebot").fetchone()

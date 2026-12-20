@@ -14,16 +14,30 @@ Ein **Top-Deal** muss beides schaffen: deutlich unter dem fairen Preis und deutl
 | Guter Preis | 5 % unter dem fairen Preis bis zur Schwelle |
 | Fairer Preis | bis 5 % darunter oder darüber |
 | Teuer | mehr als 5 % über dem fairen Preis |
+| Keine Bewertung | weniger als 8 Vergleiche, oder mehr als 50 % unter dem fairen Preis (in echten Daten war das fast immer ein Zimmer, das als ganze Villa gelistet war); nach einer Prüfung von Hand zählt der Preis |
 
 | Segment | Was dazu gehört | Schwelle |
 |---|---|---|
-| Einfach | Homestay, Pension, Gästehaus | 25 %, mindestens 5 € pro Nacht |
-| Komfort | Boutique-Hotel, Villa ohne eigenen Pool | 20 %, mindestens 10 € |
+| Einfach | Homestay, Pension, Gästehaus, Hotel bis 3 Sterne | 25 %, mindestens 5 € pro Nacht |
+| Komfort | Hotel ab 4 Sterne oder ohne Angabe, Villa ohne eigenen Pool | 20 %, mindestens 10 € |
 | Villa | ganze Villa mit eigenem Pool | 20 %, mindestens 20 € |
-| Luxus | Design- oder Resort-Villa, 5-Sterne | 15 %, mindestens 60 € |
+| Luxus | 5-Sterne-Hotel, Villen nach Prüfung (`kuratiert.json`) | 15 %, mindestens 60 € |
 
 Der faire Preis ist der Median von 8 bis 20 ähnlichen Unterkünften für dieselben Nächte, korrigiert um
 Unterschiede (Schlafzimmer, Strandnähe, Frühstück, Personal, Blick, Bewertung), siehe `fairstay/modell.py`.
+Hotels werden nur mit Hotels verglichen, die höchstens einen Stern auseinanderliegen.
+
+### Angaben von Hand
+
+Ob eine Villa Luxus ist, wie weit der Strand ist oder ob jemand sie besucht hat, steht in keiner
+Datenquelle verlässlich. Das kommt in `kuratiert.json`, mit dem Namen genau wie bei Google Hotels:
+
+```json
+{"unterkuenfte": {"Villa Beispiel Canggu": {"luxus": true, "strand_minuten": 6, "geprueft": true}}}
+```
+
+Erlaubt sind `luxus`, `geprueft`, `strand_minuten`, `blick`, `personal`, `fruehstueck`, `pool`,
+`schlafzimmer`, `art` und `sterne`. Die Angaben gelten beim nächsten Bauen der Seite, auch für ältere Preise.
 
 ## Preise sammeln mit GitHub Actions
 
@@ -32,12 +46,18 @@ und legt sie auf dem Branch `daten` ab: `fairstay.sqlite` (Preisgeschichte), `ro
 letzten 14 Tage, ohne Schlüssel) und `seite/index.html` (die bewertete Seite).
 
 1. Unter *Settings → Secrets and variables → Actions* das Secret `SERPAPI_KEY` anlegen.
-2. *Actions → Preise sammeln → Run workflow* mit Modus **probe**: eine einzige Suche, um das Antwortformat zu prüfen.
+2. *Actions → Preise sammeln → Run workflow* mit Modus **probe**: zwei Suchen, um Antwortformat und Seitenwechsel zu prüfen.
 3. Danach läuft er jeden Morgen (Bali-Zeit) im Modus **klein**: Canggu, Anreise heute und in 3 Tagen,
-   4 Segmente = 8 Suchen am Tag, rund 250 im Monat. Das passt in das Gratis-Paket von SerpApi;
-   jeder Lauf von Hand zählt mit.
+   je eine Suche nach Hotels und nach Villen mit 2 Seiten = 8 Suchen am Tag, rund 250 im Monat.
+   Das passt in das Gratis-Paket von SerpApi; jeder Lauf von Hand zählt mit.
 4. Mit einem bezahlten Paket die Variable `FAIRSTAY_MODUS` auf `voll` setzen
-   (3 Gegenden × 8 Anreisetage × 4 Segmente = 96 Suchen am Tag).
+   (3 Gegenden × 8 Anreisetage × 2 Suchen × 2 Seiten = 96 Suchen am Tag).
+
+Die Suchen haben bewusst **keinen Preisfilter**. Im ersten Lauf gab es vier Suchen mit Preisbändern; die
+Luxus-Suche ab 250 € brachte 18 von 60 teuren Villen, die Villen-Suche 18 von 259. Teure Villen waren unter
+den Vergleichen dadurch viel zu häufig, und jede normale Villa sah wie ein Schnäppchen aus. Nach jedem Lauf
+liest `python -m fairstay einlesen` die Rohantworten der letzten 14 Tage mit dem aktuellen Leser neu ein
+(kostet keine Suche), damit Verbesserungen am Leser auch für die schon gespeicherten Unterkünfte gelten.
 
 Scheitert das Speichern mit „Permission denied“: *Settings → Actions → General → Workflow permissions*
 auf „Read and write permissions“ stellen.

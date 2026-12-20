@@ -35,6 +35,9 @@ MIN_VERGLEICHE = 8
 MAX_VERGLEICHE = 20
 MIN_BEWERTUNGEN = 10  # ratings count from this many reviews on (or after a scout visit)
 MIN_HISTORIE = 5  # observations needed for an own usual price
+# Further below comparables than this is rarely a deal: in real data it was a room listed as a whole villa,
+# or a guesthouse listed as a resort. Such offers get no rating until a scout has checked them.
+ZU_GUT = 0.50
 HISTORIE_TAGE = 56
 KORREKTUR_GRENZE = 0.25  # corrections move the group median by at most 25 %
 
@@ -80,7 +83,8 @@ class Unterkunft:
     fruehstueck: bool = False
     personal: bool = False  # staff, chef or butler
     blick: bool = False  # sea, rice field or jungle view
-    luxus: bool = False  # design or resort level
+    luxus: bool = False  # design or resort level: 5-star hotels, villas only after a check (kuratiert.json)
+    sterne: int | None = None  # hotel class 1-5 where known
     geprueft: bool = False  # licence confirmed and visited by the scout
     lat: float | None = None
     lon: float | None = None
@@ -97,7 +101,7 @@ def segment_von(u: Unterkunft) -> str:
         return "luxus"
     if u.art == "villa" and u.pool == "eigener":
         return "villa"
-    if u.art == "pension":
+    if u.art == "pension" or (u.art == "hotel" and u.sterne is not None and u.sterne <= 3):
         return "einfach"
     return "komfort"
 
@@ -148,9 +152,12 @@ def _distanz(u: Unterkunft, v: Unterkunft) -> float | None:
         return None
     if abs(u.schlafzimmer - v.schlafzimmer) > 1:
         return None
+    sterne = abs(u.sterne - v.sterne) if u.sterne is not None and v.sterne is not None else 0
+    if sterne > 1:
+        return None
     if u.gegend != v.gegend and v.gegend not in NACHBARN.get(u.gegend, set()):
         return None
-    d = 2.0 * abs(u.schlafzimmer - v.schlafzimmer)
+    d = 2.0 * abs(u.schlafzimmer - v.schlafzimmer) + 1.5 * sterne
     d += 0.0 if u.gegend == v.gegend else 1.0
     if u.bewertung is not None and v.bewertung is not None:
         d += abs(u.bewertung - v.bewertung) / 0.5
@@ -241,6 +248,10 @@ def bewerten(u: Unterkunft, angebot: Angebot, fair: FairerPreis | None, normal: 
     if fair is None:
         return Bewertung("keine", plattform, preis, None, normal, None, eigen, "zu wenige Vergleiche")
     markt = 1 - preis / fair.wert
+    if markt >= ZU_GUT and not u.geprueft:
+        return Bewertung("keine", plattform, preis, fair, normal, markt, eigen,
+                         f"mehr als {ZU_GUT * 100:.0f} % unter ähnlichen Unterkünften, Angaben unsicher "
+                         "(oft ein Zimmer statt der ganzen Unterkunft)")
     s = SCHWELLEN[u.segment]
     stark = markt >= s.marktabschlag and fair.wert - preis >= s.euro_pro_nacht
     if stark and qualitaet_ok(u) and eigen is not None and eigen >= EIGENABSCHLAG_TOP:

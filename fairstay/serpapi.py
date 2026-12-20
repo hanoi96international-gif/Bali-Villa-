@@ -1,7 +1,13 @@
 """Collect prices from Google Hotels through SerpApi (https://serpapi.com/google-hotels-api).
 
-A full run makes one search per area, arrival day and segment: 3 x 8 x 4 = 96 searches. The small run
-of the GitHub workflow (1 area x 2 arrival days x 4 segments = 8 searches a day) fits the free plan.
+A full run makes 2 pages of 2 searches (hotels, villas) per area and arrival day: 3 x 8 x 2 x 2 = 96 searches.
+The small run of the GitHub workflow (1 area x 2 arrival days x 2 searches x 2 pages = 8 searches a day) fits
+the free plan.
+
+The searches have no price filter on purpose. The first run used four searches with price bands; a luxury
+search (from 250 EUR) returned 18 of 60 expensive villas while the villa search returned 18 of 259, so
+expensive villas were heavily over-represented among the comparables and every ordinary villa looked like a
+deal. Without price bands the results are Google's ranking of the whole market.
 The parser was checked against a real response (villa search for Canggu, 19.12.2026, trimmed copy in
 tests/fixtures). What that response showed:
 - vacation rentals carry one price source each and no link per source; `link` of the property points to
@@ -30,14 +36,12 @@ URL = "https://serpapi.com/search.json"
 GEGENDEN = {"canggu": "Canggu, Bali", "uluwatu": "Uluwatu, Bali", "ubud": "Ubud, Bali"}
 ANREISE_TAGE = (0, 1, 2, 3, 5, 7, 10, 14)
 NAECHTE = 3
-# Price bands are wider than the segments so that cheap offers of a better segment are found too.
-# rating: 8 = 4.0+ on Google's scale of 5.
+# rating: 8 = 4.0+ on Google's scale of 5. The segment of each result follows from its equipment.
 SUCHEN = {
-    "einfach": {"max_price": 60, "rating": 8},
-    "komfort": {"min_price": 40, "max_price": 150, "rating": 8},
-    "villa": {"vacation_rentals": "true", "min_price": 60, "max_price": 350, "rating": 8},
-    "luxus": {"vacation_rentals": "true", "min_price": 250, "rating": 9},
+    "hotels": {"rating": 8},  # hotels, guesthouses, resorts
+    "villen": {"vacation_rentals": "true", "rating": 8},
 }
+SEITEN = 2  # pages per search, about 20 results each; every page counts as one search at SerpApi
 PENSION_WOERTER = ("homestay", "guest house", "guesthouse", "losmen", "hostel")
 ZAHLWOERTER = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8}
 # "3BR", "3 BDR", "Three-Bedroom", "2 Bed Villa"
@@ -50,7 +54,8 @@ ROH_TAGE = 14  # raw responses are kept this many days, to re-read them after a 
 Abruf = Callable[[dict], dict]
 
 
-def such_parameter(gegend: str, anreise: date, naechte: int, segment: str, schluessel: str) -> dict:
+def such_parameter(gegend: str, anreise: date, naechte: int, suche: str, schluessel: str,
+                   seite: str | None = None) -> dict:
     p = {
         "engine": "google_hotels",
         "q": GEGENDEN[gegend],
@@ -62,7 +67,9 @@ def such_parameter(gegend: str, anreise: date, naechte: int, segment: str, schlu
         "gl": "de",
         "api_key": schluessel,
     }
-    p.update(SUCHEN[segment])
+    p.update(SUCHEN[suche])
+    if seite:
+        p["next_page_token"] = seite
     return p
 
 
@@ -143,7 +150,7 @@ def _schlafzimmer(name: str, einheit: str, info: str) -> int:
     return max(1, min(10, zimmer))
 
 
-def unterkunft_aus(prop: dict, gegend: str, segment_suche: str) -> Unterkunft | None:
+def unterkunft_aus(prop: dict, gegend: str) -> Unterkunft | None:
     name = (prop.get("name") or "").strip()
     if not name:
         return None
@@ -182,8 +189,10 @@ def unterkunft_aus(prop: dict, gegend: str, segment_suche: str) -> Unterkunft | 
         anzahl_bewertungen=int(prop.get("reviews") or 0),
         fruehstueck="breakfast" in ausstattung,
         personal=any(w in ausstattung for w in ("butler", "chef")),
-        # provisional: 5-star hotels and villas from the luxury search; confirm by hand
-        luxus=klasse >= 5 or segment_suche == "luxus",
+        # only 5-star hotels; the luxury search filters by price, which must not decide the segment.
+        # Luxury villas are marked by hand in kuratiert.json.
+        luxus=klasse >= 5,
+        sterne=int(klasse) if klasse else None,
         lat=lat,
         lon=lon,
         quelle=prop.get("property_token") or "",
@@ -235,37 +244,68 @@ def preise_aus(prop: dict, naechte: int) -> tuple[dict[str, float], dict[str, st
 
 def sammeln(schluessel: str, speicher, jetzt: datetime | None = None, gegenden: list[str] | None = None,
             abruf: Abruf = http_abruf, protokoll: Callable[[str], None] = print,
-            anreise_tage: tuple[int, ...] = ANREISE_TAGE, segmente: list[str] | None = None,
-            roh: Path | None = None) -> int:
+            anreise_tage: tuple[int, ...] = ANREISE_TAGE, suchen: list[str] | None = None,
+            roh: Path | None = None, seiten: int = SEITEN) -> int:
     """One collection run; returns the number of stored offers."""
     jetzt = jetzt or datetime.now()
     gezaehlt = 0
     for gegend in gegenden or list(GEGENDEN):
         for tage in anreise_tage:
             anreise = jetzt.date() + timedelta(days=tage)
-            for segment in segmente or list(SUCHEN):
-                try:
-                    antwort = abruf(such_parameter(gegend, anreise, NAECHTE, segment, schluessel))
-                except Exception as fehler:  # one failed search must not stop the run
-                    text = entschaerfen(str(fehler), schluessel)
-                    protokoll(f"{gegend} {anreise} {segment}: {type(fehler).__name__} {text}".strip())
-                    continue
-                if roh is not None:
-                    roh_speichern(roh, jetzt, f"{gegend}-{anreise}-{segment}", antwort, schluessel)
-                if antwort.get("error"):
-                    protokoll(f"{gegend} {anreise} {segment}: {entschaerfen(antwort['error'], schluessel)}")
-                    continue
-                for prop in antwort.get("properties") or []:
-                    u = unterkunft_aus(prop, gegend, segment)
-                    if u is None:
-                        continue
-                    preise, links = preise_aus(prop, NAECHTE)
-                    if not preise:
-                        continue
-                    speicher.unterkunft(u)
-                    speicher.angebot(Angebot(u.id, anreise, NAECHTE, preise, jetzt, links=links))
-                    gezaehlt += 1
+            for suche in suchen or list(SUCHEN):
+                weiter = None
+                for seite in range(1, seiten + 1):
+                    name = f"{gegend}-{anreise}-{suche}-{seite}"
+                    try:
+                        antwort = abruf(such_parameter(gegend, anreise, NAECHTE, suche, schluessel, weiter))
+                    except Exception as fehler:  # one failed search must not stop the run
+                        text = entschaerfen(str(fehler), schluessel)
+                        protokoll(f"{name}: {type(fehler).__name__} {text}".strip())
+                        break
+                    if roh is not None:
+                        roh_speichern(roh, jetzt, name, antwort, schluessel)
+                    if antwort.get("error"):
+                        protokoll(f"{name}: {entschaerfen(antwort['error'], schluessel)}")
+                        break
+                    for prop in antwort.get("properties") or []:
+                        u = unterkunft_aus(prop, gegend)
+                        if u is None:
+                            continue
+                        preise, links = preise_aus(prop, NAECHTE)
+                        if not preise:
+                            continue
+                        speicher.unterkunft(u)
+                        speicher.angebot(Angebot(u.id, anreise, NAECHTE, preise, jetzt, links=links))
+                        gezaehlt += 1
+                    weiter = (antwort.get("serpapi_pagination") or {}).get("next_page_token")
+                    if not weiter:
+                        break
             speicher.commit()
     if roh is not None:
         roh_aufraeumen(roh, jetzt.date())
     return gezaehlt
+
+
+ROH_NAME = re.compile(r"^(?:probe-)?([a-z]+)-(\d{4}-\d{2}-\d{2})-([a-z]+)(?:-\d+)?$")
+
+
+def einlesen(ordner: Path, speicher) -> int:
+    """Read the raw responses again with the current parser and update the accommodations stored before.
+
+    Only the description of an accommodation changes (kind, bedrooms, pool, rating); prices stay as they
+    were stored. Run it after a parser fix; it costs no searches. Returns the number of updates.
+    """
+    bekannt = set(speicher.unterkuenfte())
+    geaendert = 0
+    for datei in sorted(ordner.glob("*/*.json")):  # day folders in order, so the newest answer wins
+        treffer = ROH_NAME.match(datei.stem)
+        if not treffer:
+            continue
+        antwort = json.loads(datei.read_text(encoding="utf-8"))
+        for prop in antwort.get("properties") or []:
+            u = unterkunft_aus(prop, treffer.group(1))
+            if u is not None and u.id in bekannt:
+                speicher.unterkunft(u)
+                geaendert += 1
+    speicher.commit()
+    return geaendert

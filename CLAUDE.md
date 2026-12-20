@@ -15,7 +15,7 @@
 
 ## Stand (19.12.2026)
 
-- Prototyp aus dem Repo „Test“ (Branch `claude/epic-knuth-66tt7j`) hierher umgezogen; 12 Tests grün.
+- Prototyp aus dem Repo „Test“ (Branch `claude/epic-knuth-66tt7j`) hierher umgezogen.
 - Der Schlüssel über die Netzwerk-Secrets der Cloud-Umgebung geht nicht: SerpApi antwortete zweimal mit 401,
   vermutlich weil es den Schlüssel nur als Parameter `api_key` liest, die Umgebung ihn aber als Kopfzeile schickt.
   Deshalb laufen echte Abfragen nur in GitHub Actions.
@@ -25,8 +25,18 @@
   Probelauf am 19.12.2026 grün; die Antwort liegt gekürzt in `tests/fixtures/serpapi-villa-canggu.json`.
   Befunde stehen im Kopf von `fairstay/serpapi.py` (Einheit nach „ - “ im Namen, eine Preisquelle je
   Ferienvilla, Link nur zur selben Plattform, Googles Tracking-Parameter entfernt).
-- Täglicher Lauf im Modus „klein“ ab 19.12.2026 22:23 UTC (8 Suchen am Tag).
-- Offen: Antworten der Segmente einfach, komfort und luxus am ersten Lauf „klein“ prüfen; mehr als eine
-  Seite je Suche bzw. Detail-Abfragen für den Plattformvergleich (Budget von SerpApi); eigene Affiliate-IDs
-  in die Links; Strandentfernung aus OpenStreetMap; Luxus-Kennzeichen von Hand; Preismodell Stufe 2 nach
-  etwa 3 Monaten Daten; GitHub Pages für die Seite.
+- Täglicher Lauf im Modus „klein“ seit 20.12.2026 (der erste kam um 01:12 UTC statt 22:23; GitHub verschiebt).
+- 20.12.2026, Befund am ersten Lauf (vier Suchen mit Preisbändern, 132 Angebote):
+  - Hotels haben in der Liste keine Preisquellen (`prices` leer), nur Googles günstigsten Preis („Google“).
+  - Viele „sehr gute Preise“ waren falsch: Zimmer als ganze Villa gelistet (bis −84 %), 3-Sterne-Hotels
+    gegen 4-Sterne verglichen, Luxus nach Preis (die Luxus-Suche filtert ab 250 €), und vor allem eine
+    verzerrte Stichprobe (teure Villen aus der Luxus-Suche überrepräsentiert → fairer Preis zu hoch).
+  - Geändert: zwei Suchen ohne Preisfilter (hotels, villen) mit 2 Seiten (`next_page_token`); Hotels bis
+    3 Sterne → einfach (`Unterkunft.sterne`), Vergleiche nur bis 1 Stern Abstand; über 50 % unter dem
+    fairen Preis → „keine“ mit Hinweis (`ZU_GUT`), außer geprüft; Luxus nur 5 Sterne oder `kuratiert.json`
+    (Angaben von Hand, beim Bewerten angewendet, Speicher hält nichts mehr fest); `einlesen` liest die
+    Rohantworten mit dem aktuellen Leser neu ein (läuft im Workflow nach jedem Sammeln).
+- Offen: neuen Suchaufbau am nächsten Lauf prüfen (Probelauf mit 2 Seiten); Detail-Abfragen für den
+  Plattformvergleich (Budget); eigene Affiliate-IDs in die Links; Strandentfernung aus OpenStreetMap;
+  Luxusvillen in `kuratiert.json` (nur der Nutzer oder ein Scout); Preismodell Stufe 2 nach etwa 3 Monaten
+  Daten; GitHub Pages für die Seite.
