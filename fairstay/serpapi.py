@@ -33,10 +33,21 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Callable
 
+from .gegenden import NACH_ID
 from .modell import Angebot, Unterkunft, bild_link
 
 URL = "https://serpapi.com/search.json"
 GEGENDEN = {"canggu": "Canggu, Bali", "seminyak": "Seminyak, Bali", "uluwatu": "Uluwatu, Bali", "ubud": "Ubud, Bali"}
+# areas only the hotel search visits in turn (with the Xotelo areas): how Google should read them
+SUCHNAMEN = {"kuta": "Kuta, Bali", "sanur": "Sanur, Bali", "nusadua": "Nusa Dua, Bali", "jimbaran": "Jimbaran, Bali"}
+
+
+def _suchname(gegend: str) -> str:
+    """The first place of an area's name ("Kerobokan & Umalas" -> "Kerobokan"), as Google reads it."""
+    g = NACH_ID.get(gegend)
+    return re.split(r" & |, ", g.name)[0] if g else gegend.title()
+
+
 ANREISE_TAGE = (0, 1, 2, 3, 5, 7, 10, 14)
 NAECHTE = 3
 # rating: 8 = 4.0+ on Google's scale of 5. The segment of each result follows from its equipment.
@@ -71,7 +82,7 @@ Abruf = Callable[[dict], dict]
 def _basis(gegend: str, anreise: date, naechte: int, schluessel: str) -> dict:
     return {
         "engine": "google_hotels",
-        "q": GEGENDEN.get(gegend) or f"{gegend.title()}, Bali",
+        "q": GEGENDEN.get(gegend) or SUCHNAMEN.get(gegend) or f"{_suchname(gegend)}, Bali",
         "check_in_date": anreise.isoformat(),
         "check_out_date": (anreise + timedelta(days=naechte)).isoformat(),
         "adults": 2,

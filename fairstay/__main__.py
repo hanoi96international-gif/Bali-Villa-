@@ -260,11 +260,12 @@ def main(argv: list[str] | None = None) -> None:
 
     x = unter.add_parser("xotelo", help="Preise von Xotelo holen (TripAdvisors Preisvergleich, kostenlos)")
     x.add_argument("--db", default="fairstay.sqlite")
-    x.add_argument("--gegenden", default=",".join(xotelo.ORTE))
+    x.add_argument("--gegenden", default="alle", help="Gegenden mit Komma, oder alle (Standard)")
     x.add_argument("--anreisetage", default="3", help="Tage bis zur Anreise, z. B. 1,3")
     x.add_argument("--reihum", action="store_true",
                    help="von den Anreisetagen nur einen je Tag, reihum (jeder Tag kostet bei Xotelo die volle Zeit)")
-    x.add_argument("--anzahl", type=int, default=xotelo.PRO_GEGEND, help="Unterkünfte je Gegend")
+    x.add_argument("--anzahl", type=int, default=xotelo.PRO_LAUF,
+                   help="Preise je Lauf und Anreisetag, verteilt nach der Größe der Gegenden (gelistet werden alle)")
     x.add_argument("--roh", help="Ordner für die Rohantworten")
 
     lp = unter.add_parser("lauf", help="Prüfen, ob jede erwartete Quelle im Lauf Preise gebracht hat")
@@ -306,11 +307,15 @@ def main(argv: list[str] | None = None) -> None:
     if args.befehl == "xotelo":
         speicher = Speicher(args.db)
         tage = tuple(int(t) for t in args.anreisetage.split(",") if t)
+        # each window of the list keeps its turn for as many runs as there are arrival days, so it gets all
+        runde = lauf_nummer() // max(1, len(tage)) if args.reihum else 0
         if args.reihum and tage:
             tage = (tage[lauf_nummer() % len(tage)],)
-        anzahl = xotelo.sammeln(speicher, [g for g in args.gegenden.split(",") if g], tage,
-                                jetzt=datetime.now(timezone.utc).replace(tzinfo=None), pro_gegend=args.anzahl,
-                                roh=Path(args.roh) if args.roh else None, heute=bali_heute())
+        gegenden = list(xotelo.ORTE) if args.gegenden.strip() in ("", "alle") else \
+            [g for g in args.gegenden.split(",") if g]
+        anzahl = xotelo.sammeln(speicher, gegenden, tage,
+                                jetzt=datetime.now(timezone.utc).replace(tzinfo=None), anzahl=args.anzahl,
+                                roh=Path(args.roh) if args.roh else None, heute=bali_heute(), runde=runde)
         print(f"{anzahl} Angebote von Xotelo gespeichert in {args.db}")
         speicher.close()
         return
@@ -365,7 +370,7 @@ def main(argv: list[str] | None = None) -> None:
         speicher = Speicher(args.db)
         jetzt = datetime.now(timezone.utc).replace(tzinfo=None)  # stored times are UTC, like the stays on GitHub
         anzahl = flugdaten.sammeln(speicher, abflug, args.quelle, schluessel, jetzt=jetzt,
-                                   roh=Path(args.roh) if args.roh else None, heute=bali_heute())
+                                   roh=Path(args.roh) if args.roh else None, heute=bali_heute(), runde=runde)
         print(f"{anzahl} Flugpreise von {', '.join(abflug)} gespeichert in {args.db}")
         speicher.close()
         return

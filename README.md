@@ -10,7 +10,7 @@ Seit 20.12.2026 genauso für **Flüge nach Bali** (Abflug in Deutschland, Wien, 
 
 | Quelle | Wofür | Kosten, Grenzen | Was es braucht |
 |---|---|---|---|
-| [Xotelo](https://xotelo.com) | Unterkünfte: Liste je Gegend aus Tripadvisor, Echtzeitpreise aller Buchungsseiten (Agoda, Booking.com, Expedia, Trip.com …) | kostenlos, ohne Schlüssel und Suchlimit; etwa 4 s je Unterkunft, der Lauf fragt langsam | nichts |
+| [Xotelo](https://xotelo.com) | Unterkünfte: Tripadvisors ganze Liste für alle 37 Gegenden von Bali, Echtzeitpreise aller Buchungsseiten (Agoda, Booking.com, Expedia, Trip.com …) | kostenlos, ohne Schlüssel und Suchlimit; etwa 2–4 s je Unterkunft, der Lauf fragt langsam | nichts |
 | SerpApi (Google Hotels) | Ferienvillen (bei Tripadvisor selten), Hotelsterne, Prüfung der besten Angebote | 250 Suchen im Monat gratis | Secret `SERPAPI_KEY` (da) |
 | SerpApi (Google Flights) | Preiskalender: 1 Suche = Preis für jeden Abflugtag bis Ende nächsten Monats | aus denselben 250 Suchen, 2 am Tag | Secret `SERPAPI_KEY` (da) |
 | Travelpayouts (Aviasales) | Flüge: günstigste Preise der letzten 48 Stunden, mit Airline, Umstiegen, Reisezeit | kostenlos für Partner, ohne Suchlimit; Partnerlinks bringen Provision | Anmeldung (siehe unten) |
@@ -24,6 +24,19 @@ Travelpayouts (braucht einen Token; der Leser folgt den öffentlichen Client-Bib
 ist). Overpass war vom GitHub-Runner aus zweimal nicht erreichbar (overpass-api.de ohne Netz oder 502, die
 Spiegel mit HTML statt JSON) und antwortete einmal (14:02 UTC); es ist deshalb nur der Ausweg, mit allen Servern
 je per POST und GET, danach ohsome (Uni Heidelberg, nur Strände).
+
+**Alle Gegenden (seit 20.12.2026, `fairstay/gegenden.py`):** 37 Gegenden in sieben Inselteilen (Süden,
+Bukit-Halbinsel, Mitte und Berge, Osten, Norden, Westen, Inseln), jede mit Mitte, Nachbarn, Radius und ihren
+Tripadvisor-Orten. Tripadvisors Listen sind verschachtelt (geprüft an echten Antworten): Denpasar (1.605
+Unterkünfte) enthält Sanur, Karangasem (753) enthält Amed, Sidemen und Candidasa, Canggu (1.237) enthält
+Pererenan, Ubud (2.860) die Dörfer ringsum, Kediri Belalang und Kedungu. Der `key` eines Eintrags trägt den Ort
+der **Liste**, nicht den des Hotels; den eigenen Ort nennt die Adresse (`Hotel_Review-g<ort>-d<nr>`). Deshalb
+holt der Lauf einmal am Tag jede Liste ganz (Seiten zu 100, gespeichert bei den Rohantworten), gibt jedem Hotel
+genau eine Gegend (die seines eigenen Orts, sonst die kleinste Liste, `xotelo.zuordnen`) und führt Einträge
+früherer Läufe zusammen (`speicher.ta_vereinen`). Die Preise je Lauf (Standard 500) teilt `xotelo.verteilen`
+nach der Größe der Gegenden auf, mindestens 5 je Gegend; in jeder Gegend kommt die erste Hälfte nach
+Tripadvisors „bestem Preis-Leistungs-Verhältnis“ in jedem Lauf dran, der Rest reihum. Bingin hat keinen eigenen
+Tripadvisor-Ort: Seine Unterkünfte stehen unter Uluwatu und Pecatu.
 
 **Steuern:** Tripadvisor zeigt Preise oft ohne Steuern und Service (auf Bali 21 %), Google Hotels mit. Beispiel
 23.12.2026: ZIN Canggu 72 € bei Agoda über Xotelo, 89 € bei Google. Deshalb vergleicht die Bewertung einen
@@ -39,8 +52,11 @@ wenn Google (dieselbe Unterkunft, erkannt an Name und Lage) oder `kuratiert.json
 zeigt die Seite nur seine Preise je Buchungsseite. Das gilt seit 20.12.2026 auch für Hotels aus Google ohne
 Klasse: Unter 23 „sehr guten Preisen“ waren drei solche gegen 4-Sterne-Hotels („Canggu Beach Inn - Loft“ für
 28 €). Die Google-Hotelsuche fragt jeden Tag eine andere Klasse ab (2–3, 4, 5 Sterne) und alle drei Tage eine
-andere Gegend (Canggu, Seminyak, Uluwatu, Ubud); so kommen täglich rund 20 bis 40 Hotels mit Sternen dazu, und
-nach 12 Tagen war jede Gegend mit jeder Klasse dran. Einmal bekannte Sterne bleiben gespeichert. Im ersten
+andere Gegend (seit dem Ausbau auf alle Gegenden neun: Canggu, Seminyak, Uluwatu, Ubud, Kuta, Sanur, Nusa
+Dua, Jimbaran, Legian; Variable `FAIRSTAY_HOTEL_GEGENDEN`); so kommen täglich rund 20 bis 40 Hotels mit Sternen
+dazu, und nach 27 Tagen war jede dieser Gegenden mit jeder Klasse dran. Hotels der kleineren Gegenden (Amed,
+Lovina, Munduk …) bleiben ohne Sterne unbewertet, bis Google sie zufällig mitliefert oder `kuratiert.json` sie
+nennt (offener Punkt B6). Einmal bekannte Sterne bleiben gespeichert. Im ersten
 Xotelo-Lauf (20.12.2026) kannte Google in Canggu 21 von 63 Hotels aus Tripadvisors Liste (alle 21 Paare
 richtig), in den anderen Gegenden noch keins; 225 bis 256 von 290 Angeboten (je nach Regel) warteten auf eine
 Klasse.
@@ -64,8 +80,11 @@ Uluwatu, 20.12.2026; vorher waren 9 von 162 Karten „sehr gute Preise“, die m
 2021), listet nicht bei Google Hotels (keiner der 1.430 Preise vom 20.12.2026 kam von Airbnb, auch Tripadvisors
 Preisvergleich führt Airbnb nicht) und verbietet in seinen Nutzungsbedingungen das automatische Auslesen seiner
 Seiten. Dienste, die Airbnb trotzdem auslesen (etwa Scraper bei Apify), kosten Geld und verlagern nur das Problem;
-für eine öffentliche Seite wäre das ein rechtliches Risiko. Deshalb hat jede Villenkarte den Link „Ähnliche
-Villen bei Airbnb“: Airbnbs eigene Suche um die Villa herum (etwa 1,3 km), für dieselben Nächte, ganze
+für eine öffentliche Seite wäre das ein rechtliches Risiko. Deshalb führt die Seite zweimal zu Airbnbs eigener
+Suche, mit allem, was der Besucher schon gewählt hat: In der Ergebnisliste steht nach der vierten Karte „Auch
+bei Airbnb suchen“ (Gegend, Daten, Erwachsene, Kinder, Babys, nur ganze Unterkünfte, Schlafzimmer aus dem Filter
+oder halb so viele wie Personen, eigener Pool, Budget; `links.airbnbSuche`), und jede Villenkarte hat den Link
+„Ähnliche Villen bei Airbnb“: Airbnbs eigene Suche um die Villa herum (etwa 1,3 km), für dieselben Nächte, ganze
 Unterkünfte mit mindestens so vielen Schlafzimmern (`seite.airbnb_vergleich`). So vergleicht man in einem
 Fingertipp, ohne dass FairStay Airbnbs Preise speichert. Bluepillow, eine Metasuche, die auch Airbnb-Inserate
 führt, kommt über Google Hotels schon vor (101 Preise am 20.12.2026); ob ein Bluepillow-Preis ein Airbnb-Inserat
@@ -159,7 +178,10 @@ eigenem Kalender und Karte.
 
   Die Suche steht in der Adresse (`?gegend=canggu&an=…&ab=…&erw=2&kinder=7,12&zimmer=1`), man kann sie also
   teilen und mit Zurück wiederholen; Zurück schließt auch die Detailansicht.
-- **Die besten Preise** zum Wischen (deutlich unter dem fairen Preis), dann die **Gegenden** als Kacheln.
+- **Die besten Preise** zum Wischen (deutlich unter dem fairen Preis), dann die **Gegenden**: alle 37, nach
+  sieben Inselteilen als Knöpfe (mit Anzahl), darunter je Teil die Kacheln mit kurzer Beschreibung und dem
+  günstigsten Preis; Gegenden ohne Unterkünfte stehen trotzdem da („folgen mit der nächsten Abfrage“). Im
+  Suchfeld sind die Gegenden nach Inselteilen gruppiert.
 - **Ergebnisse** als Raster aus Karten: Foto, Stufe, Art, Note, Name, bis zu drei Merkmale (eigener Pool,
   Strand, Frühstück), ein Satz zum Preis („49 % günstiger als ähnliche Villen“), eine schmale Skala, der
   Gesamtpreis (Preis pro Nacht × Nächte), wo er gesehen wurde, und **ein** Knopf. Der Knopf führt immer zu einer
@@ -171,8 +193,10 @@ eigenem Kalender und Karte.
   Aufenthalt, alle Preise der Buchungsseiten, weitere Links (Tripadvisor, Google Hotels, Booking.com, Website,
   ähnliche Villen bei Airbnb), Lage auf einer kleinen Karte, aufklappbar die Rechnung; unten fest der
   Gesamtpreis und der Knopf.
-- **Filter** in einem Fenster (Budget pro Nacht, Weg zum Strand, nur gute Preise, Bewertung ab 4,5, Frühstück,
-  eigener Pool; der Knopf zeigt die Zahl der Treffer), Art als Reiter mit Anzahl, Sortierung.
+- **Filter** in einem Fenster (Budget pro Nacht, Schlafzimmer ab 2 bis ab 5 für Villen, Weg zum Strand, nur
+  gute Preise, Bewertung ab 4,5, Frühstück, eigener Pool; der Knopf zeigt die Zahl der Treffer), Art als Reiter
+  mit Anzahl, Sortierung.
+- **Airbnb**: ein Kasten in der Liste führt zu Airbnbs Suche mit denselben Wünschen (siehe „Airbnb“ oben).
 - **Karte** (am Rechner neben der Liste, am Handy statt der Liste): für ganz Bali eine Blase je Gegend mit dem
   günstigsten Preis (antippen wählt die Gegend), in einer Gegend Preisschilder für die besten Angebote und
   Punkte für die übrigen; antippen zeigt eine Vorschau. Küste aus `straende.json`, keine fremden Kacheln.
@@ -191,7 +215,9 @@ eigenem Kalender und Karte.
   mit 21 % Steuern gerechnet.
 - **Flüge**: Knöpfe zu Google Flights, Skyscanner und Aviasales mit Strecke, Daten, Reisenden und Klasse (die
   Preise dort sind live; Aviasales übernimmt die Klasse nicht aus der Adresse), ein **Preiskalender** (günstig,
-  mittel, teuer; Tippen setzt den Hinflug) und bewertete Reisen aus der Preisgeschichte (Abflug ±3 Tage,
+  mittel, teuer; Tippen setzt den Hinflug), eine **Tabelle Hinflug × Rückflug** (7 × 7 Tage um die gewählten
+  Daten, jede Zelle der günstigste gesehene Preis für genau dieses Paar, die günstigste markiert; Tippen übernimmt
+  beide Daten), darunter die **günstigsten Termine** als Liste, und bewertete Reisen aus der Preisgeschichte (Abflug ±3 Tage,
   ähnlich lang; nur Economy) als Karten mit Strecke, Stufe, Skala und Preis für alle Reisenden. Mit Vermittler
   und Travelpayouts-Token auch Tarife für genau die gewählten Tage.
 
@@ -222,7 +248,9 @@ Seite, prüft jede Eingabe, fragt höchstens 20 Unterkünfte je Aufruf und merkt
    den Vermittler hoch, merkt sich seine Adresse (`live.txt` auf `daten`) und baut die Seite mit Live-Preisen.
    Danach verteilt jeder Lauf ihn nur neu, wenn sich `live/` oder der Travelpayouts-Token geändert hat.
 
-Ist `TRAVELPAYOUTS_TOKEN` gesetzt, bekommt der Vermittler ihn als eigenes Secret und liefert auch Flugtarife.
+Ist `TRAVELPAYOUTS_TOKEN` gesetzt, bekommt der Vermittler ihn als eigenes Secret und liefert auch Flugtarife:
+`/fluege` (Tarife für die gewählten Tage), `/kalender` (Preis je Abflugtag) und `/matrix` (Paare aus Hin- und
+Rückflug ±3 Tage, aus Travelpayouts' Wochen-Matrix und den Preisen je Datum, für die Tabelle der Flugsuche).
 Eine andere Adresse (eigener Vermittler) geht über die Repository-Variable `FAIRSTAY_LIVE_URL`. Lokal testen:
 `node --test live/worker.test.mjs`.
 
@@ -254,9 +282,10 @@ letzten 14 Tage, ohne Schlüssel) und `seite/index.html` (die bewertete Seite).
    Seite höchstens etwa 6 Stunden alt sind. Jeder Lauf fragt reihum eine andere Anreise
    (`__main__.lauf_nummer`); die Seite zeigt je Unterkunft und Reise das neueste Angebot der letzten 26 Stunden.
    Im Modus **klein**:
-   - **Xotelo** (kostenlos): je 100 Unterkünfte in Canggu, Seminyak, Uluwatu und Ubud, Anreise reihum
-     morgen, in 3 Tagen oder in einer Woche (gut 17 Minuten am 20.12.2026: 303 Preise, weil der Lauf den
-     Gratis-Dienst schont; Variable `FAIRSTAY_XOTELO_ANREISE`, Standard `1,3,7`).
+   - **Xotelo** (kostenlos): alle 37 Gegenden, einmal am Tag die ganzen Listen, je Lauf 500 Preise nach
+     Größe der Gegenden verteilt (siehe „Alle Gegenden“), Anreise reihum morgen, in 3 Tagen oder in einer Woche
+     (am 20.12.2026 mit 4 Gegenden: 303 Preise in gut 17 Minuten, weil der Lauf den Gratis-Dienst schont;
+     Variablen `FAIRSTAY_XOTELO_ANREISE`, Standard `1,3,7`, und `FAIRSTAY_XOTELO_ANZAHL`, Standard `500`).
    - **SerpApi** (8 Suchen am Tag, rund 250 im Monat, passt ins Gratis-Paket; jeder Lauf von Hand zählt mit):
      Hotels einer Sterneklasse in einer Gegend (beides reihum, siehe „Hotelsterne“) und Villen in Canggu mit je
      2 Seiten (4 Suchen), die 2 besten Angebote einzeln prüfen (2 Suchen), Google-Flights-Preiskalender für
@@ -266,8 +295,9 @@ letzten 14 Tage, ohne Schlüssel) und `seite/index.html` (die bewertete Seite).
 
    Variablen (*Settings → Secrets and variables → Actions → Variables*): `FAIRSTAY_ANREISETAGE` (z. B. `1,3`;
    jeder Tag kostet 4 Suchen und verdoppelt die Zeit bei Xotelo), `FAIRSTAY_PRUEFEN`, `FAIRSTAY_FLUG_SUCHEN`,
-   `FAIRSTAY_ABFLUG` (Standard `FRA,MUC,BER,DUS,HAM,VIE,ZRH`), `FAIRSTAY_XOTELO_GEGENDEN`,
-   `FAIRSTAY_XOTELO_ANZAHL`.
+   `FAIRSTAY_ABFLUG` (Standard `FRA,MUC,BER,DUS,HAM,VIE,ZRH`), `FAIRSTAY_XOTELO_GEGENDEN` (Standard `alle`),
+   `FAIRSTAY_XOTELO_ANZAHL`, `FAIRSTAY_HOTEL_GEGENDEN` (Gegenden der Google-Hotelsuche für die Sterne, reihum alle
+   drei Tage; Standard die neun größten Gegenden im Süden und auf der Bukit-Halbinsel).
 4. Mit einem bezahlten Paket die Variable `FAIRSTAY_MODUS` auf `voll` setzen
    (4 Gegenden × 8 Anreisetage × 2 Suchen × 2 Seiten = 128 Suchen am Tag, dazu die Prüfungen).
 5. Von Hand: Modus **pruefen** prüft nur die besten Angebote des letzten Laufs, **xotelo** holt nur die

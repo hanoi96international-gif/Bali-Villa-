@@ -1,7 +1,7 @@
 // Tests of the live gateway with a fake upstream: node --test live/
 import assert from "node:assert/strict";
 import test from "node:test";
-import { erstellen, ratenAus, tarifeAus } from "./worker.js";
+import { erstellen, matrixAus, ratenAus, tarifeAus } from "./worker.js";
 
 const ORIGIN = "https://hanoi96international-gif.github.io";
 const JETZT = Date.parse("2026-12-20T12:00:00Z");
@@ -90,6 +90,29 @@ test("flights need the token, which never leaves the worker", async () => {
   const k = await (await frage(g, "/kalender?von=FRA&monat=2027-01", { TRAVELPAYOUTS_TOKEN: "geheim" })).json();
   assert.equal(k.tage["2027-01-10"].preis, 699);
   assert.deepEqual(tarifeAus({ success: false }), []);
+});
+
+test("matrix: pairs of days around the trip, week matrix and month fares merged", async () => {
+  const aufrufe = [];
+  const g = gateway(u => (u.pathname.endsWith("week-matrix")
+    ? { success: true, data: [
+      { depart_date: "2027-01-10", return_date: "2027-01-24", value: 760, number_of_changes: 1 },
+      { depart_date: "2027-01-11", return_date: "2027-01-23", value: 720, number_of_changes: 2 },
+      { depart_date: "2027-01-02", return_date: "2027-01-24", value: 500 },
+      { depart_date: "kaputt", return_date: "2027-01-24", value: 1 },
+    ] }
+    : { success: true, data: [
+      { price: 699, departure_at: "2027-01-10T13:35:00+01:00", return_at: "2027-01-24T21:00:00+08:00", transfers: 1, return_transfers: 0 },
+      { price: 650, departure_at: "2027-01-20T13:35:00+01:00", return_at: "2027-01-30T21:00:00+08:00", transfers: 1 },
+    ] }), aufrufe);
+  assert.equal((await frage(g, "/matrix?von=FRA&hin=2027-01-10&zurueck=2027-01-24")).status, 503);
+  assert.equal((await frage(g, "/matrix?von=FRA&hin=2027-01-24&zurueck=2027-01-10", { TRAVELPAYOUTS_TOKEN: "geheim" })).status, 400);
+  const d = await (await frage(g, "/matrix?von=FRA&hin=2027-01-10&zurueck=2027-01-24", { TRAVELPAYOUTS_TOKEN: "geheim" })).json();
+  const nach = Object.fromEntries(d.paare.map(p => [`${p.hin}|${p.zurueck}`, p.preis]));
+  assert.deepEqual(nach, { "2027-01-10|2027-01-24": 699, "2027-01-11|2027-01-23": 720 }, "outside the window left out");
+  assert.ok(!JSON.stringify(d).includes("geheim"));
+  assert.ok(aufrufe.some(a => a.includes("week-matrix") && new URL(a).searchParams.get("token") === "geheim"));
+  assert.deepEqual(matrixAus({ success: false }), []);
 });
 
 test("status and unknown paths", async () => {

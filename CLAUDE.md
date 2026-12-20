@@ -13,7 +13,8 @@
 - `fairstay/speicher.py`: SQLite mit Preisgeschichte (Tabellen `unterkunft`, `angebot`, `flug`).
   `fairstay/serpapi.py`: Sammler (Google Hotels über SerpApi). `fairstay/xotelo.py`: Sammler (Tripadvisors
   Preisvergleich über Xotelo, kostenlos) und Abgleich mit Google. `fairstay/strand.py`: Strände und Klippen
-  (OpenStreetMap über Overture Maps, sonst Overpass).
+  (OpenStreetMap über Overture Maps, sonst Overpass). `fairstay/gegenden.py`: alle 37 Gegenden (Name, Inselteil,
+  Text, Mitte, Tripadvisor-Orte, Nachbarn, Radius); modell, xotelo, serpapi und seite lesen nur von dort.
 - `fairstay/fluege.py`: Bewertung von Flügen. `fairstay/flugdaten.py`: Sammler (Google Flights über SerpApi,
   Aviasales über Travelpayouts).
 - `fairstay/seite.py`: die Website (eine statische Seite, Daten als JSON, Text nur per textContent; „<“ im JSON
@@ -26,7 +27,47 @@
   Seite, 0 Suchen; läuft auch bei jedem Push von Code, `live/` oder `kuratiert.json` auf den Standard-Branch).
   Zeitpläne: 22:23 UTC `klein`, 03:53/09:53/15:53 UTC `xotelo` (MODUS hängt an `github.event.schedule`).
 
-## Übergabe (20.12.2026 nachts, sechster Stand): hier anfangen
+## Übergabe (20.12.2026 nachts, siebter Stand): hier anfangen
+
+**Letzte Aufträge des Nutzers:** „Alles soweit sichern und alles was offen ist der Reihe nach arbeiten / … Die
+Seite muss mehr können / Flüge finden bis zur Buchung / Die Unterkünfte sind bei weitem nicht vollständig / … den
+Urlaub von a-z zu planen / … eigener Kalender mit hin und Rückflug wo wirklich die besten Flüge anzeigt werden /
+Bitte analysiere was die Seite alles können muss und setze das der Reihe nach um“, dazwischen „Alle regionen in
+Bali in den Filter aufnehmen / … Wirklich alle Regionen / Ubud?“ und „Was ist mit Airbnb? / Es muss wirklich
+vollständig sein …“. „Sichern“ als Zustimmung genommen: der sechste Stand ist auf dem Standard-Branch und
+veröffentlicht (Lauf `seite` 50667995294). Dieser Stand (Branch `claude/hopeful-gates-6w8ti8`, dann
+Standard-Branch):
+- **Analyse** in `ZIEL.md` (Weg des Gastes in acht Schritten, je Fähigkeit da/geplant/Nutzer).
+- **Alle Regionen:** `fairstay/gegenden.py`, 37 Gegenden in 7 Inselteilen. Tripadvisor-Schlüssel per
+  Diagnose-Läufen (50669801799, 50670159648; Workflow danach gelöscht). Befund: Listen sind verschachtelt
+  (Denpasar ⊃ Sanur, Karangasem ⊃ Amed/Sidemen/Candidasa, Canggu ⊃ Pererenan, Ubud ⊃ Dörfer, Kediri ⊃
+  Belalang/Kedungu, Mengwi ⊃ Munggu/Cemagi/Seseh), der `key` trägt den Ort der Liste, den eigenen Ort nur die URL
+  (`Hotel_Review-g<ort>-d<nr>`); Tabanan g608496 ist leer, Bingin hat keinen Ort. Deshalb `xotelo.zuordnen` (jedes
+  Hotel genau einmal, eigene Gegend sonst kleinste Liste), `speicher.ta_vereinen` (alte Doppelte mit anderem
+  Ort zusammenführen), `xotelo.verteilen` (500 Preise je Lauf nach Größe, mindestens 5), ganze Listen einmal am
+  Tag (`roh/<datum>/xotelo-liste-<gegend>.json`, `MAX_LISTE` 3000). Workflow: `FAIRSTAY_XOTELO_GEGENDEN` Standard
+  `alle`, `FAIRSTAY_XOTELO_ANZAHL` 500, neu `FAIRSTAY_HOTEL_GEGENDEN` (Google-Sterne, 9 Gegenden reihum).
+  Karte: `strand.KARTE` ganz Bali mit Nusa Penida; eine Küste mit altem `rahmen` gilt als alt (nächster Lauf holt
+  sie über Overture neu). Seite: Gegenden nach Inselteilen (Knöpfe mit Anzahl, Kacheln, leere mit „folgen mit
+  der nächsten Abfrage“), Auswahl mit `<optgroup>`, Katalog schlank (`seite._schlank`: leere Felder weg; Test mit
+  5.674 Orten: 1,4 s am Handy mit CPU ×4, gzip 470 KB).
+- **Airbnb:** weiterhin keine erlaubte Preisquelle. Neu: Kasten „Auch bei Airbnb suchen“ nach der 4. Karte
+  (`links.airbnbSuche`: Gegend, Daten, Erwachsene/Kinder/Babys, ganze Unterkünfte, `min_bedrooms`, Pool
+  `amenities[]=7`, `price_max`) und Filter Schlafzimmer (ab 2–5, Villen mit bekannter Größe). **Frage an den
+  Nutzer offen:** bezahlte Airbnb-Daten über einen Scraper-Dienst (Apify u. a.), trotz Airbnbs Bedingungen?
+- **Flüge:** Tabelle Hinflug × Rückflug (7 × 7, `flugMatrix`, `paarPreis`) und günstigste Termine
+  (`flugTermine`); live über den Worker-Endpunkt `/matrix` (Travelpayouts week-matrix plus prices_for_dates).
+- Geprüft: `python -m pytest -q tests` 72, 1 übersprungen; `node --test live/worker.test.mjs` 7; Seite in
+  Chromium (iPhone 13, 360/820/1366 px): keine JS-Fehler, nichts ragt heraus; Flugtabelle mit und ohne Live.
+- **Offen, zuerst:** (1) Xotelo-Lauf mit allen Gegenden ansehen (Laufzeit unter 120 min? Protokoll „n gelistet, m
+  in der Gegend, k ab 4,0 gespeichert“, zusammengeführte Doppelte, neue Küste). (2) Reiseplaner „Meine Reise“
+  (ZIEL.md 1, 4–7): Flug und mehrere Aufenthalte merken (localStorage), Lücken, Transfer-Richtwerte, Kosten,
+  Reisezeit je Monat, Nyepi voraussichtlich 8.3.2027 (Flughafen 24 h zu), Einreise mit amtlichen Links
+  (allindonesia.imigrasi.go.id, lovebali.baliprov.go.id, evisa.imigrasi.go.id, auswaertiges-amt.de/IndonesienSicher,
+  krisenvorsorgeliste.diplo.de; keine eigenen Beträge), Touren-Links, Teilen per Link, .ics. (3) B6: Sterne für
+  Hotels der kleinen Gegenden. Dann L1, A4, E35, E26, F29 (Nutzer).
+
+## Übergabe (20.12.2026 nachts, sechster Stand)
 
 **Letzter Auftrag des Nutzers:** „Weiter / Das Projekt muss endlich Form annehmen / So wie es jetzt ist kann man
 das niemanden als Prototyp zeigen“. Umgesetzt auf dem Branch `claude/hopeful-gates-6w8ti8` (README „Website“):
@@ -51,8 +92,7 @@ das niemanden als Prototyp zeigen“. Umgesetzt auf dem Branch `claude/hopeful-g
   Reisende). Echte Fotos geprüft: die Cloud-Umgebung „Bali-Villa-“ (persönlich, für dieses Repo) erlaubt
   zusätzlich `lh3.googleusercontent.com` und `dynamic-media-cdn.tripadvisor.com`; am Rechner luden 34 von 35
   Fotos, die Umschreibung der Größen (`bildAdresse`) funktioniert.
-- **Offen, zuerst:** Zustimmung des Nutzers, den Stand auf den Standard-Branch zu bringen (veröffentlicht die
-  Seite), dann L1, E35 (am Handy prüfen), E26 (Fotos: Rechte), A2, F29.
+- ~~Zustimmung, den Stand auf den Standard-Branch zu bringen~~ (erledigt, siebter Stand), dann L1, E35, E26, A2, F29.
 
 ## Übergabe (20.12.2026 nachts, fünfter Stand)
 

@@ -69,6 +69,52 @@ def test_xotelo_sammeln(tmp_path):
     assert (tmp_path / "roh" / "2026-12-20" / "xotelo-canggu-2026-12-23.json").exists()
 
 
+def test_xotelo_liste_ganz_holen():
+    seiten = []
+
+    def fragen(pfad, params):
+        seiten.append(params["offset"])
+        start = params["offset"]
+        return {"result": {"total_count": 250, "list": [{"key": f"k{i}"} for i in range(start, min(start + 100, 250))]}}
+
+    liste = xotelo.liste_holen(fragen, "g311298")
+    assert seiten == [0, 100, 200] and [e["key"] for e in liste][:2] == ["k0", "k1"] and len(liste) == 250
+    seiten.clear()
+    assert len(xotelo.liste_holen(fragen, "g311298", max_liste=100)) == 100 and seiten == [0]
+
+
+def test_xotelo_auswahl_reihum():
+    zehn = list(range(10))
+    # the first half every run, the rest in turn: every listed place gets a price every few runs
+    assert xotelo.auswahl(zehn, 4, 0) == [0, 1, 2, 3]
+    assert xotelo.auswahl(zehn, 4, 1) == [0, 1, 4, 5]
+    assert xotelo.auswahl(zehn, 4, 3) == [0, 1, 8, 9]
+    assert xotelo.auswahl(zehn, 4, 4) == [0, 1, 2, 3]
+    gesehen = {i for r in range(4) for i in xotelo.auswahl(zehn, 4, r)}
+    assert gesehen == set(zehn)
+    assert xotelo.auswahl([1, 2], 60, 7) == [1, 2] and xotelo.auswahl([], 60, 0) == []
+
+
+def test_xotelo_liste_einmal_am_tag(tmp_path):
+    daten = _xotelo()
+    gefragt = []
+
+    def abruf(pfad, params):
+        gefragt.append(pfad)
+        if pfad == "list":
+            return daten["liste"]
+        return daten["preise"].get(params["hotel_key"]) or {"error": "Hotel not found"}
+
+    s = Speicher(str(tmp_path / "x.sqlite"))
+    for _ in range(2):
+        xotelo.sammeln(s, ["canggu"], (2,), jetzt=JETZT, abruf=abruf, protokoll=print, roh=tmp_path / "roh",
+                       warten=lambda _: None, heute=date(2026, 12, 21))
+    # the second run of the day takes the list kept with the raw answers
+    assert gefragt == ["list", "rates", "rates"]
+    assert (tmp_path / "roh" / "2026-12-20" / "xotelo-liste-canggu.json").exists()
+    assert "ta-g311298-d12169927" in s.unterkuenfte()
+
+
 def test_xotelo_bricht_nach_fehlern_ab(tmp_path):
     fragen = []
 
@@ -164,7 +210,7 @@ def test_seite_mit_xotelo_angebot():
     daten = json.loads(html.split('<script id="daten" type="application/json">', 1)[1].split("</script>", 1)[0])
     ort, angebot = daten["orte"][0], daten["angebote"][0]
     # TripAdvisor's key for the live search and its page; never a Google Hotels page built from that key
-    assert ort["ta"] == "g311298-d12169927" and ort["g"] == ""
+    assert ort["ta"] == "g311298-d12169927" and "g" not in ort
     assert ort["tal"] == "https://www.tripadvisor.com/Hotel_Review-g311298-d12169927.html"
     assert angebot["q"] == "xotelo" and angebot["p"] == [["Agoda.com", 45.0, ""], ["Booking.com", 49.0, ""]]
     assert daten["modell"]["STEUER"] == 0.21  # the page adds the tax TripAdvisor's sites leave out
@@ -200,9 +246,14 @@ def test_straende_von_openstreetmap(tmp_path):
     assert neu["b"].strand_minuten == 3 and not neu["b"].strand_geschaetzt and neu["c"].strand_minuten is None
     assert any("ca. " in g for g in modell.gruende(neu["a"]))
     datei = tmp_path / "s.json"
-    datei.write_text(json.dumps({"stand": "2026-12-01", "punkte": punkte, "klippen": [], "kueste": []}))
+    datei.write_text(json.dumps({"stand": "2026-12-01", "punkte": punkte, "klippen": [], "kueste": [],
+                                 "rahmen": list(strand.KARTE)}))
     assert strand.laden(datei) == [tuple(p) for p in punkte]
     assert strand.aktuell(datei, 30, date(2026, 12, 20)) and not strand.aktuell(datei, 10, date(2026, 12, 20))
+    # a coast cut to the old, smaller map is fetched again
+    datei.write_text(json.dumps({"stand": "2026-12-01", "punkte": punkte, "klippen": [], "kueste": [],
+                                 "rahmen": [-8.87, 115.03, -8.44, 115.36]}))
+    assert not strand.aktuell(datei, 30, date(2026, 12, 20))
     assert not strand.aktuell(tmp_path / "fehlt.json", 30, date(2026, 12, 20))
     assert "natural" in strand.abfrage() and "114.4" in strand.abfrage()
 
@@ -507,3 +558,57 @@ def test_fotos_nur_von_den_bildservern_der_quellen(tmp_path):
     assert speicher.unterkuenfte()[ohne.id].bild.endswith("aston-canggu-beach-resort.jpg")
     k = seite.katalog(speicher.unterkuenfte(), [], {})
     assert {o["id"]: o["bild"] for o in k.orte}[ohne.id].endswith("aston-canggu-beach-resort.jpg")
+
+
+def _eintrag(liste_ort, ort, nummer, name="Hotel", note=4.5):
+    return {"key": f"{liste_ort}-d{nummer}", "name": f"{name} {nummer}", "accommodation_type": "Hotel",
+            "review_summary": {"rating": note, "count": 50}, "geo": {"latitude": -8.69, "longitude": 115.26},
+            "url": f"https://www.tripadvisor.com/Hotel_Review-{ort}-d{nummer}-Reviews-X-Y.html"}
+
+
+def test_xotelo_verschachtelte_listen_zuordnen():
+    # Denpasar's list holds Sanur's hotels (TripAdvisor nests its places), with the key of Denpasar's list
+    denpasar = [_eintrag("g297694", "g297700", 1), _eintrag("g297694", "g297694", 2),
+                _eintrag("g297694", "g19515105", 3)]  # Sanur Kauh: a place of no area of ours
+    sanur = [_eintrag("g297700", "g297700", 1), _eintrag("g297700", "g19515105", 3)]
+    z = xotelo.zuordnen({"denpasar": denpasar, "sanur": sanur})
+    assert [e["key"] for e in z["sanur"]] == ["g297700-d1", "g19515105-d3"]  # own place, then the smaller list
+    assert [e["key"] for e in z["denpasar"]] == ["g297694-d2"]
+    # also when Sanur's list is not asked: a hotel goes to the area of its own place
+    z = xotelo.zuordnen({"denpasar": denpasar})
+    assert [e["key"] for e in z["sanur"]] == ["g297700-d1"]
+    assert [e["key"] for e in z["denpasar"]] == ["g297694-d2", "g19515105-d3"]
+
+
+def test_xotelo_verteilen():
+    assert xotelo.verteilen({"ubud": 1700, "canggu": 800, "bedugul": 12}, 250) == {"ubud": 169, "canggu": 80,
+                                                                                   "bedugul": 5}
+    assert xotelo.verteilen({"a": 3, "b": 4}, 500) == {"a": 3, "b": 4}
+
+
+def test_xotelo_doppelte_aus_frueheren_laeufen(tmp_path):
+    s = Speicher(str(tmp_path / "x.sqlite"))
+    alt = xotelo.unterkunft_aus(_eintrag("g311298", "g5323528", 7), "canggu")  # Pererenan, kept under Canggu
+    s.unterkunft(alt)
+    s.angebot(Angebot(alt.id, ANREISE, 3, {"Agoda": 50}, JETZT, quelle="xotelo"))
+    s.commit()
+    neu = xotelo.zuordnen({"canggu": [_eintrag("g311298", "g5323528", 7)]})
+    u = xotelo.unterkunft_aus(neu["pererenan"][0], "pererenan")
+    s.unterkunft(u)
+    assert u.id == "ta-g5323528-d7" and s.ta_vereinen([u.id]) == 1
+    assert set(s.unterkuenfte()) == {"ta-g5323528-d7"}
+    assert [a.unterkunft_id for a in s.angebote(JETZT - timedelta(hours=1))] == ["ta-g5323528-d7"]
+
+
+def test_alle_gegenden_vollstaendig():
+    from fairstay import gegenden
+    ids = {g.id for g in gegenden.GEGENDEN}
+    orte = [o for g in gegenden.GEGENDEN for o in g.ta]
+    assert len(ids) == len(gegenden.GEGENDEN) >= 35 and len(orte) == len(set(orte))
+    for g in gegenden.GEGENDEN:
+        assert g.teil in gegenden.TEILE and g.name and g.text
+        assert all(n in ids and g.id in gegenden.NACH_ID[n].nachbarn for n in g.nachbarn), g.id
+        s_, w, n_, o = strand.KARTE
+        assert s_ <= g.mitte[0] <= n_ and w <= g.mitte[1] <= o, g.id
+    assert set(xotelo.ORTE) == {g.id for g in gegenden.GEGENDEN if g.ta}
+    assert set(modell.GEGEND_NAMEN) == ids and set(seite.GEGEND_TEXT) == ids

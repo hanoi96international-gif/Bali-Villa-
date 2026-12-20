@@ -18,6 +18,7 @@ from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from . import fluege as fl
+from .gegenden import GEGENDEN, REIHE
 from .strand import KARTE
 from .modell import (AUSREISSER, BESTAETIGT, BESTAETIGT_BAND, EIGENABSCHLAG_TOP, FAIR_BAND, GEGEND_NAMEN,
                      KORREKTUR_GRENZE, MAX_BILLIGER, MAX_VERGLEICHE, MIN_BEWERTUNGEN, MIN_HISTORIE, MIN_VERGLEICHE,
@@ -25,15 +26,9 @@ from .modell import (AUSREISSER, BESTAETIGT, BESTAETIGT_BAND, EIGENABSCHLAG_TOP,
 
 STEUER = 0.21  # Bali's hotel tax and service, often missing in TripAdvisor's rates
 # what a visitor should know to choose an area
-GEGEND_TEXT = {
-    "canggu": "Surfen, Cafés, Reisfelder",
-    "pererenan": "ruhiger Nachbar von Canggu",
-    "seminyak": "Strand, Restaurants, Shopping",
-    "uluwatu": "Klippen, Surfspots, Sonnenuntergänge",
-    "bingin": "Klippenstrände bei Uluwatu",
-    "ubud": "Dschungel, Reisterrassen, Kultur",
-}
-GEGEND_REIHE = ("canggu", "seminyak", "uluwatu", "ubud", "pererenan", "bingin")
+GEGEND_TEXT = {g.id: g.text for g in GEGENDEN}
+GEGEND_TEIL = {g.id: g.teil for g in GEGENDEN}
+GEGEND_REIHE = REIHE
 
 
 def unterkunftslink(link: str | None) -> str:
@@ -92,7 +87,7 @@ def katalog(unterkuenfte: dict[str, Unterkunft], ergebnisse: list[Ergebnis], paa
         if partner is not None:
             k.nummer.setdefault(partner.id, len(k.orte))
         n = normal.get(u.id) or (normal.get(partner.id) if partner else None)
-        k.orte.append({
+        k.orte.append(_schlank({
             "id": u.id, "name": u.name, "gegend": u.gegend, "art": u.art, "seg": u.segment, "pool": u.pool,
             "sz": u.schlafzimmer, "unbek": u.groesse_unbekannt, "sterne": u.sterne,
             "note": u.bewertung, "nb": u.anzahl_bewertungen,
@@ -104,8 +99,13 @@ def katalog(unterkuenfte: dict[str, Unterkunft], ergebnisse: list[Ergebnis], paa
             "ta": _ta_schluessel(u), "g": token, "tal": ta_link.get(u.id, ""),
             "normal": round(n, 2) if n else None,
             "bild": u.bild or (partner.bild if partner else ""),
-        })
+        }))
     return k
+
+
+def _schlank(eintrag: dict) -> dict:
+    """Leave out empty fields: the page reads a missing field like null, false or "" (thousands of entries)."""
+    return {k: v for k, v in eintrag.items() if not (v is None or v is False or v == "")}
 
 
 def _angebot(e: Ergebnis, k: Katalog) -> dict | None:
@@ -278,7 +278,8 @@ def bauen(ergebnisse: list[Ergebnis], stand: datetime, demo: bool, booking_aid: 
         unterkuenfte = dict(unterkuenfte) | {e.unterkunft.id: e.unterkunft for e in ergebnisse}
     k = katalog(unterkuenfte, ergebnisse, paare or {})
     angebote = [x for x in (_angebot(e, k) for e in ergebnisse) if x is not None]
-    gegenden = sorted({o["gegend"] for o in k.orte},
+    # every area of Bali for the filter, also before its first prices; others only with properties
+    gegenden = sorted({o["gegend"] for o in k.orte} | {g for g in GEGEND_REIHE if g in GEGEND_TEIL},
                       key=lambda g: GEGEND_REIHE.index(g) if g in GEGEND_REIHE else len(GEGEND_REIHE))
     fluege = flugkarten(flug_ergebnisse or [], flug_marker)
     live = live_url.strip().rstrip("/")
@@ -289,7 +290,8 @@ def bauen(ergebnisse: list[Ergebnis], stand: datetime, demo: bool, booking_aid: 
         "stand": stand.isoformat(timespec="minutes") if stand else "",
         "live": live,
         "partner": {"booking": booking_aid or "", "tp": flug_marker or ""},
-        "gegenden": [[g, GEGEND_NAMEN.get(g, g.title()), GEGEND_TEXT.get(g, "")] for g in gegenden],
+        "gegenden": [[g, GEGEND_NAMEN.get(g, g.title()), GEGEND_TEXT.get(g, ""), GEGEND_TEIL.get(g, "")]
+                     for g in gegenden],
         "orte": k.orte,
         "angebote": angebote,
         "modell": modell_konstanten(),

@@ -121,6 +121,8 @@ console.log(JSON.stringify({{
   gfFamilie: L.googleFlights({json.dumps(_flug(erwachsene=2, kinder=[5], babys=1, klasse=3))}),
   booking: L.booking('Villa Pererenan - Three-Bedroom Villa', r, '123456'),
   airbnb: L.airbnb({json.dumps(villa)}, 'Pererenan', r),
+  airbnbSuche: L.airbnbSuche('Nusa Penida', r, {{schlafzimmer: 2, pool: true, budget: 150}}),
+  airbnbSucheLeer: L.airbnbSuche('Ubud', r),
   sky: L.skyscanner({json.dumps(_flug(erwachsene=2, kinder=[5], babys=1, klasse=3))}),
   avia: L.aviasales({json.dumps(_flug(erwachsene=2, kinder=[5], babys=1))}, 'm1'),
   aviaEinfach: L.aviasales({json.dumps(_flug(zurueck=""))}, ''),
@@ -149,6 +151,14 @@ console.log(JSON.stringify({{
     assert q["checkin"] == ["2026-12-23"] and q["adults"] == ["3"] and q["children"] == ["1"] and q["infants"] == ["1"]
     assert q["min_bedrooms"] == ["3"] and q["room_types[]"] == ["Entire home/apt"]
     assert float(q["ne_lat"][0]) > -8.6431 > float(q["sw_lat"][0])
+    # Airbnb's search for an area with the wishes of the filter
+    teile = urlsplit(links["airbnbSuche"])
+    q = parse_qs(teile.query)
+    assert teile.netloc == "www.airbnb.de" and teile.path == "/s/Nusa-Penida--Bali--Indonesia/homes"
+    assert q["min_bedrooms"] == ["2"] and q["amenities[]"] == ["7"] and q["price_max"] == ["150"]
+    assert q["checkout"] == ["2026-12-26"] and q["adults"] == ["3"] and q["room_types[]"] == ["Entire home/apt"]
+    q = parse_qs(urlsplit(links["airbnbSucheLeer"]).query)
+    assert "min_bedrooms" not in q and "amenities[]" not in q and "price_max" not in q
     # Skyscanner and Aviasales with the party
     teile = urlsplit(links["sky"])
     q = parse_qs(teile.query)

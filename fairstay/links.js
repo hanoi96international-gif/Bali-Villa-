@@ -33,6 +33,18 @@ const FairLinks = (() => {
     return `https://www.airbnb.de/s/${encodeURIComponent(gegendName.replace(/ /g, '-'))}--Bali--Indonesia/homes?` + p;
   }
 
+  // Airbnb's own search for whole homes in an area, with the visitor's wishes: at least `schlafzimmer` bedrooms,
+  // a pool (amenity 7), a budget per night. Parameters as in Airbnb's own search addresses.
+  function airbnbSuche(ort, reise, wunsch = {}) {
+    const p = new URLSearchParams({ checkin: reise.an, checkout: reise.ab, adults: String(reise.erwachsene),
+      children: String(reise.kinder.filter(a => a >= 2).length), infants: String(reise.kinder.filter(a => a < 2).length) });
+    p.append('room_types[]', 'Entire home/apt');
+    if (wunsch.schlafzimmer) p.set('min_bedrooms', String(wunsch.schlafzimmer));
+    if (wunsch.pool) p.append('amenities[]', '7');
+    if (wunsch.budget) p.set('price_max', String(wunsch.budget));
+    return `https://www.airbnb.de/s/${encodeURIComponent(ort.replace(/ /g, '-'))}--Bali--Indonesia/homes?` + p;
+  }
+
   // the property's page at Google Hotels: its id in Google's address is the property_token (checked 20.12.2026)
   const googleHotels = token => `https://www.google.com/travel/hotels/entity/${encodeURIComponent(token)}?hl=de&gl=de`;
   const googleSuche = name => 'https://www.google.com/search?' + new URLSearchParams({ q: `${haus(name)} Bali` });
@@ -96,6 +108,6 @@ const FairLinks = (() => {
     return u.toString();
   }
 
-  return { booking, airbnb, googleHotels, googleSuche, tripadvisor, googleFlights, skyscanner, aviasales, mitMarker, haus };
+  return { booking, airbnb, airbnbSuche, googleHotels, googleSuche, tripadvisor, googleFlights, skyscanner, aviasales, mitMarker, haus };
 })();
 if (typeof module !== 'undefined') module.exports = FairLinks;

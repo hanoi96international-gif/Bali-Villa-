@@ -4,8 +4,13 @@ Xotelo reads TripAdvisor's price comparison: for a property and dates it returns
 booking site TripAdvisor shows (Agoda, Booking.com, Expedia, Trip.com, the hotel's own website ...).
 Checked live on 20.12.2026 (Canggu, 23.-26.12., 2 adults, EUR):
 - /list?location_key=g311298 (Canggu) gives 1237 properties, 100 per page: name, key, accommodation_type
-  ("Hotel", "Villa", "Guest house", ...), review_summary (rating 1-5, count), geo, url, merchandising_labels.
-  Other areas: Seminyak g469404, Pecatu/Uluwatu g1380108, Ubud g297701.
+  ("Hotel", "Villa", "Guest house", ...), review_summary (rating 1-5, count), geo, url, merchandising_labels;
+  `result.total_count` gives the size of a list. /search is only for paying RapidAPI customers.
+- The places of all Bali areas are in gegenden.py (two diagnosis runs on 20.12.2026). Lists nest: Denpasar's
+  1605 properties hold Sanur's 514, Karangasem's 753 hold Amed, Sidemen and Candidasa, Canggu's 1237 hold
+  Pererenan's 135, Ubud's 2860 hold Mas, Sayan, Peliatan and others. The key of a list entry carries the place
+  of the list ("g297694-d545823" for a hotel in Sanur listed under Denpasar); its own place is in the url
+  (Hotel_Review-g297700-d545823). `zuordnen` gives every property one area and one key.
 - /rates?hotel_key=...&chk_in=...&chk_out=...&adults=2&currency=EUR gives result.rates [{code, name, rate}],
   rate per room and night, about 3 seconds per answer.
 - The rates are often without taxes: ZIN Canggu 72 EUR at Agoda against 89 EUR with taxes at Google Hotels,
@@ -29,14 +34,18 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Callable
 
+from .gegenden import GEGENDEN
 from .modell import Angebot, Unterkunft, bild_link
 from .serpapi import NAECHTE, PENSION_WOERTER, ZAHLWOERTER, ZIMMER_IM_NAMEN, roh_aufraeumen
 from .strand import meter
 
 URL = "https://data.xotelo.com/api/"
-# TripAdvisor locations of the areas (checked 20.12.2026 against the coordinates of their properties)
-ORTE = {"canggu": "g311298", "seminyak": "g469404", "uluwatu": "g1380108", "ubud": "g297701"}
-PRO_GEGEND = 100  # properties per area and run, by TripAdvisor's "best value"
+# TripAdvisor places of the areas, and the area of each place
+ORTE = {g.id: g.ta for g in GEGENDEN if g.ta}
+ORT_GEGEND = {ort: g.id for g in GEGENDEN for ort in g.ta}
+PRO_LAUF = 500  # properties per run and arrival day whose rates are asked, shared by the size of the areas
+MIN_JE_GEGEND = 5
+MAX_LISTE = 3000  # properties listed per area: the whole list, so the page knows every place (Ubud: 2860)
 PAUSE = 1.0  # seconds between two requests
 MAX_FEHLER = 5  # consecutive failed requests: the service is down or refuses, stop the run
 # The floor of Google's hotel search (rating 8 = 4.0 of 5). Without it poorly rated places look like deals:
@@ -130,12 +139,14 @@ def preise_aus(antwort: dict) -> dict[str, float]:
 
 
 def sammeln(speicher, gegenden: list[str], anreise_tage: tuple[int, ...], jetzt: datetime | None = None,
-            pro_gegend: int = PRO_GEGEND, abruf: Abruf = http_abruf, protokoll: Callable[[str], None] = print,
+            anzahl: int = PRO_LAUF, abruf: Abruf = http_abruf, protokoll: Callable[[str], None] = print,
             roh: Path | None = None, pause: float = PAUSE, warten: Callable[[float], None] = time.sleep,
-            heute: date | None = None) -> int:
-    """List the properties of each area, then ask the rates of each for every arrival day: only properties
-    rated 4.0 of 5 and better, without hostels. Arrivals count from `heute` (the date on Bali), else from
-    the date of `jetzt`."""
+            heute: date | None = None, runde: int = 0, max_liste: int = MAX_LISTE) -> int:
+    """List all properties of each area (once a day, the list is kept with the raw answers), give each property
+    one area (`zuordnen`) and store those rated 4.0 of 5 and better, without hostels; then ask the rates of
+    `anzahl` of them for every arrival day, shared by the size of the areas (`verteilen`): in each area the
+    first half of TripAdvisor's "best value" order in every run, the rest in turn (`runde`). Arrivals count
+    from `heute` (the date on Bali), else from the date of `jetzt`."""
     jetzt = jetzt or datetime.now()
     gezaehlt, fehler_folge = 0, 0
 
@@ -159,23 +170,40 @@ def sammeln(speicher, gegenden: list[str], anreise_tage: tuple[int, ...], jetzt:
         fehler_folge = 0
         return antwort
 
+    listen: dict[str, list[dict]] = {}
     for gegend in gegenden:
-        ort = ORTE.get(gegend)
-        if not ort:
+        orte = ORTE.get(gegend)
+        if not orte:
             protokoll(f"xotelo: keine TripAdvisor-Gegend für {gegend}")
             continue
-        liste: list[dict] = []
-        for start in range(0, pro_gegend, 100):
-            antwort = fragen("list", {"location_key": ort, "limit": min(100, pro_gegend - start), "offset": start,
-                                      "sort": "best_value"})
-            neu = ((antwort or {}).get("result") or {}).get("list") or []
-            liste += neu
-            if len(neu) < 100:
-                break
-        eintraege = [(e, unterkunft_aus(e, gegend)) for e in liste]
-        eintraege = [(e, u) for e, u in eintraege if u is not None and (u.bewertung or 0) >= MIN_NOTE]
-        for _, u in eintraege:
+        gemerkt = roh / f"{jetzt:%Y-%m-%d}" / f"xotelo-liste-{gegend}.json" if roh is not None else None
+        liste = _gemerkte_liste(gemerkt)
+        if liste is None:
+            liste = [e for ort in orte for e in liste_holen(fragen, ort, max_liste)]
+            if gemerkt is not None and liste:
+                gemerkt.parent.mkdir(parents=True, exist_ok=True)
+                gemerkt.write_text(json.dumps({"liste": liste}, ensure_ascii=False), encoding="utf-8")
+        listen[gegend] = liste
+    bewertet: dict[str, list[tuple[dict, Unterkunft]]] = {}
+    alle_ids = []
+    for gegend, eintraege in zuordnen(listen).items():
+        paare = [(e, unterkunft_aus(e, gegend)) for e in eintraege]
+        alle_ids += [u.id for _, u in paare if u is not None]
+        paare = [(e, u) for e, u in paare if u is not None and (u.bewertung or 0) >= MIN_NOTE]
+        for _, u in paare:
             speicher.unterkunft(u)
+        bewertet[gegend] = paare
+        protokoll(f"xotelo {gegend}: {len(listen.get(gegend, []))} gelistet, {len(eintraege)} in der Gegend, "
+                  f"{len(paare)} ab 4,0 von 5 gespeichert")
+    weg = speicher.ta_vereinen(alle_ids)
+    if weg:
+        protokoll(f"xotelo: {weg} doppelte Einträge zusammengeführt")
+    speicher.commit()
+    je_gegend = verteilen({g: len(p) for g, p in bewertet.items()}, anzahl)
+    for gegend, paare in bewertet.items():
+        eintraege = auswahl(paare, je_gegend.get(gegend, 0), runde)
+        if not eintraege:
+            continue
         for tage in anreise_tage:
             anreise = (heute or jetzt.date()) + timedelta(days=tage)
             antworten = {}
@@ -198,7 +226,8 @@ def sammeln(speicher, gegenden: list[str], anreise_tage: tuple[int, ...], jetzt:
                 tag = roh / f"{jetzt:%Y-%m-%d}"
                 tag.mkdir(parents=True, exist_ok=True)
                 (tag / f"xotelo-{gegend}-{anreise}.json").write_text(
-                    json.dumps({"liste": liste, "preise": antworten}, ensure_ascii=False), encoding="utf-8")
+                    json.dumps({"liste": [e for e, _ in eintraege], "preise": antworten}, ensure_ascii=False),
+                    encoding="utf-8")
             protokoll(f"xotelo {gegend} {anreise}: {len(antworten)} gefragt, Preise für "
                       f"{sum(1 for a in antworten.values() if a and a.get('rates'))}")
     if roh is not None:
@@ -206,7 +235,91 @@ def sammeln(speicher, gegenden: list[str], anreise_tage: tuple[int, ...], jetzt:
     return gezaehlt
 
 
+def zuordnen(listen: dict[str, list[dict]]) -> dict[str, list[dict]]:
+    """Every property once, in the area of its own TripAdvisor place (the place in its url), else in the area
+    of the smallest list that holds it; with the key of its own place. In the order of each list."""
+    ziel: dict[str, tuple[tuple[int, int], str]] = {}  # property number -> (rank, area)
+    gesehen = []
+    for gegend, liste in listen.items():
+        for e in liste:
+            if not isinstance(e, dict):
+                continue
+            m = re.fullmatch(r"(g\d+)-d(\d+)", (e.get("key") or "").strip())
+            if not m:
+                continue
+            nummer = m.group(2)
+            u = re.search(rf"Hotel_Review-(g\d+)-d{nummer}(?!\d)", e.get("url") or "")
+            ort = u.group(1) if u else m.group(1)
+            eigene = ORT_GEGEND.get(ort)
+            wohin = eigene or gegend
+            rang = (0 if eigene else 1, len(liste))
+            if nummer not in ziel or rang < ziel[nummer][0]:
+                ziel[nummer] = (rang, wohin)
+            gesehen.append((nummer, {**e, "key": f"{ort}-d{nummer}"}))
+    ergebnis: dict[str, list[dict]] = {g: [] for g in listen}
+    vergeben = set()
+    for nummer, e in gesehen:
+        if nummer in vergeben:
+            continue
+        vergeben.add(nummer)
+        ergebnis.setdefault(ziel[nummer][1], []).append(e)
+    # each area in the order of its own list first (the "best value" order), then what came from wider lists
+    for gegend, eintraege in ergebnis.items():
+        eigene_reihe = {(x.get("key") or "").split("-d")[-1]: i for i, x in enumerate(listen.get(gegend) or [])
+                        if isinstance(x, dict)}
+        eintraege.sort(key=lambda x: eigene_reihe.get(x["key"].split("-d")[-1], len(eigene_reihe)))
+    return ergebnis
+
+
+def verteilen(groessen: dict[str, int], gesamt: int, mindestens: int = MIN_JE_GEGEND) -> dict[str, int]:
+    """How many rates to ask in each area: shares of `gesamt` by the number of its properties, so that every
+    area goes through its list in about the same number of runs; at least `mindestens`, at most all."""
+    summe = sum(groessen.values())
+    if summe <= gesamt:
+        return dict(groessen)
+    return {g: min(n, max(mindestens, round(gesamt * n / summe))) for g, n in groessen.items()}
+
+
+def liste_holen(fragen, ort: str, max_liste: int = MAX_LISTE) -> list[dict]:
+    """The whole list of a TripAdvisor location, 100 a page, in its "best value" order."""
+    liste: list[dict] = []
+    start = 0
+    while start < max_liste:
+        antwort = fragen("list", {"location_key": ort, "limit": 100, "offset": start, "sort": "best_value"})
+        ergebnis = (antwort or {}).get("result") or {}
+        neu = ergebnis.get("list") or []
+        liste += neu
+        start += 100
+        gesamt = ergebnis.get("total_count")
+        if len(neu) < 100 or (isinstance(gesamt, int) and start >= gesamt):
+            break
+    return liste
+
+
+def _gemerkte_liste(datei: Path | None) -> list[dict] | None:
+    if datei is None or not datei.exists():
+        return None
+    try:
+        liste = json.loads(datei.read_text(encoding="utf-8")).get("liste")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return liste if isinstance(liste, list) and liste else None
+
+
+def auswahl(eintraege: list, anzahl: int, runde: int) -> list:
+    """The first half every run (the most popular places, whose prices matter most), then a window of the
+    rest that moves on with every `runde`, so that every listed place gets a price every few days."""
+    fest = min(anzahl // 2, len(eintraege))
+    rest, n = eintraege[fest:], anzahl - fest
+    if not rest or n <= 0:
+        return eintraege[:fest]
+    fenster = -(-len(rest) // n)
+    k = runde % fenster
+    return eintraege[:fest] + rest[k * n:(k + 1) * n]
+
+
 XOTELO_ROH = re.compile(r"^xotelo-([a-z]+)-\d{4}-\d{2}-\d{2}$")
+XOTELO_LISTE = re.compile(r"^xotelo-liste-([a-z]+)$")
 
 
 def einlesen(ordner: Path, speicher) -> int:
@@ -214,26 +327,31 @@ def einlesen(ordner: Path, speicher) -> int:
     update the properties stored before; costs no request. Returns the number of updates."""
     bekannt = set(speicher.unterkuenfte())
     geaendert = 0
-    for datei in sorted(ordner.glob("*/xotelo-*.json")):  # day folders in order: the newest list wins
-        treffer = XOTELO_ROH.match(datei.stem)
-        if not treffer:
-            continue
-        try:
-            liste = json.loads(datei.read_text(encoding="utf-8")).get("liste") or []
-        except (OSError, ValueError, AttributeError):
-            continue
-        for e in liste:
-            u = unterkunft_aus(e, treffer.group(1)) if isinstance(e, dict) else None
-            if u is not None and u.id in bekannt:
-                speicher.unterkunft(u)
-                geaendert += 1
+    for tag in sorted(p for p in ordner.iterdir() if p.is_dir()):  # day folders in order: the newest list wins
+        listen: dict[str, list[dict]] = {}
+        for datei in sorted(tag.glob("xotelo-*.json")):
+            treffer = XOTELO_ROH.match(datei.stem) or XOTELO_LISTE.match(datei.stem)
+            if not treffer:
+                continue
+            try:
+                liste = json.loads(datei.read_text(encoding="utf-8")).get("liste") or []
+            except (OSError, ValueError, AttributeError):
+                continue
+            listen.setdefault(treffer.group(1), []).extend(liste)
+        for gegend, liste in zuordnen(listen).items():
+            for e in liste:
+                u = unterkunft_aus(e, gegend)
+                if u is not None and u.id in bekannt:
+                    speicher.unterkunft(u)
+                    geaendert += 1
     speicher.commit()
     return geaendert
 
 
 # --- the same property at Google Hotels -------------------------------------------------------------------
 
-ALLGEMEIN = {"bali", "canggu", "pererenan", "seminyak", "uluwatu", "ubud", "berawa", "echo", "beach", "resort",
+ALLGEMEIN = {"bali", "canggu", "pererenan", "seminyak", "uluwatu", "ubud", "kuta", "legian", "sanur", "nusa", "dua",
+             "jimbaran", "berawa", "echo", "beach", "resort",
              "resorts", "hotel", "hotels", "villa", "villas", "spa", "and", "the", "by", "at", "in", "of", "a",
              "private", "pool", "retreat", "suites", "boutique", "bungalows", "bungalow", "house", "home"}
 

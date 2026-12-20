@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 import statistics
 from dataclasses import asdict, fields
@@ -117,6 +118,27 @@ class Speicher:
 
     def commit(self) -> None:
         self.db.commit()
+
+    def ta_vereinen(self, kanonisch) -> int:
+        """One entry per TripAdvisor property. TripAdvisor's lists nest (Denpasar holds Sanur), and the key of a
+        list entry carries the place of the list, so earlier runs may have kept a property under another key:
+        those entries go, their offers move to the key of `kanonisch`. Returns the number of entries removed."""
+        nach_nummer = {}
+        for k in kanonisch:
+            m = re.fullmatch(r"ta-g\d+-d(\d+)", k)
+            if m:
+                nach_nummer[m.group(1)] = k
+        weg = 0
+        for (i,) in list(self.db.execute("SELECT id FROM unterkunft WHERE id LIKE 'ta-g%'")):
+            m = re.fullmatch(r"ta-g\d+-d(\d+)", i)
+            ziel = nach_nummer.get(m.group(1)) if m else None
+            if ziel is None or ziel == i:
+                continue
+            self.db.execute("UPDATE OR IGNORE angebot SET unterkunft_id = ? WHERE unterkunft_id = ?", (ziel, i))
+            self.db.execute("DELETE FROM angebot WHERE unterkunft_id = ?", (i,))
+            self.db.execute("DELETE FROM unterkunft WHERE id = ?", (i,))
+            weg += 1
+        return weg
 
     def unterkuenfte(self) -> dict[str, Unterkunft]:
         felder = {f.name for f in fields(Unterkunft)}

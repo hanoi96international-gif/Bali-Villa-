@@ -64,9 +64,9 @@ ZUGANG_MINUTEN = 2  # out of the property, across the road and the sand: Google'
 MAX_MINUTEN = 40  # farther than this, nobody walks to the beach: no value
 DICHTE_M = 25  # outline points at most this far apart (the maps have edges of up to 650 m along a beach)
 NAMEN = "© OpenStreetMap-Mitwirkende (ODbL)"
-# The map on the page: the coast of the four areas (Canggu, Seminyak, Uluwatu, Ubud), from Overture's land
-# polygons (made from OpenStreetMap's coastline), cut to this box and simplified to about 30 m.
-KARTE = (-8.87, 115.03, -8.44, 115.36)  # south, west, north, east
+# The map on the page: the coast of all Bali and the islands off Sanur, from Overture's land polygons (made from
+# OpenStreetMap's coastline), cut to this box and simplified to about 30 m. A file cut to another box is old.
+KARTE = (-8.87, 114.42, -8.05, 115.73)  # south, west, north, east: all of Bali with Nusa Penida
 KUESTE_TOLERANZ = 0.0003  # degrees, about 33 m
 # Many beaches of the Bukit (Uluwatu, Bingin, Padang Padang, Nyang Nyang) lie below cliffs: from the stays on
 # top the way down is a staircase or a steep path. When the straight line to the nearest beach crosses a
@@ -90,14 +90,15 @@ def abfrage(bbox: tuple[float, float, float, float] = BALI) -> str:
 
 
 def aktuell(pfad: Path, tage: int, heute: date) -> bool:
-    """The file exists, has the cliffs and the coast (files before them are fetched again) and was fetched at
-    most `tage` days ago."""
+    """The file exists, has the cliffs and the coast of the map's box (files before them are fetched again) and
+    was fetched at most `tage` days ago."""
     try:
         daten = json.loads(pfad.read_text(encoding="utf-8"))
         stand = date.fromisoformat(daten.get("stand", ""))
     except (OSError, ValueError, AttributeError):
         return False
-    return "klippen" in daten and "kueste" in daten and (heute - stand).days <= tage
+    return ("klippen" in daten and "kueste" in daten and daten.get("rahmen") == list(KARTE)
+            and (heute - stand).days <= tage)
 
 
 # ---------------------------------------------------------------- HTTP
@@ -442,7 +443,8 @@ def holen(ziel: Path, bbox: tuple[float, float, float, float] = BALI, heute: dat
     stand = (heute or date.today()).isoformat()
     kueste = kueste_aus(fund.kueste)
     ziel.write_text(json.dumps({"quelle": NAMEN, "herkunft": fund.herkunft, "stand": stand, "punkte": punkte,
-                                "klippen": klippen, "kueste": kueste}, separators=(",", ":")), encoding="utf-8")
+                                "klippen": klippen, "kueste": kueste, "rahmen": list(KARTE)},
+                               separators=(",", ":")), encoding="utf-8")
     return len(punkte)
 
 

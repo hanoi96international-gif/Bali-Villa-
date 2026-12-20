@@ -168,6 +168,20 @@ h3 { letter-spacing: -.01em; }
 .gegend-text span { font-size: 13px; opacity: .9; line-height: 1.3; }
 .gegend-text small { font-size: 13px; font-weight: 700; margin-top: 4px; }
 .gegend[aria-pressed="true"] { outline: 3px solid var(--sonne); outline-offset: 2px; }
+.airbnb-box { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; justify-content: space-between; background: #fff4f4; border: 1px solid #f6d5d7; border-radius: var(--r-k); padding: 12px 14px; }
+.airbnb-text span { font-size: 14px; }
+.airbnb-text { display: grid; gap: 2px; flex: 1 1 260px; min-width: 0; }
+.airbnb-text b { font-size: 15px; }
+.airbnb-text small { color: var(--leise); font-size: 13px; line-height: 1.4; }
+.airbnb-box .knopf { flex: none; }
+.gruppe-hinweis { display: block; color: var(--leise); font-size: 12.5px; margin-top: 6px; line-height: 1.4; }
+.teile { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px 12px; padding: 2px 16px; scrollbar-width: none; }
+.teile::-webkit-scrollbar { display: none; }
+.teile button { flex: none; border: 1px solid var(--linie); background: #fff; color: var(--tinte); border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.teile button[aria-pressed="true"] { background: var(--marke); border-color: var(--marke); color: #fff; }
+.teile button small { font-weight: 500; opacity: .75; margin-left: 4px; }
+@media (min-width: 760px) { .teile { margin: 0 0 14px; padding: 2px 0; flex-wrap: wrap; } }
+.gegend.leer-gegend::after { background: linear-gradient(180deg, rgba(0, 0, 0, .1) 0%, rgba(4, 18, 28, .8) 100%); }
 
 /* ---------- results ---------- */
 .status { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--leise); background: var(--flaeche); border: 1px solid var(--linie);
@@ -467,6 +481,36 @@ details[open].rechnung-auf summary::after { content: "–"; }
   .blatt-fuss .knopf .kurz { display: inline; } .blatt-fuss .knopf .lang { display: none; } }
 
 /* ---------- flights ---------- */
+.matrix-box, .termine-box { background: var(--flaeche); border-radius: var(--r); box-shadow: var(--s1); padding: 18px; margin-bottom: 18px; }
+.matrix-box h3, .termine-box h3 { font-size: 18px; }
+.matrix-box > p, .termine-box > p { font-size: 13.5px; color: var(--leise); margin: 4px 0 12px; }
+.matrix-scroll { overflow-x: auto; margin: 0 -18px; padding: 0 18px; scrollbar-width: thin; }
+.matrix { border-collapse: separate; border-spacing: 4px; margin: 0 auto; }
+.matrix th { font-size: 12px; font-weight: 650; color: var(--leise); padding: 4px 2px; white-space: nowrap; text-align: center; line-height: 1.25; }
+.matrix th b { display: block; color: var(--tinte); font-size: 13px; }
+.matrix th.ecke { text-align: left; font-size: 11px; }
+.matrix tbody th { text-align: right; padding-right: 6px; position: sticky; left: 0; background: var(--flaeche); z-index: 1; }
+.matrix td { padding: 0; }
+.matrix td button { width: 74px; height: 46px; border: 1.5px solid transparent; border-radius: 10px; background: #f1f4f7; color: var(--tinte); font-weight: 750; font-size: 13.5px;
+  cursor: pointer; font-variant-numeric: tabular-nums; display: grid; place-content: center; line-height: 1.1; }
+.matrix td button small { display: block; font-size: 10.5px; font-weight: 600; color: var(--leise); }
+.matrix td button.leer { background: #f7f9fb; color: #b3bcc6; font-weight: 600; }
+.matrix td button.billig { background: #dcf3e5; color: var(--gut-ink); }
+.matrix td button.billigst { background: var(--sehr); color: #fff; } .matrix td button.billigst small { color: #e3f7ea; }
+.matrix td button.teuer { background: #fde6d9; color: var(--teuer); }
+.matrix td button.gewaehlt { border-color: var(--tinte); box-shadow: 0 0 0 2px var(--tinte) inset; }
+.matrix td.nein button { visibility: hidden; }
+@media (max-width: 600px) { .matrix { border-spacing: 3px; } .matrix td button { width: 60px; height: 44px; font-size: 12.5px; } .matrix td button small { font-size: 10px; } }
+.matrix-wahl { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--linie-2); display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+.matrix-wahl .was b { display: block; font-size: 16px; } .matrix-wahl .was span { font-size: 13.5px; color: var(--leise); }
+.matrix-wahl .knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
+.termine { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.termine::-webkit-scrollbar { display: none; }
+.termine button { flex: none; border: 1.5px solid var(--linie); background: #fff; border-radius: 14px; padding: 10px 14px; text-align: left; cursor: pointer; color: var(--tinte); }
+.termine button b { display: block; font-size: 16px; font-variant-numeric: tabular-nums; }
+.termine button span { font-size: 12.5px; color: var(--leise); white-space: nowrap; }
+.termine button.billig b { color: var(--sehr); }
+.termine button[aria-pressed="true"] { border-color: var(--tinte); box-shadow: 0 0 0 1px var(--tinte) inset; }
 .anbieter-box { background: var(--flaeche); border-radius: var(--r); box-shadow: var(--s1); padding: 18px; margin-bottom: 18px; display: grid; gap: 12px; }
 .anbieter-box h3 { margin: 0; font-size: 18px; }
 .anbieter-box p { margin: 0; font-size: 14.5px; color: var(--leise); }
@@ -671,7 +715,8 @@ footer button { border: 0; background: none; color: #fff; text-decoration: under
     </section>
 
     <section class="abschnitt" id="gegenden-abschnitt" aria-labelledby="gegenden-titel">
-      <div class="kopfzeile"><div><h2 id="gegenden-titel">Wohin auf Bali?</h2><p>Jede Gegend ist anders. Tippe an, um nur dort zu suchen.</p></div></div>
+      <div class="kopfzeile"><div><h2 id="gegenden-titel">Wohin auf Bali?</h2><p id="gegenden-text">Jede Gegend ist anders. Tippe an, um nur dort zu suchen.</p></div></div>
+      <div class="teile" id="gegend-teile" role="group" aria-label="Teil der Insel"></div>
       <div class="gegenden" id="gegenden"></div>
     </section>
 
@@ -713,6 +758,17 @@ footer button { border: 0; background: none; color: #fff; text-decoration: under
       <div class="anbieter-knoepfe" id="f-anbieter"></div>
     </div>
     <div class="status" id="f-modus" role="status" hidden></div>
+    <div class="matrix-box" id="f-matrix-box">
+      <h3>Hin- und Rückflug kombinieren</h3>
+      <p id="f-matrix-text"></p>
+      <div class="matrix-scroll"><table class="matrix" id="f-matrix"></table></div>
+      <div class="matrix-wahl" id="f-matrix-wahl"></div>
+    </div>
+    <div class="termine-box" id="f-termine-box">
+      <h3>Die günstigsten Termine</h3>
+      <p id="f-termine-text"></p>
+      <div class="termine" id="f-termine"></div>
+    </div>
     <div class="kalender-box" id="f-kalender-box">
       <h3>Günstige Reisetage</h3>
       <p id="f-kalender-text"></p>
@@ -747,7 +803,7 @@ footer button { border: 0; background: none; color: #fff; text-decoration: under
     <details><summary>Sind die Preise mit Steuern?</summary><p>Ja, wir zeigen den Gesamtpreis für deinen Aufenthalt. Viele Seiten nennen in Vergleichen Preise ohne Bali-Steuer und Service (21 %); die rechnen wir dazu. Der Endpreis steht beim Anbieter.</p></details>
     <details><summary>Woher kommen die Fotos?</summary><p>Von Tripadvisor und Google Hotels, wo die Unterkünfte sie zeigen. Wir laden sie erst, wenn du zustimmst, weil dein Browser sie dann direkt von dort holt. Ohne Zustimmung zeigen wir gezeichnete Bilder der Gegend.</p></details>
     <details><summary>Verdient FairStay an den Links?</summary><p id="frage-geld"></p></details>
-    <details><summary>Warum keine Preise von Airbnb?</summary><p>Airbnb bietet keine offene Schnittstelle und verbietet das automatische Auslesen. Bei Villen findest du deshalb den Link „Ähnliche bei Airbnb“: Airbnbs eigene Suche rund um die Villa, mit deinen Daten und Gästen.</p></details>
+    <details><summary>Warum keine Preise von Airbnb?</summary><p>Airbnb bietet keine offene Schnittstelle für Vergleichsseiten und verbietet das automatische Auslesen seiner Seiten. Deshalb öffnet der Knopf „Bei Airbnb ansehen“ über der Liste Airbnbs eigene Suche mit allem, was du hier gewählt hast: Gegend, Daten, Gäste, Schlafzimmer, Pool und Budget. Bei jeder Villa führt „Ähnliche bei Airbnb“ zu ganzen Häusern rund um diese Villa. Die meisten Villen auf Bali stehen zudem auch bei Booking.com, Agoda oder Expedia: deren Preise vergleichen wir hier.</p></details>
   </section>
 </main>
 
@@ -806,6 +862,7 @@ footer button { border: 0; background: none; color: #fff; text-decoration: under
   <div class="dlg-inhalt">
     <div class="gruppe"><b>Preis pro Nacht</b><div class="chips" id="h-budget" role="group" aria-label="Budget pro Nacht"></div></div>
     <div class="gruppe"><b>Weg zum Strand</b><div class="chips" id="h-strand" role="group" aria-label="Weg zum Strand"></div></div>
+    <div class="gruppe"><b>Schlafzimmer</b><div class="chips" id="h-sz" role="group" aria-label="Schlafzimmer mindestens"></div><small class="gruppe-hinweis">Nur ganze Villen mit bekannter Größe. Für mehrere Hotelzimmer oben Gäste und Zimmer wählen.</small></div>
     <div class="gruppe">
       <label class="schalter"><span>Nur gute Preise<small>Top-Deal, sehr guter und guter Preis</small></span><input type="checkbox" id="h-gute"></label>
       <label class="schalter"><span>Sehr gut bewertet<small>4,5 von 5 und mehr, ab 10 Bewertungen</small></span><input type="checkbox" id="h-top-note"></label>
@@ -880,7 +937,9 @@ const STUFE_NAME = D.modell.STUFEN;
 const RANG = { top: 0, sehr_gut: 1, gut: 2, fair: 3, keine: 4, teuer: 5 };
 const FARBE = { top: '#0a6b38', sehr_gut: '#0f8a48', gut: '#2f9d5f', fair: '#6f7b8a', teuer: '#c2410c', keine: '#98a3b0', laedt: '#98a3b0' };
 const ART = { villa: 'Villa', hotel: 'Hotel', pension: 'Pension' };
-const GEGEND = Object.fromEntries(D.gegenden.map(([id, name, text]) => [id, { name, text }]));
+const GEGEND = Object.fromEntries(D.gegenden.map(([id, name, text, teil]) => [id, { name, text, teil: teil || 'Weitere' }]));
+const TEILE = [...new Set(D.gegenden.map(([, , , teil]) => teil || 'Weitere'))];
+let teilGewaehlt = '';
 const gegendName = id => (GEGEND[id] || {}).name || id;
 const istDeal = s => s === 'top' || s === 'sehr_gut';
 const istGut = s => s === 'top' || s === 'sehr_gut' || s === 'gut';
@@ -922,7 +981,9 @@ function szeneMarkup(art, p) {
   });
   defs.insertAdjacentHTML('beforeend', html);
 })();
-const szeneArt = gegend => (['uluwatu', 'bingin'].includes(gegend) ? 'klippe' : gegend === 'ubud' ? 'reis' : 'strand');
+const KLIPPEN_GEGENDEN = ['uluwatu', 'bingin', 'ungasan', 'nusapenida', 'ceningan'];
+const BERG_GEGENDEN = ['ubud', 'tegalalang', 'gianyar', 'kintamani', 'bedugul', 'munduk', 'jatiluwih', 'sidemen'];
+const szeneArt = gegend => (KLIPPEN_GEGENDEN.includes(gegend) ? 'klippe' : BERG_GEGENDEN.includes(gegend) ? 'reis' : 'strand');
 function szene(gegend, seed) {
   const s = sv('svg', { viewBox: '0 0 400 260', preserveAspectRatio: 'xMidYMid slice', 'aria-hidden': 'true' });
   s.append(sv('use', { href: `#sz-${szeneArt(gegend)}-${seed % PALETTE.length}` }));
@@ -990,7 +1051,7 @@ for (const a of D.angebote) {
 // STAYS: search, prices, live
 // ========================================================================================================
 const suche = { gegend: '', an: '', ab: '', erwachsene: 2, kinder: [], zimmer: 1, zimmerVonHand: false };
-const FILTER_LEER = { budget: 0, strand: 0, gute: false, topNote: false, fruehstueck: false, pool: false };
+const FILTER_LEER = { budget: 0, strand: 0, sz: 0, gute: false, topNote: false, fruehstueck: false, pool: false };
 const filter = { art: '', sortierung: 'empfohlen', ...FILTER_LEER, karte: false, zeigen: SEITE, gewaehlt: -1 };
 const live = { an: '', ab: '', schluessel: '', preise: new Map(), bewertung: new Map(), zeit: '', gefragt: 0, gesamt: 0, laeuft: false, fehler: false, lauf: 0 };
 
@@ -1153,7 +1214,7 @@ const marktVon = x => (x.info.b && x.info.b.markt != null && x.info.art !== 'ric
 const preisVon = x => (x.info.gesamt != null ? x.info.gesamt : Infinity);
 
 function anzahlFilter() {
-  return [filter.budget, filter.strand, filter.gute, filter.topNote, filter.fruehstueck, filter.pool].filter(Boolean).length;
+  return [filter.budget, filter.strand, filter.sz, filter.gute, filter.topNote, filter.fruehstueck, filter.pool].filter(Boolean).length;
 }
 function gefiltert() {
   let liste = kandidaten(false).map(x => ({ ...x, info: preisInfo(x.nr) }));
@@ -1161,6 +1222,7 @@ function gefiltert() {
   liste = liste.filter(x => x.info.art !== 'ausgebucht');
   if (filter.budget) liste = liste.filter(x => x.info.gesamt != null && x.info.gesamt / naechte() / (x.info.zimmer || 1) <= filter.budget);
   if (filter.strand) liste = liste.filter(x => x.o.strand != null && x.o.strand <= filter.strand);
+  if (filter.sz) liste = liste.filter(x => x.o.art === 'villa' && !x.o.unbek && (x.o.sz || 1) >= filter.sz);
   if (filter.gute) liste = liste.filter(x => bewertet(x.info) && istGut(x.info.b.stufe));
   if (filter.topNote) liste = liste.filter(x => x.o.note != null && x.o.note >= 9 && x.o.nb >= 10);
   if (filter.fruehstueck) liste = liste.filter(x => x.o.fr);
@@ -1781,23 +1843,37 @@ function pfeileSetzen() {
 }
 
 function gegendenZeigen() {
-  const box = $('gegenden');
-  box.replaceChildren();
+  const box = $('gegenden'), teile = $('gegend-teile');
+  box.replaceChildren(); teile.replaceChildren();
   const n = naechte();
-  for (const [id, name, text] of D.gegenden) {
+  const zahl = new Map();
+  for (const o of ORTE) zahl.set(o.gegend, (zahl.get(o.gegend) || 0) + 1);
+  if (!teilGewaehlt || !TEILE.includes(teilGewaehlt)) teilGewaehlt = suche.gegend && GEGEND[suche.gegend] ? GEGEND[suche.gegend].teil : TEILE[0];
+  for (const teil of TEILE) {
+    const b = el('button', null, teil); b.type = 'button';
+    const anzahl = D.gegenden.filter(g => (g[3] || 'Weitere') === teil).reduce((s, g) => s + (zahl.get(g[0]) || 0), 0);
+    if (anzahl) b.append(el('small', null, anzahl.toLocaleString('de-DE')));
+    b.setAttribute('aria-pressed', String(teil === teilGewaehlt));
+    b.addEventListener('click', () => { teilGewaehlt = teil; gegendenZeigen(); });
+    teile.append(b);
+  }
+  for (const [id, name, text, teil] of D.gegenden) {
+    if ((teil || 'Weitere') !== teilGewaehlt) continue;
     const xs = kandidaten(true, id);
-    if (!xs.length) continue;
     const preise = [];
     for (const x of xs) { const i = gespeichert(x.nr); if (i && i.gesamt != null && i.art !== 'ausgebucht') preise.push(i.gesamt / n / (i.zimmer || 1)); }
-    const k = el('button', 'gegend'); k.type = 'button';
+    const k = el('button', 'gegend' + (xs.length ? '' : ' leer-gegend')); k.type = 'button';
     k.setAttribute('aria-pressed', String(suche.gegend === id));
     const bild = el('div', 'bild'); bild.append(szene(id, hash(id) + 1));
     const t = el('div', 'gegend-text');
-    t.append(el('b', null, name), el('span', null, text), el('small', null, `${mehrzahl(xs.length, 'Unterkunft', 'Unterkünfte')}${preise.length ? ` · ab ${euro(Math.min(...preise))} pro Nacht` : ''}`));
+    t.append(el('b', null, name), el('span', null, text), el('small', null, xs.length
+      ? `${mehrzahl(xs.length, 'Unterkunft', 'Unterkünfte')}${preise.length ? ` · ab ${euro(Math.min(...preise))} pro Nacht` : ''}`
+      : 'Unterkünfte folgen mit der nächsten Abfrage'));
     k.append(bild, t);
     k.addEventListener('click', () => gegendWaehlen(suche.gegend === id ? '' : id, false));
     box.append(k);
   }
+  $('gegenden-text').textContent = `${D.gegenden.length} Gegenden, von Canggu bis Amed und Nusa Penida. Wähle einen Teil der Insel, dann tippe eine Gegend an.`;
 }
 function gegendWaehlen(id, ohneScroll) {
   suche.gegend = id;
@@ -1835,7 +1911,9 @@ function zeichnen() {
   const box = $('h-liste');
   box.replaceChildren();
   let gruppe = '';
+  let nr = 0;
   for (const x of liste.slice(0, filter.zeigen)) {
+    if (nr++ === 4) box.append(airbnbBox());
     const g = ['live', 'genau', 'laedt'].includes(x.info.art) ? 'a' : 'b';
     if (g === 'b' && gruppe === 'a' && filter.sortierung === 'empfohlen') {
       const t = el('div', 'zwischentitel');
@@ -1848,6 +1926,7 @@ function zeichnen() {
   if (!liste.length) box.append(el('p', 'leer', ORTE.length
     ? 'Für diese Auswahl haben wir nichts gefunden. Lockere einen Filter, wähle „Ganz Bali“ oder weniger Gäste pro Villa.'
     : 'Noch keine Unterkünfte gesammelt.'));
+  if (nr <= 4) box.append(airbnbBox());
   const mehr = $('h-mehr');
   mehr.hidden = liste.length <= filter.zeigen;
   mehr.textContent = `Mehr anzeigen (${liste.length - filter.zeigen} weitere)`;
@@ -1860,6 +1939,25 @@ function zeichnen() {
   lagekarte(liste);
   leisteSetzen();
   if ($('dlg-detail').open && detailNr >= 0) detailZeigen(detailNr, true);
+}
+
+// Airbnb has no open interface and forbids reading its pages by program: no prices from there. Instead its own
+// search, opened with everything the visitor chose here (area, dates, party, bedrooms, pool, budget).
+function airbnbBox() {
+  const box = el('div', 'airbnb-box');
+  const wunsch = { schlafzimmer: filter.sz || (bettPersonen() > 2 ? Math.ceil(bettPersonen() / 2) : 0), pool: filter.pool, budget: filter.budget };
+  const ort = suche.gegend ? gegendName(suche.gegend) : '';
+  const teile = [ort ? `in ${ort}` : 'auf ganz Bali', spanne(suche.an, suche.ab), mehrzahl(personen(), 'Gast', 'Gäste')];
+  if (wunsch.schlafzimmer) teile.push(`ab ${mehrzahl(wunsch.schlafzimmer, 'Schlafzimmer', 'Schlafzimmern')}`);
+  if (wunsch.pool) teile.push('mit Pool');
+  if (wunsch.budget) teile.push(`bis ${euro(wunsch.budget)} pro Nacht`);
+  const text = el('div', 'airbnb-text');
+  text.append(el('b', null, 'Auch bei Airbnb suchen'), el('span', null, `Ganze Unterkünfte ${teile.join(' · ')}`),
+    el('small', null, 'Airbnb gibt keine Preise an Vergleichsseiten heraus. Der Knopf öffnet Airbnbs Suche mit deinen Wünschen.'));
+  const a = link('', L.airbnbSuche(ort ? ort.split(/ & |, /)[0] : 'Bali', reise(), wunsch), 'knopf zweit');
+  a.append(document.createTextNode('Bei Airbnb ansehen'), icon('raus'));
+  box.append(text, a);
+  return box;
 }
 
 // ---------- the form ----------
@@ -1950,8 +2048,9 @@ $('dlg-gaeste').addEventListener('close', () => { hotelFeldSetzen(); if (liveSch
 // ---------- filter dialog ----------
 const BUDGETS = [[0, 'Egal'], [50, 'bis 50 €'], [100, 'bis 100 €'], [150, 'bis 150 €'], [250, 'bis 250 €'], [400, 'bis 400 €']];
 const STRAENDE = [[0, 'Egal'], [5, 'bis 5 Min.'], [10, 'bis 10 Min.'], [20, 'bis 20 Min.']];
+const SCHLAFZIMMER = [[0, 'Egal'], [2, 'ab 2'], [3, 'ab 3'], [4, 'ab 4'], [5, 'ab 5']];
 function filterDialogSetzen() {
-  for (const [id, werte, feld] of [['h-budget', BUDGETS, 'budget'], ['h-strand', STRAENDE, 'strand']]) {
+  for (const [id, werte, feld] of [['h-budget', BUDGETS, 'budget'], ['h-strand', STRAENDE, 'strand'], ['h-sz', SCHLAFZIMMER, 'sz']]) {
     const box = $(id);
     box.replaceChildren();
     for (const [wert, text] of werte) {
@@ -2049,7 +2148,9 @@ $('h-daten').addEventListener('click', () => kalenderOeffnen({ titel: 'Reisedate
 // FLIGHTS
 // ========================================================================================================
 const fsuche = { von: '', hin: '', rueck: '', einfach: false, erwachsene: 2, kinder: [], babys: 0, klasse: 1 };
-const flive = { schluessel: '', tarife: null, laeuft: false, fehler: '', kalender: new Map(), bereit: null };
+const flive = { schluessel: '', tarife: null, laeuft: false, fehler: '', kalender: new Map(), bereit: null, paare: new Map() };
+// centre of the date grid: set by a search, kept while the visitor picks cells in the grid
+const fmitte = { hin: '', rueck: '' };
 const FLUEGE = D.fluege.filter(f => f.hin >= heute());
 const flugNaechte = () => (fsuche.einfach || !istTag(fsuche.rueck) ? 0 : tageZwischen(fsuche.hin, fsuche.rueck));
 const reisendeZahl = () => fsuche.erwachsene + fsuche.kinder.length;
@@ -2258,7 +2359,10 @@ async function flugLive() {
   flugModus();
   try {
     const p = new URLSearchParams({ von: fsuche.von, hin: fsuche.hin, zurueck: fsuche.einfach ? '' : fsuche.rueck });
-    const [r, k] = await Promise.all([fetch(`${D.live}/fluege?${p}`), fetch(`${D.live}/kalender?${new URLSearchParams({ von: fsuche.von, monat: fsuche.hin.slice(0, 7) })}`)]);
+    const m = !fsuche.einfach && fmitte.hin && fmitte.rueck > fmitte.hin
+      ? fetch(`${D.live}/matrix?${new URLSearchParams({ von: fsuche.von, hin: fmitte.hin < heute() ? heute() : fmitte.hin, zurueck: fmitte.rueck })}`).catch(() => null) : Promise.resolve(null);
+    const [r, k, mm] = await Promise.all([fetch(`${D.live}/fluege?${p}`), fetch(`${D.live}/kalender?${new URLSearchParams({ von: fsuche.von, monat: fsuche.hin.slice(0, 7) })}`), m]);
+    if (mm && mm.ok) { const md = await mm.json(); for (const q of md.paare || []) flive.paare.set(`${md.von}|${q.hin}|${q.zurueck}`, q); }
     if (schluessel !== flugSchluessel()) return;
     const d = r.ok ? await r.json() : { tarife: [] };
     flive.tarife = d.tarife || []; flive.zeit = d.zeit || new Date().toISOString();
@@ -2266,7 +2370,7 @@ async function flugLive() {
     flive.fehler = '';
   } catch (_) { flive.fehler = 'nicht erreichbar'; }
   flive.laeuft = false;
-  flugModus(); flugListe(); flugKalender();
+  flugModus(); flugMatrix(); flugTermine(); flugListe(); flugKalender();
 }
 
 function flugModus() {
@@ -2281,11 +2385,112 @@ function flugModus() {
       : 'Für genau deine Daten hat Aviasales gerade keinen gespeicherten Preis. Die Anbieter oben suchen live.'));
 }
 
+// cheapest known price per person for exactly this pair of days: live first, then the stored fares
+function paarPreis(hin, rueck) {
+  let best = null;
+  const live = flive.paare.get(`${fsuche.von}|${hin}|${rueck}`);
+  if (live) best = { preis: live.preis, umstiege: live.umstiege, quelle: 'Aviasales', live: true };
+  for (const f of FLUEGE) if (f.von === fsuche.von && f.hin === hin && f.zurueck === rueck && (!best || f.preis < best.preis))
+    best = { preis: f.preis, umstiege: f.umstiege, quelle: f.quelle, zeit: f.t, stufe: f.stufe };
+  return best;
+}
+
+function paarWaehlen(hin, rueck) {
+  fsuche.hin = hin; fsuche.rueck = rueck; fsuche.einfach = false;
+  flugFormularSetzen(); adresseSchreiben(); flugZeichnen(); flugLive();
+}
+
+function flugMatrix() {
+  const box = $('f-matrix-box');
+  box.hidden = fsuche.einfach;
+  if (fsuche.einfach) return;
+  if (!istTag(fmitte.hin) || !istTag(fmitte.rueck) || fmitte.rueck <= fmitte.hin) { fmitte.hin = fsuche.hin; fmitte.rueck = fsuche.rueck; }
+  const versatz = [-3, -2, -1, 0, 1, 2, 3];
+  const hinTage = versatz.map(d => plusTage(fmitte.hin, d)).filter(t => t >= heute());
+  const rueckTage = versatz.map(d => plusTage(fmitte.rueck, d));
+  const zellen = new Map();
+  for (const h of hinTage) for (const r of rueckTage) if (r > h) { const p = paarPreis(h, r); if (p) zellen.set(`${h}|${r}`, p); }
+  const preise = [...zellen.values()].map(p => p.preis);
+  const min = preise.length ? Math.min(...preise) : 0;
+  const tab = $('f-matrix');
+  tab.replaceChildren();
+  const kopf = el('thead'), zeile = el('tr');
+  zeile.append(el('th', 'ecke', 'Hin ↓ / Rück →'));
+  const kurz = t => { const d = datum(t); return [d.toLocaleDateString('de-DE', { weekday: 'short', timeZone: 'UTC' }), d.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric', timeZone: 'UTC' })]; };
+  for (const r of rueckTage) { const [wt, tag] = kurz(r); const th = el('th'); th.append(el('b', null, tag), document.createTextNode(wt)); zeile.append(th); }
+  kopf.append(zeile); tab.append(kopf);
+  const koerper = el('tbody');
+  for (const h of hinTage) {
+    const tr = el('tr'), [wt, tag] = kurz(h), th = el('th');
+    th.append(el('b', null, tag), document.createTextNode(wt));
+    tr.append(th);
+    for (const r of rueckTage) {
+      const td = el('td');
+      if (r <= h) { td.className = 'nein'; td.append(el('button')); tr.append(td); continue; }
+      const p = zellen.get(`${h}|${r}`), b = el('button');
+      b.type = 'button';
+      if (p) {
+        b.append(document.createTextNode(euro(p.preis)), el('small', null, nachtWort(tageZwischen(h, r)).replace(' Nächte', ' N.').replace(' Nacht', ' N.')));
+        b.className = p.preis === min ? 'billigst' : p.preis <= min * 1.08 ? 'billig' : p.preis >= min * 1.3 ? 'teuer' : '';
+      } else { b.className = 'leer'; b.append(document.createTextNode('?'), el('small', null, 'prüfen')); }
+      if (h === fsuche.hin && r === fsuche.rueck) b.classList.add('gewaehlt');
+      b.setAttribute('aria-label', `Hinflug ${tagText(h, true)}, Rückflug ${tagText(r, true)}${p ? `, ab ${euro(p.preis)} pro Person` : ', Preis beim Anbieter prüfen'}`);
+      b.addEventListener('click', () => paarWaehlen(h, r));
+      td.append(b); tr.append(td);
+    }
+    koerper.append(tr);
+  }
+  tab.append(koerper);
+  // keep the chosen pair in view on narrow screens
+  const gewaehlt = tab.querySelector('.gewaehlt'), rolle = tab.parentElement;
+  if (gewaehlt && rolle.scrollWidth > rolle.clientWidth) rolle.scrollLeft = Math.max(0, gewaehlt.offsetLeft - rolle.clientWidth / 2 + gewaehlt.offsetWidth / 2);
+  const live = [...zellen.values()].some(p => p.live);
+  $('f-matrix-text').textContent = `Preis pro Person für Hin- und Rückflug in Economy, Hinflug und Rückflug je bis 3 Tage früher oder später. `
+    + (live ? 'Preise von Aviasales (gesehen in den letzten 48 Stunden) und Google Flights. ' : zellen.size ? 'Gespeicherte Preise von Google Flights; ' : 'Für diese Tage haben wir noch keine gespeicherten Preise; ')
+    + (live ? '' : 'Felder mit „?“ antippen und beim Anbieter live prüfen.');
+  // the chosen pair and the way to book it
+  const wahl = $('f-matrix-wahl');
+  wahl.replaceChildren();
+  const p = paarPreis(fsuche.hin, fsuche.rueck);
+  const was = el('div', 'was');
+  was.append(el('b', null, `${tagText(fsuche.hin, true)} → ${tagText(fsuche.rueck, true)}`),
+    el('span', null, p ? `ab ${euro(p.preis)} pro Person · ca. ${euro(partyPreis(p.preis))} für ${mehrzahl(reisendeZahl(), 'Person', 'Personen')}${p.umstiege != null ? ` · ${p.umstiege ? mehrzahl(p.umstiege, 'Umstieg', 'Umstiege') : 'direkt'}` : ''}`
+      : `${nachtWort(flugNaechte())} · Preis beim Anbieter`));
+  const kn = el('div', 'knoepfe'), f = flugObjekt();
+  const a1 = link('', L.googleFlights(f), 'knopf'); a1.append(document.createTextNode('Bei Google Flights buchen'), icon('pfeil'));
+  const a2 = link('', L.skyscanner(f), 'knopf zweit'); a2.append(document.createTextNode('Skyscanner'), icon('raus'));
+  const a3 = link('', L.aviasales(f, D.partner.tp), 'knopf zweit'); a3.append(document.createTextNode('Aviasales'), icon('raus'));
+  kn.append(a1, a2, a3);
+  wahl.append(was, kn);
+}
+
+// the cheapest known trips from the chosen airport, one per departure day
+function flugTermine() {
+  const box = $('f-termine-box');
+  const tage = [...flugTage().values()].filter(t => t.zurueck && t.hin >= heute()).sort((a, b) => a.preis - b.preis);
+  box.hidden = fsuche.einfach || !tage.length;
+  if (box.hidden) return;
+  const liste = $('f-termine');
+  liste.replaceChildren();
+  const min = tage[0].preis;
+  for (const t of tage.slice(0, 10).sort((a, b) => (a.hin < b.hin ? -1 : 1))) {
+    const b = el('button'); b.type = 'button';
+    b.append(el('b', null, euro(t.preis)), el('span', null, `${spanne(t.hin, t.zurueck)} · ${nachtWort(tageZwischen(t.hin, t.zurueck))}`));
+    if (t.preis <= min * 1.05) b.classList.add('billig');
+    b.setAttribute('aria-pressed', String(t.hin === fsuche.hin && t.zurueck === fsuche.rueck));
+    b.addEventListener('click', () => { fmitte.hin = t.hin; fmitte.rueck = t.zurueck; paarWaehlen(t.hin, t.zurueck); $('f-matrix-box').scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+    liste.append(b);
+  }
+  $('f-termine-text').textContent = `Die 10 günstigsten Abflugtage ab ${flughafen(fsuche.von)}, die wir gesehen haben, pro Person. Antippen übernimmt die Daten.`;
+}
+
 function flugZeichnen() {
   const n = flugNaechte();
   $('f-zusammenfassung').textContent = `${flughafen(fsuche.von)} → Bali · ${fsuche.einfach ? `${mitTag(fsuche.hin)} · nur Hinflug` : `${spanne(fsuche.hin, fsuche.rueck)} (${nachtWort(n)})`} · ${reisendeText()} · ${KLASSE[fsuche.klasse]}`;
   anbieterKnoepfe();
   flugModus();
+  flugMatrix();
+  flugTermine();
   flugListe();
   flugKalender();
   leisteSetzen();
@@ -2295,6 +2500,7 @@ function flugSuchen(ohneScroll) {
   fsuche.von = $('f-von').value || fsuche.von;
   if (!istTag(fsuche.hin) || fsuche.hin < heute()) fsuche.hin = plusTage(heute(), 1);
   if (!fsuche.einfach && (!istTag(fsuche.rueck) || fsuche.rueck <= fsuche.hin)) fsuche.rueck = plusTage(fsuche.hin, 14);
+  fmitte.hin = fsuche.hin; fmitte.rueck = fsuche.rueck;
   flugFormularSetzen();
   adresseSchreiben();
   flugZeichnen();
@@ -2407,7 +2613,11 @@ if ('IntersectionObserver' in window) {
 // static texts that depend on the data
 function texteSetzen() {
   const g = $('h-gegend');
-  for (const [id, name] of D.gegenden) { const o = el('option', null, name); o.value = id; g.append(o); }
+  for (const teil of TEILE) {
+    const gruppe = el('optgroup'); gruppe.label = teil;
+    for (const [id, name, , t] of D.gegenden) if ((t || 'Weitere') === teil) { const o = el('option', null, name); o.value = id; gruppe.append(o); }
+    g.append(gruppe);
+  }
   const amp = $('ampel-skala');
   for (const [s, farbe, text] of [['top', '#0a6b38', 'deutlich unter dem fairen Preis und unter dem üblichen Preis der Unterkunft'],
     ['sehr_gut', '#0f8a48', 'deutlich unter dem fairen Preis, günstiger als 9 von 10 ähnlichen'],
@@ -2430,7 +2640,11 @@ function texteSetzen() {
 // ---------- wiring ----------
 $('form-hotels').addEventListener('submit', e => { e.preventDefault(); suchen(); });
 $('form-fluege').addEventListener('submit', e => { e.preventDefault(); flugSuchen(); });
-$('h-gegend').addEventListener('change', () => { suche.gegend = $('h-gegend').value; filter.gewaehlt = -1; hotelFeldSetzen(); suchen(true); });
+$('h-gegend').addEventListener('change', () => {
+  suche.gegend = $('h-gegend').value; filter.gewaehlt = -1;
+  if (GEGEND[suche.gegend]) { teilGewaehlt = GEGEND[suche.gegend].teil; gegendenZeigen(); }
+  hotelFeldSetzen(); suchen(true);
+});
 $('h-sortierung').addEventListener('change', e => { filter.sortierung = e.target.value; filter.zeigen = SEITE; zeichnen(); });
 $('h-karte').addEventListener('click', () => { filter.karte = !filter.karte; zeichnen(); if (filter.karte && window.innerWidth < 1100) $('ergebnisse').scrollIntoView({ block: 'start' }); });
 $('karte-liste').addEventListener('click', () => { filter.karte = false; zeichnen(); });
