@@ -53,9 +53,11 @@ letzten 14 Tage, ohne Schlüssel) und `seite/index.html` (die bewertete Seite).
 4. Mit einem bezahlten Paket die Variable `FAIRSTAY_MODUS` auf `voll` setzen
    (3 Gegenden × 8 Anreisetage × 2 Suchen × 2 Seiten = 96 Suchen am Tag).
 
-Die Suchen haben bewusst **keinen Preisfilter**. Im ersten Lauf gab es vier Suchen mit Preisbändern; die
-Luxus-Suche ab 250 € brachte 18 von 60 teuren Villen, die Villen-Suche 18 von 259. Teure Villen waren unter
-den Vergleichen dadurch viel zu häufig, und jede normale Villa sah wie ein Schnäppchen aus. Nach jedem Lauf
+Die Suchen haben bewusst **keine Obergrenze beim Preis**. Im ersten Lauf gab es vier Suchen mit sich
+überlappenden Preisbändern; die Luxus-Suche ab 250 € brachte 18 von 60 teuren Villen, die Villen-Suche 18 von
+259. Teure Villen waren unter den Vergleichen dadurch viel zu häufig, und jede normale Villa sah wie ein
+Schnäppchen aus. Die Villen-Suche beginnt bei 50 €: ohne Untergrenze kamen fast nur Zimmer und Gästehäuser
+(6 Poolvillen unter 36 Treffern). Nach jedem Lauf
 liest `python -m fairstay einlesen` die Rohantworten der letzten 14 Tage mit dem aktuellen Leser neu ein
 (kostet keine Suche), damit Verbesserungen am Leser auch für die schon gespeicherten Unterkünfte gelten.
 

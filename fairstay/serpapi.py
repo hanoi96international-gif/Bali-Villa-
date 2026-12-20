@@ -4,10 +4,12 @@ A full run makes 2 pages of 2 searches (hotels, villas) per area and arrival day
 The small run of the GitHub workflow (1 area x 2 arrival days x 2 searches x 2 pages = 8 searches a day) fits
 the free plan.
 
-The searches have no price filter on purpose. The first run used four searches with price bands; a luxury
-search (from 250 EUR) returned 18 of 60 expensive villas while the villa search returned 18 of 259, so
-expensive villas were heavily over-represented among the comparables and every ordinary villa looked like a
-deal. Without price bands the results are Google's ranking of the whole market.
+One search per kind, without an upper price limit, so that every price level appears at its natural share.
+The first run used four searches with overlapping price bands: a luxury search (from 250 EUR) returned 18 of
+60 expensive villas while the villa search returned 18 of 259, so expensive villas were heavily
+over-represented among the comparables and every ordinary villa looked like a deal. The villa search keeps
+a lower limit: without it Google returned almost only rooms and guesthouses (6 pool villas in 36 results,
+probe of 20.12.2026).
 The parser was checked against a real response (villa search for Canggu, 19.12.2026, trimmed copy in
 tests/fixtures). What that response showed:
 - vacation rentals carry one price source each and no link per source; `link` of the property points to
@@ -39,7 +41,7 @@ NAECHTE = 3
 # rating: 8 = 4.0+ on Google's scale of 5. The segment of each result follows from its equipment.
 SUCHEN = {
     "hotels": {"rating": 8},  # hotels, guesthouses, resorts
-    "villen": {"vacation_rentals": "true", "rating": 8},
+    "villen": {"vacation_rentals": "true", "min_price": 50, "rating": 8},  # below 50 EUR nearly only rooms
 }
 SEITEN = 2  # pages per search, about 20 results each; every page counts as one search at SerpApi
 PENSION_WOERTER = ("homestay", "guest house", "guesthouse", "losmen", "hostel")

@@ -189,7 +189,8 @@ def test_serpapi_antwort_lesen():
     assert serpapi.preise_aus(prop, 3)[0] == {"Google": 141.0}
     p = serpapi.such_parameter("ubud", ANREISE, 3, "villen", "geheim", "CBI=")
     assert p["check_out_date"] == "2026-12-26" and p["vacation_rentals"] == "true" and p["next_page_token"] == "CBI="
-    assert "min_price" not in p and "max_price" not in p  # no price bands: they skew the comparables
+    assert "max_price" not in p  # no upper limit: overlapping price bands skewed the comparables
+    assert "min_price" not in serpapi.such_parameter("ubud", ANREISE, 3, "hotels", "geheim")
 
 
 def test_rohantworten_neu_einlesen(tmp_path):

@@ -31,12 +31,13 @@
   - Viele „sehr gute Preise“ waren falsch: Zimmer als ganze Villa gelistet (bis −84 %), 3-Sterne-Hotels
     gegen 4-Sterne verglichen, Luxus nach Preis (die Luxus-Suche filtert ab 250 €), und vor allem eine
     verzerrte Stichprobe (teure Villen aus der Luxus-Suche überrepräsentiert → fairer Preis zu hoch).
-  - Geändert: zwei Suchen ohne Preisfilter (hotels, villen) mit 2 Seiten (`next_page_token`); Hotels bis
+  - Geändert: zwei Suchen ohne Obergrenze (hotels; villen ab 50 €, ohne Untergrenze fast nur Zimmer: Probe
+    mit 2 Seiten am 20.12., 6 Poolvillen unter 36) mit 2 Seiten (`next_page_token`, geprüft); Hotels bis
     3 Sterne → einfach (`Unterkunft.sterne`), Vergleiche nur bis 1 Stern Abstand; über 50 % unter dem
     fairen Preis → „keine“ mit Hinweis (`ZU_GUT`), außer geprüft; Luxus nur 5 Sterne oder `kuratiert.json`
     (Angaben von Hand, beim Bewerten angewendet, Speicher hält nichts mehr fest); `einlesen` liest die
     Rohantworten mit dem aktuellen Leser neu ein (läuft im Workflow nach jedem Sammeln).
-- Offen: neuen Suchaufbau am nächsten Lauf prüfen (Probelauf mit 2 Seiten); Detail-Abfragen für den
+- Offen: Hotel-Suche ohne Preisfilter am nächsten täglichen Lauf prüfen; Detail-Abfragen für den
   Plattformvergleich (Budget); eigene Affiliate-IDs in die Links; Strandentfernung aus OpenStreetMap;
   Luxusvillen in `kuratiert.json` (nur der Nutzer oder ein Scout); Preismodell Stufe 2 nach etwa 3 Monaten
   Daten; GitHub Pages für die Seite.
