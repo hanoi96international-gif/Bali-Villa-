@@ -27,7 +27,13 @@
 **Letzter Auftrag des Nutzers:** „Weiter“ (also die Liste unten der Reihe nach). Davor: „Es muss für alles eine
 Lösung gefunden werden / Nicht anders zufrieden geben“.
 
-**Standard-Branch:** `claude/epic-knuth-66tt7j` steht auf `27c087c` (der Stand von `claude/awesome-feynman-ns267v`
+**Achtung, parallele Arbeit:** Eine zweite Session (Commits mit `session_01WHEW6R2…`) pusht direkt auf den
+Standard-Branch, zuletzt `67f7940` (14:07 UTC: Google-Flights-Links, Gegend alle 3 Tage, Gehminuten Luftlinie × 2,
+echte Kalender-Fixture). Bis `a1024bf` ist sie in diesen Branch eingearbeitet (`b198db8`), `67f7940` noch nicht:
+Es überschneidet sich mit dieser Session (Gegend-Rotation, Eichung der Gehminuten, Fixture). Vor einem Merge mit
+dem Nutzer klären, welcher Stand gilt.
+
+**Standard-Branch:** `claude/epic-knuth-66tt7j` stand zu Beginn auf `27c087c` (der Stand von `claude/awesome-feynman-ns267v`
 mit Xotelo, Flügen, Stränden; dorthin gebracht von der Session davor, die auch den Flug-Lauf um 13:35 UTC
 startete). **Die Arbeit dieser Session liegt nur auf `claude/cool-shannon-hxvpih`** (8 Commits ab `a004e23`); ob
 sie auf den Standard-Branch darf, ist gefragt und noch offen. Erst dann nutzt der tägliche Lauf sie.
