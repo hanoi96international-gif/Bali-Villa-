@@ -52,6 +52,21 @@ def _bewerten(speicher: Speicher, von_hand: Path | None,
     return xotelo.doppelte_entfernen(ergebnisse, paare), stand, lauf_start
 
 
+def zaehlen(ergebnisse: list[Ergebnis]) -> list[str]:
+    """Lines for the log: offers per source and level, and why offers stay without a rating."""
+    zeilen = []
+    for quelle in sorted({e.angebot.quelle for e in ergebnisse}):
+        teil = [e for e in ergebnisse if e.angebot.quelle == quelle]
+        stufen = Counter(e.bewertung.stufe for e in teil)
+        zeilen.append(f"{quelle}: {len(teil)} Angebote, {len({e.unterkunft.id for e in teil})} Unterkünfte ("
+                      + ", ".join(f"{STUFEN[s]} {stufen[s]}" for s in STUFEN if stufen[s]) + ")")
+    gruende = Counter(e.bewertung.hinweis.split(":")[0].split(",")[0] or "ohne Hinweis"
+                      for e in ergebnisse if e.bewertung.stufe == "keine")
+    for grund, n in gruende.most_common():
+        zeilen.append(f"keine Bewertung, {n}×: {grund}")
+    return zeilen
+
+
 def bali_heute() -> date:
     return (datetime.now(timezone.utc) + timedelta(hours=8)).date()
 
@@ -91,6 +106,8 @@ def _bewerten_und_bauen(speicher: Speicher, ausgabe: Path, demo_daten: bool, von
     zaehlung = Counter(e.bewertung.stufe for e in ergebnisse)
     print(f"{len(ergebnisse)} Angebote bewertet: " +
           ", ".join(f"{STUFEN[s]} {zaehlung[s]}" for s in STUFEN if zaehlung[s]))
+    for zeile in zaehlen(ergebnisse):
+        print("  " + zeile)
     ausgabe.mkdir(parents=True, exist_ok=True)
     datei = ausgabe / "index.html"
     # Booking.com partner id (repository variable); without it the links earn nothing
@@ -122,6 +139,8 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("--seiten", type=int, default=serpapi.SEITEN, help="Seiten je Suche, jede zählt als Suche")
     s.add_argument("--roh", help="Ordner für die Rohantworten (ohne Schlüssel, 14 Tage aufbewahrt)")
     s.add_argument("--probe", action="store_true", help="nur eine Suche, Aufbau der Antwort anzeigen")
+    s.add_argument("--reihum", action="store_true",
+                   help="von den Gegenden nur eine je Tag, reihum (mit der Sterneklasse alle 12 Paare in 12 Tagen)")
 
     e = unter.add_parser("einlesen", help="Rohantworten mit dem aktuellen Leser neu einlesen (kostet keine Suche)")
     e.add_argument("--db", default="fairstay.sqlite")
@@ -248,6 +267,8 @@ def main(argv: list[str] | None = None) -> None:
         return
 
     gegenden = [g for g in args.gegenden.split(",") if g]
+    if args.reihum:
+        gegenden = serpapi.reihum(gegenden, bali_heute())
     roh = Path(args.roh) if args.roh else None
     if args.probe:
         jetzt = datetime.now()

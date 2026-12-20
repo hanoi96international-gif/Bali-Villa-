@@ -316,6 +316,17 @@ def test_straende_zweite_quelle(tmp_path):
     assert not (tmp_path / "x.json").exists()
 
 
+def test_gegend_und_klasse_reihum():
+    gegenden = ["canggu", "seminyak", "uluwatu", "ubud"]
+    paare = set()
+    for i in range(12):
+        tag = date(2026, 12, 20) + timedelta(days=i)
+        [gegend] = serpapi.reihum(gegenden, tag)
+        paare.add((gegend, serpapi.such_parameter(gegend, ANREISE, 3, "hotels", "k", heute=tag)["hotel_class"]))
+    assert len(paare) == 12  # every area with every class once in 12 days
+    assert serpapi.such_parameter("seminyak", ANREISE, 3, "villen", "k")["q"] == "Seminyak, Bali"
+
+
 def test_hotelklasse_reihum():
     p1 = serpapi.such_parameter("canggu", ANREISE, 3, "hotels", "k", heute=date(2026, 12, 20))
     p2 = serpapi.such_parameter("canggu", ANREISE, 3, "hotels", "k", heute=date(2026, 12, 21))

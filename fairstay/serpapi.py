@@ -36,7 +36,7 @@ from typing import Callable
 from .modell import Angebot, Unterkunft
 
 URL = "https://serpapi.com/search.json"
-GEGENDEN = {"canggu": "Canggu, Bali", "uluwatu": "Uluwatu, Bali", "ubud": "Ubud, Bali"}
+GEGENDEN = {"canggu": "Canggu, Bali", "seminyak": "Seminyak, Bali", "uluwatu": "Uluwatu, Bali", "ubud": "Ubud, Bali"}
 ANREISE_TAGE = (0, 1, 2, 3, 5, 7, 10, 14)
 NAECHTE = 3
 # rating: 8 = 4.0+ on Google's scale of 5. The segment of each result follows from its equipment.
@@ -48,6 +48,14 @@ SEITEN = 2  # pages per search, about 20 results each; every page counts as one 
 # The hotel search asks one hotel class a day, in turn: the prices of most hotels come from Xotelo, which does
 # not know the class, and every Google answer adds the class of about 20 hotels (matched by name and place).
 KLASSEN = ("2,3", "4", "5")
+# The small daily run asks one area a day, in turn (reihum): with 4 areas and 3 classes every pair comes once
+# in 12 days. On 20.12.2026 Google had matched 21 of 63 TripAdvisor hotels in Canggu, none in the other areas,
+# and 256 of 290 TripAdvisor offers waited for a class.
+
+
+def reihum(gegenden: list[str], heute: date) -> list[str]:
+    """Today's area of the list."""
+    return [gegenden[heute.toordinal() % len(gegenden)]] if gegenden else []
 PENSION_WOERTER = ("homestay", "guest house", "guesthouse", "losmen", "hostel")
 ZAHLWOERTER = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8}
 # "3BR", "3 BDR", "Three-Bedroom", "2 Bed Villa"

@@ -52,6 +52,7 @@ def _unterkuenfte(rng: random.Random) -> list[tuple[Unterkunft, float]]:
                 blick=rng.random() < 0.3,
                 luxus=segment == "luxus",
                 geprueft=rng.random() < 0.2,
+                sterne=4 if art == "hotel" else None,  # hotels without a class get no rating
             )
             preis = basis * GEGENDEN[gegend] * 1.3 ** (sz - 1)
             if strand:

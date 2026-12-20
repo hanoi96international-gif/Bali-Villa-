@@ -28,10 +28,16 @@ ist nur noch der Ausweg.
 23.12.2026: ZIN Canggu 72 € bei Agoda über Xotelo, 89 € bei Google. Deshalb vergleicht die Bewertung einen
 Preis nur mit Preisen derselben Quelle, und die Karten sagen es dazu.
 
-**Hotelsterne:** Tripadvisors Liste nennt keine Sterne. Ein Hotel aus Xotelo wird deshalb erst bewertet, wenn
-Google (dieselbe Unterkunft, erkannt an Name und Lage) oder `kuratiert.json` seine Klasse kennt; vorher zeigt die
-Seite nur seine Preise je Buchungsseite. Die Google-Hotelsuche fragt jeden Tag eine andere Klasse ab
-(2–3, 4, 5 Sterne), so kommen täglich rund 20 Hotels mit Sternen dazu.
+**Hotelsterne:** Tripadvisors Liste nennt keine Sterne (Xotelo auch nicht). Ein Hotel wird deshalb erst bewertet,
+wenn Google (dieselbe Unterkunft, erkannt an Name und Lage) oder `kuratiert.json` seine Klasse kennt; vorher
+zeigt die Seite nur seine Preise je Buchungsseite. Das gilt seit 20.12.2026 auch für Hotels aus Google ohne
+Klasse: Unter 23 „sehr guten Preisen“ waren drei solche gegen 4-Sterne-Hotels („Canggu Beach Inn - Loft“ für
+28 €). Die Google-Hotelsuche fragt jeden Tag eine andere Gegend und eine andere Klasse ab (2–3, 4, 5 Sterne),
+in 12 Tagen jedes Paar einmal; einmal bekannte Sterne bleiben gespeichert. Stand 20.12.2026: In Canggu kannte
+Google 21 von 63 Hotels aus Tripadvisors Liste (alle 21 Paare richtig), in den anderen Gegenden noch keins.
+
+**Noten** zählen erst ab 10 Bewertungen, für die Vergleichsgruppe wie für die Korrektur des fairen Preises: Eine
+10 von drei Gästen hob sonst den fairen Preis so wie eine 10 von dreihundert.
 
 **Was aus Tripadvisors Liste nicht bewertet wird** (gefunden an einem Lauf mit 200 Unterkünften in Canggu und
 Uluwatu, 20.12.2026; vorher waren 9 von 162 Karten „sehr gute Preise“, die meisten davon falsch):
@@ -148,7 +154,9 @@ letzten 14 Tage, ohne Schlüssel) und `seite/index.html` (die bewertete Seite).
      morgen, in 3 Tagen oder in einer Woche (etwa 25 Minuten, weil der Lauf den Gratis-Dienst schont;
      Variable `FAIRSTAY_XOTELO_ANREISE`, Standard `1,3,7`).
    - **SerpApi** (8 Suchen am Tag, rund 250 im Monat, passt ins Gratis-Paket; jeder Lauf von Hand zählt mit):
-     Canggu, Hotels einer Sterneklasse und Villen mit je 2 Seiten (4 Suchen), die 2 besten Angebote einzeln
+     eine Gegend am Tag reihum (Canggu, Seminyak, Uluwatu, Ubud), Hotels einer Sterneklasse und Villen mit
+     je 2 Seiten (4 Suchen; so kennt die Seite nach 12 Tagen jede Gegend mit jeder Klasse einmal und kann die
+     Hotels aus Tripadvisors Liste bewerten), die 2 besten Angebote einzeln
      prüfen (2 Suchen), Google-Flights-Preiskalender für 2 Abflughäfen, reihum (2 Suchen; Reisen zu 14 Tagen,
      jeder dritte Kalender zu 21 Tagen).
    - **Travelpayouts** (kostenlos, nur mit `TRAVELPAYOUTS_TOKEN`): Flüge von allen Abflughäfen, 3 Monate.
@@ -159,7 +167,7 @@ letzten 14 Tage, ohne Schlüssel) und `seite/index.html` (die bewertete Seite).
    `FAIRSTAY_ABFLUG` (Standard `FRA,MUC,BER,DUS,HAM,VIE,ZRH`), `FAIRSTAY_XOTELO_GEGENDEN`,
    `FAIRSTAY_XOTELO_ANZAHL`.
 4. Mit einem bezahlten Paket die Variable `FAIRSTAY_MODUS` auf `voll` setzen
-   (3 Gegenden × 8 Anreisetage × 2 Suchen × 2 Seiten = 96 Suchen am Tag, dazu die Prüfungen).
+   (4 Gegenden × 8 Anreisetage × 2 Suchen × 2 Seiten = 128 Suchen am Tag, dazu die Prüfungen).
 5. Von Hand: Modus **pruefen** prüft nur die besten Angebote des letzten Laufs, **xotelo** holt nur die
    Preise von Xotelo (keine Suche), **fluege** nur die Flüge, **seite** baut nur die Seite neu (keine Suche).
 

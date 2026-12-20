@@ -140,6 +140,20 @@ def test_zu_gut_um_wahr_zu_sein():
     assert modell.bewerten(villa, _angebot("v99", 60), fair, None).stufe == "sehr_gut"
 
 
+def test_noten_erst_ab_zehn_bewertungen():
+    preise = [130, 135, 138, 140, 142, 145, 148, 149, 151, 152]
+    andere = [(_villa(i, bewertung=8.6), _angebot(f"v{i}", p)) for i, p in enumerate(preise)]
+    viele = modell.fairer_preis(_villa(98, bewertung=10.0), modell.vergleichsgruppe(_villa(98), andere))
+    wenige = modell.fairer_preis(_villa(99, bewertung=10.0, anzahl_bewertungen=3),
+                                 modell.vergleichsgruppe(_villa(99), andere))
+    assert any("bessere Bewertung" in k for k, _ in viele.korrekturen)
+    assert not any("Bewertung" in k for k, _ in wenige.korrekturen)
+    # comparables with three reviews do not count their 10 either
+    neu = [(_villa(i, bewertung=10.0, anzahl_bewertungen=3), a) for (v, a), i in zip(andere, range(10))]
+    assert not any("Bewertung" in k for k, _ in
+                   modell.fairer_preis(_villa(97, bewertung=8.0), modell.vergleichsgruppe(_villa(97), neu)).korrekturen)
+
+
 def test_hotels_nach_sternen():
     hotel = _villa(1, art="hotel", pool="gemeinsam", sterne=3, schlafzimmer=1)
     assert hotel.segment == "einfach"
@@ -149,9 +163,10 @@ def test_hotels_nach_sternen():
     andere = [(vier, _angebot("v4", 50)),
               (_villa(5, art="hotel", pool="gemeinsam", sterne=5, schlafzimmer=1, luxus=False), _angebot("v5", 90)),
               (_villa(6, art="hotel", pool="gemeinsam", schlafzimmer=1), _angebot("v6", 60))]
-    # a 4-star hotel is compared with 5-star (one class apart) and unknown, never with 2-star
+    # a 4-star hotel is compared with 5-star (one class apart), never with 2-star or a hotel of unknown class
     zwei = _villa(7, art="hotel", pool="gemeinsam", sterne=2, schlafzimmer=1)
-    assert [v.id for v, _ in modell.vergleichsgruppe(vier, andere + [(zwei, _angebot("v7", 20))])] == ["v6", "v5"]
+    assert [v.id for v, _ in modell.vergleichsgruppe(vier, andere + [(zwei, _angebot("v7", 20))])] == ["v5"]
+    assert "Hotelklasse" in modell.ohne_vergleich(_villa(3, art="hotel", pool="gemeinsam"), _angebot("v3", 60))
 
 
 def test_serpapi_antwort_lesen():

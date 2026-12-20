@@ -157,6 +157,12 @@ class Bewertung:
         return STUFEN[self.stufe]
 
 
+def _note(u: Unterkunft) -> float | None:
+    """The guest rating where it says something: from MIN_BEWERTUNGEN reviews on. A 10 from three guests
+    moved the fair price of a guesthouse like a 10 from three hundred (Uluwatu, 20.12.2026)."""
+    return u.bewertung if u.anzahl_bewertungen >= MIN_BEWERTUNGEN else None
+
+
 def _distanz(u: Unterkunft, v: Unterkunft) -> float | None:
     """How different v is from u; None when v is not a valid comparable."""
     if u.id == v.id or u.segment != v.segment or u.pool != v.pool:
@@ -170,8 +176,8 @@ def _distanz(u: Unterkunft, v: Unterkunft) -> float | None:
         return None
     d = 2.0 * abs(u.schlafzimmer - v.schlafzimmer) + 1.5 * sterne
     d += 0.0 if u.gegend == v.gegend else 1.0
-    if u.bewertung is not None and v.bewertung is not None:
-        d += abs(u.bewertung - v.bewertung) / 0.5
+    if _note(u) is not None and _note(v) is not None:
+        d += abs(_note(u) - _note(v)) / 0.5
     if u.strand_minuten and v.strand_minuten:
         d += abs(math.log2(u.strand_minuten / v.strand_minuten))
     return d
@@ -196,14 +202,19 @@ def vergleichsgruppe(u: Unterkunft, kandidaten: list[tuple[Unterkunft, Angebot]]
 
 
 def ohne_vergleich(u: Unterkunft, a: Angebot) -> str | None:
-    """Why an offer of TripAdvisor's list can neither be rated nor be a comparable, or None.
+    """Why an offer can neither be rated nor be a comparable, or None.
 
     A hotel without known stars: a guesthouse-like 2-star and a 5-star resort would be compared as equals,
-    until Google or a hand-made fact gives its class. A villa of unknown size: the price may be a room."""
-    if a.quelle != "xotelo" or u.luxus:
+    until Google or a hand-made fact gives its class. This holds for Google's hotels too: of 23 "very good
+    prices" of 20.12.2026, three were hotels without a class against 4-star hotels ("Canggu Beach Inn - Loft"
+    28 EUR, "... - Double Room" 30 EUR). A villa of unknown size (only TripAdvisor's list): the price may be
+    a room."""
+    if u.luxus:
         return None
     if u.art == "hotel" and u.sterne is None:
         return "Hotelklasse noch unbekannt, ohne sie gibt es keinen fairen Vergleich"
+    if a.quelle != "xotelo":
+        return None
     if u.art == "villa" and u.groesse_unbekannt:
         return ("Größe unbekannt: Tripadvisor nennt den günstigsten Preis der Anlage, oft für ein Zimmer, "
                 "ohne Zahl der Schlafzimmer gibt es keinen fairen Vergleich")
@@ -244,9 +255,9 @@ def fairer_preis(u: Unterkunft, gruppe: list[tuple[Unterkunft, float]]) -> Faire
         if abs(aenderung) >= 0.01:
             korrekturen.append((mit if eigen else ohne, aenderung))
 
-    noten = [v.bewertung for v in andere if v.bewertung is not None]
-    if u.bewertung is not None and noten:
-        aenderung = max(-0.06, min(0.06, 0.03 * (u.bewertung - statistics.median(noten))))
+    noten = [_note(v) for v in andere if _note(v) is not None]
+    if _note(u) is not None and noten:
+        aenderung = max(-0.06, min(0.06, 0.03 * (_note(u) - statistics.median(noten))))
         if abs(aenderung) >= 0.005:
             wort = "bessere" if aenderung > 0 else "schlechtere"
             korrekturen.append((f"{wort} Bewertung als die Vergleiche", aenderung))

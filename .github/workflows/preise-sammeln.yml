@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       modus:
-        description: "probe = 2 Suchen zum Prüfen · klein = täglicher Lauf (8 Suchen, passt ins Gratis-Paket) · voll = 96 Suchen + Prüfung · pruefen = nur die besten Angebote prüfen · xotelo = nur Xotelo (0 Suchen) · fluege = nur Flüge · seite = nur Seite neu bauen (0 Suchen)"
+        description: "probe = 2 Suchen zum Prüfen · klein = täglicher Lauf (8 Suchen, passt ins Gratis-Paket) · voll = 128 Suchen + Prüfung · pruefen = nur die besten Angebote prüfen · xotelo = nur Xotelo (0 Suchen) · fluege = nur Flüge · seite = nur Seite neu bauen (0 Suchen)"
         type: choice
         options: [probe, klein, voll, pruefen, xotelo, fluege, seite]
         default: probe
@@ -44,7 +44,8 @@ jobs:
       MODUS: ${{ github.event_name == 'push' && 'seite' || inputs.modus || vars.FAIRSTAY_MODUS || 'klein' }}
       # Booking.com partner id (repository variable); without it the links earn nothing
       FAIRSTAY_BOOKING_AID: ${{ vars.FAIRSTAY_BOOKING_AID }}
-      # small run at SerpApi: days until arrival (4 searches each: hotels of one class and villas, 2 pages),
+      # small run at SerpApi: one area a day in turn, days until arrival (4 searches each: hotels of one class
+      # and villas, 2 pages),
       # checks of the best offers (1 search each) and Google Flights price calendars (1 search each, the
       # airports in turn): 4 + 2 + 2 = 8 a day, about the 250 of SerpApi's free plan in a month.
       ANREISETAGE: ${{ vars.FAIRSTAY_ANREISETAGE || '3' }}
@@ -92,7 +93,7 @@ jobs:
           if [ -z "$SERPAPI_KEY" ]; then echo "Secret SERPAPI_KEY fehlt"; exit 1; fi
           case "$MODUS" in
             probe)   python -m fairstay sammeln --probe --gegenden canggu --roh daten/roh ;;
-            klein)   python -m fairstay sammeln --db daten/fairstay.sqlite --roh daten/roh --gegenden canggu --anreisetage "$ANREISETAGE" ;;
+            klein)   python -m fairstay sammeln --db daten/fairstay.sqlite --roh daten/roh --gegenden "$XOTELO_GEGENDEN" --reihum --anreisetage "$ANREISETAGE" ;;
             voll)    python -m fairstay sammeln --db daten/fairstay.sqlite --roh daten/roh ;;
             pruefen) ;;
           esac
