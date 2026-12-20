@@ -918,6 +918,7 @@ footer button { border: 0; background: none; color: #fff; text-decoration: under
     <details><summary>Sind die Preise mit Steuern?</summary><p>Ja, wir zeigen den Gesamtpreis für deinen Aufenthalt. Viele Seiten nennen in Vergleichen Preise ohne Bali-Steuer und Service (21 %); die rechnen wir dazu. Der Endpreis steht beim Anbieter.</p></details>
     <details><summary>Woher kommen die Fotos?</summary><p>Von Tripadvisor und Google Hotels, wo die Unterkünfte sie zeigen. Wir laden sie erst, wenn du zustimmst, weil dein Browser sie dann direkt von dort holt. Ohne Zustimmung zeigen wir gezeichnete Bilder der Gegend.</p></details>
     <details><summary>Verdient FairStay an den Links?</summary><p id="frage-geld"></p></details>
+    <details><summary>Was speichert FairStay über mich?</summary><p id="frage-daten"></p></details>
     <details><summary>Warum keine Preise von Airbnb?</summary><p>Airbnb bietet keine offene Schnittstelle für Vergleichsseiten und verbietet das automatische Auslesen seiner Seiten. Deshalb öffnet der Knopf „Bei Airbnb ansehen“ über der Liste Airbnbs eigene Suche mit allem, was du hier gewählt hast: Gegend, Daten, Gäste, Schlafzimmer, Pool und Budget. Bei jeder Villa führt „Ähnliche bei Airbnb“ zu ganzen Häusern rund um diese Villa. Die meisten Villen auf Bali stehen zudem auch bei Booking.com, Agoda oder Expedia: deren Preise vergleichen wir hier.</p></details>
   </section>
 </main>
@@ -3358,6 +3359,13 @@ function texteSetzen() {
   $('frage-geld').textContent = D.partner.booking || D.partner.tp
     ? 'Ja, manche Links sind Partnerlinks: Bucht jemand darüber, bekommt FairStay eine Provision. Der Preis für dich bleibt gleich, und an der Bewertung und Reihenfolge ändert das nichts.'
     : 'Derzeit nicht: Die Links sind normale Links ohne Provision. Kommen später Partnerlinks dazu, kennzeichnen wir sie; an Bewertung und Reihenfolge ändern sie nichts.';
+  $('frage-daten').textContent = 'Nichts auf einem eigenen Server: FairStay hat keine Konten, setzt keine Cookies und misst keine Besuche. '
+    + 'Dein Reiseplan, die Checkliste und deine Wahl zu den Fotos bleiben nur in diesem Browser (lokaler Speicher); löschen kannst du sie mit „Neu anfangen“ oder in den Einstellungen des Browsers. '
+    + 'Einen Reiseplan teilst du als Link: Der Plan steckt dann in der Adresse, wer den Link hat, sieht ihn. '
+    + 'Die Seite liegt bei GitHub Pages; GitHub erhält dabei wie jeder Webserver technische Daten wie deine IP-Adresse. '
+    + 'Fotos lädt dein Browser erst nach deiner Zustimmung direkt von Google und Tripadvisor. '
+    + (D.live ? 'Für Live-Preise schickt die Seite Reisedaten und Personenzahl (keine Namen) an unseren Vermittler bei Cloudflare, der die Buchungsseiten fragt. ' : '')
+    + 'Tippst du auf einen Link zu einem Anbieter, gelten dort dessen Regeln.';
   $('fuss-quellen').textContent = 'Unterkünfte: Preisvergleich von Tripadvisor (über den Dienst Xotelo; Agoda, Booking.com, Expedia, Trip.com und weitere, meist ohne Steuern, wir rechnen 21 % dazu) und Google Hotels (mit Steuern). '
     + 'Flüge: Google Flights und Aviasales. ' + (D.strand_quelle ? `Strände und Karte: ${D.strand_quelle}. ` : '')
     + (D.partner.booking || D.partner.tp ? 'Partnerlinks sind gekennzeichnet; der Preis bleibt gleich.' : 'Ohne Partnerlinks: FairStay verdient an keinem Link.');
