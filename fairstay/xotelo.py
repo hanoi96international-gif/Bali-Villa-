@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Callable
 
 from .modell import Angebot, Unterkunft
-from .serpapi import NAECHTE, ZAHLWOERTER, ZIMMER_IM_NAMEN, roh_aufraeumen
+from .serpapi import NAECHTE, PENSION_WOERTER, ZAHLWOERTER, ZIMMER_IM_NAMEN, roh_aufraeumen
 from .strand import meter
 
 URL = "https://data.xotelo.com/api/"
@@ -39,9 +39,17 @@ ORTE = {"canggu": "g311298", "seminyak": "g469404", "uluwatu": "g1380108", "ubud
 PRO_GEGEND = 100  # properties per area and run, by TripAdvisor's "best value"
 PAUSE = 1.0  # seconds between two requests
 MAX_FEHLER = 5  # consecutive failed requests: the service is down or refuses, stop the run
-PENSIONEN = {"guest house", "hostel", "bed and breakfast", "inn", "lodge", "specialty b&b", "specialty inn",
+# The floor of Google's hotel search (rating 8 = 4.0 of 5). Without it poorly rated places look like deals:
+# "Pondok Indah Bungalow Bingin", rated 2.8 of 5, came out 43 % below the guesthouses around (20.12.2026).
+MIN_NOTE = 8.0
+PENSIONEN = {"guest house", "bed and breakfast", "inn", "lodge", "specialty b&b", "specialty inn",
              "homestay", "farm stay"}
 VILLEN = {"villa", "vacation rental"}
+# TripAdvisor's type is the owner's choice: "Serenity Eco Guesthouse", "Oasis Bungalows" and "The Pande Hill
+# Homestay" are listed as villas (seen 20.12.2026). The name wins.
+PENSION_IM_NAMEN = re.compile(r"\b(home ?stay|guest ?house|losmen|bungalows?|pondok)\b", re.I)
+# Hostels are left out: their rate is often a bed in a dormitory, not a room for two
+HOSTEL = re.compile(r"\b(hostel|dorm|dormitory)s?\b", re.I)
 
 Abruf = Callable[[str, dict], dict]
 
@@ -65,14 +73,19 @@ def _zimmer(name: str) -> int:
 
 
 def unterkunft_aus(eintrag: dict, gegend: str) -> Unterkunft | None:
-    """A property of the list. Pool and hotel class are not in it: villas count as having their own pool
-    (nearly all villas on Bali do), hotels and resorts a shared one, guesthouses none. A matching property
-    of Google Hotels later brings the stars and the pool from there (abgleich)."""
+    """A property of the list, or None for a hostel. Pool and hotel class are not in it: villas count as
+    having their own pool (nearly all villas on Bali do), hotels and resorts a shared one, guesthouses none.
+    A matching property of Google Hotels later brings the stars from there (abgleich). A villa without the
+    number of bedrooms in its name is of unknown size: TripAdvisor's rate is the cheapest unit, at villa
+    resorts like "Kubudiuma Villas" (22 EUR) a room, at "Villa Teresa" (863 EUR) the whole house."""
     name, key = (eintrag.get("name") or "").strip(), (eintrag.get("key") or "").strip()
     if not name or not re.fullmatch(r"g\d+-d\d+", key):
         return None
     typ = (eintrag.get("accommodation_type") or "").strip().lower()
-    if typ in PENSIONEN:
+    if typ == "hostel" or HOSTEL.search(name):
+        return None
+    zimmer = ZIMMER_IM_NAMEN.search(name)
+    if typ in PENSIONEN or PENSION_IM_NAMEN.search(name) or any(w in name.lower() for w in PENSION_WOERTER):
         art, pool = "pension", "keiner"
     elif typ in VILLEN:
         art, pool = "villa", "eigener"
@@ -88,6 +101,7 @@ def unterkunft_aus(eintrag: dict, gegend: str) -> Unterkunft | None:
         gegend=gegend,
         art=art,
         schlafzimmer=_zimmer(name) if art == "villa" else 1,
+        groesse_unbekannt=art == "villa" and zimmer is None,
         pool=pool,
         bewertung=round(note * 2, 1) if isinstance(note, (int, float)) and note > 0 else None,
         anzahl_bewertungen=int(anzahl) if isinstance(anzahl, (int, float)) else 0,
@@ -117,7 +131,8 @@ def preise_aus(antwort: dict) -> dict[str, float]:
 def sammeln(speicher, gegenden: list[str], anreise_tage: tuple[int, ...], jetzt: datetime | None = None,
             pro_gegend: int = PRO_GEGEND, abruf: Abruf = http_abruf, protokoll: Callable[[str], None] = print,
             roh: Path | None = None, pause: float = PAUSE, warten: Callable[[float], None] = time.sleep) -> int:
-    """List the properties of each area, then ask the rates of each for every arrival day."""
+    """List the properties of each area, then ask the rates of each for every arrival day: only properties
+    rated 4.0 of 5 and better, without hostels."""
     jetzt = jetzt or datetime.now()
     gezaehlt, fehler_folge = 0, 0
 
@@ -155,7 +170,7 @@ def sammeln(speicher, gegenden: list[str], anreise_tage: tuple[int, ...], jetzt:
             if len(neu) < 100:
                 break
         eintraege = [(e, unterkunft_aus(e, gegend)) for e in liste]
-        eintraege = [(e, u) for e, u in eintraege if u is not None]
+        eintraege = [(e, u) for e, u in eintraege if u is not None and (u.bewertung or 0) >= MIN_NOTE]
         for _, u in eintraege:
             speicher.unterkunft(u)
         for tage in anreise_tage:
@@ -232,10 +247,13 @@ def abgleich(unterkuenfte: dict[str, Unterkunft]) -> dict[str, str]:
 def anreichern(unterkuenfte: dict[str, Unterkunft], paare: dict[str, str]) -> dict[str, Unterkunft]:
     """A TripAdvisor property takes what Google knows and TripAdvisor's list does not: hotel class, staff,
     the walk to the beach. Kind, pool and bedrooms stay: TripAdvisor's rate is for the cheapest unit of the
-    property, while Google often lists one particular villa of it."""
+    property, while Google often lists one particular villa of it. Only a "villa" of unknown size that Google
+    knows as a hotel with stars becomes a hotel: a villa resort, priced like a hotel by its cheapest unit."""
     ergebnis = dict(unterkuenfte)
     for ta, g in paare.items():
         u, v = unterkuenfte[ta], unterkuenfte[g]
+        if u.art == "villa" and u.groesse_unbekannt and v.art == "hotel" and v.sterne is not None:
+            u = replace(u, art="hotel")
         ergebnis[ta] = replace(u, sterne=v.sterne if v.sterne is not None else u.sterne,
                                luxus=u.luxus or v.luxus, personal=u.personal or v.personal,
                                strand_minuten=u.strand_minuten if u.strand_minuten is not None else v.strand_minuten)

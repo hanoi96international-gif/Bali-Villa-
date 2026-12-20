@@ -31,6 +31,18 @@ Google (dieselbe Unterkunft, erkannt an Name und Lage) oder `kuratiert.json` sei
 Seite nur seine Preise je Buchungsseite. Die Google-Hotelsuche fragt jeden Tag eine andere Klasse ab
 (2–3, 4, 5 Sterne), so kommen täglich rund 20 Hotels mit Sternen dazu.
 
+**Was aus Tripadvisors Liste nicht bewertet wird** (gefunden an einem Lauf mit 200 Unterkünften in Canggu und
+Uluwatu, 20.12.2026; vorher waren 9 von 162 Karten „sehr gute Preise“, die meisten davon falsch):
+- **Villen ohne Größe:** Tripadvisors „Villa“ ist oft eine Villen-Anlage, der Preis gilt für die günstigste
+  Einheit. „Kubudiuma Villas“ für 22 € ist ein Zimmer, „Villa Teresa“ für 863 € ein ganzes Haus. Eine Villa wird
+  nur bewertet, wenn der Name die Schlafzimmer nennt („3BR“); kennt Google sie als Hotel mit Sternen, zählt sie
+  als Hotel.
+- **Der Name gilt vor der Art:** „Serenity Eco Guesthouse“, „Oasis Bungalows“ oder „The Pande Hill Homestay“
+  stehen bei Tripadvisor als Villa, die Seite führt sie als Pension.
+- **Hostels** fehlen ganz: Ihr Preis gilt oft für ein Bett im Schlafsaal.
+- **Schwach bewertete Unterkünfte** (unter 4,0 von 5) fehlen wie bei der Google-Suche. Ein Bungalow mit 2,8 von 5
+  lag sonst 43 % unter den Pensionen ringsum und sah wie ein Schnäppchen aus.
+
 **Verworfen, mit Grund (Stand 20.12.2026):** Amadeus Self-Service (am 17.7.2026 eingestellt), Hotellook von
 Travelpayouts (20.10.2025 eingestellt), Kiwi.com Tequila (seit 2024 nur auf Einladung), liteAPI/Nuitée (Suchen nur
 gratis, solange auch gebucht wird), Booking.com Demand API (nur für Managed Affiliate Partner mit Vertrag), Agoda

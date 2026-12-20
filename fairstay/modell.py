@@ -76,6 +76,9 @@ class Unterkunft:
     gegend: str
     art: str  # "pension" (homestay, guesthouse), "hotel" or "villa"
     schlafzimmer: int = 1
+    # TripAdvisor's "villa" is often a villa resort priced by its cheapest unit, a room or a small villa:
+    # without the number of bedrooms in the name it is neither rated nor a comparable
+    groesse_unbekannt: bool = False
     pool: str = "keiner"  # "eigener", "gemeinsam" or "keiner"
     strand_minuten: float | None = None  # walking minutes to the beach
     strand_geschaetzt: bool = False  # the minutes are an estimate from the map (straight line), not a route
@@ -182,7 +185,7 @@ def vergleichsgruppe(u: Unterkunft, kandidaten: list[tuple[Unterkunft, Angebot]]
             continue  # refundable and non-refundable offers are compared separately
         if quelle is not None and a.quelle != quelle:
             continue  # with or without taxes: only prices of one source are comparable
-        if ohne_klasse(v, a):
+        if ohne_vergleich(v, a):
             continue
         d = _distanz(u, v)
         if d is not None:
@@ -191,11 +194,19 @@ def vergleichsgruppe(u: Unterkunft, kandidaten: list[tuple[Unterkunft, Angebot]]
     return [(v, p) for _, v, p in treffer[:MAX_VERGLEICHE]]
 
 
-def ohne_klasse(u: Unterkunft, a: Angebot) -> bool:
-    """A hotel from TripAdvisor's list without known stars: a guesthouse-like 2-star and a 5-star resort would
-    be compared as equals, so it is neither rated nor a comparable until Google or a hand-made fact gives
-    its class."""
-    return a.quelle == "xotelo" and u.art == "hotel" and u.sterne is None and not u.luxus
+def ohne_vergleich(u: Unterkunft, a: Angebot) -> str | None:
+    """Why an offer of TripAdvisor's list can neither be rated nor be a comparable, or None.
+
+    A hotel without known stars: a guesthouse-like 2-star and a 5-star resort would be compared as equals,
+    until Google or a hand-made fact gives its class. A villa of unknown size: the price may be a room."""
+    if a.quelle != "xotelo" or u.luxus:
+        return None
+    if u.art == "hotel" and u.sterne is None:
+        return "Hotelklasse noch unbekannt, ohne sie gibt es keinen fairen Vergleich"
+    if u.art == "villa" and u.groesse_unbekannt:
+        return ("Größe unbekannt: Tripadvisor nennt den günstigsten Preis der Anlage, oft für ein Zimmer, "
+                "ohne Zahl der Schlafzimmer gibt es keinen fairen Vergleich")
+    return None
 
 
 def _anteil(werte: list[bool]) -> float:
@@ -327,10 +338,10 @@ def bewerte_markt(unterkuenfte: dict[str, Unterkunft], angebote: list[Angebot],
     for gruppe in nach_naechten.values():
         for u, a in gruppe:
             verlauf = historie.get((u.id, a.naechte), [])
-            if ohne_klasse(u, a):
+            grund = ohne_vergleich(u, a)
+            if grund:
                 plattform, preis = a.bester
-                bewertung = Bewertung("keine", plattform, preis, None, normalpreis(verlauf), None, None,
-                                      "Hotelklasse noch unbekannt, ohne sie gibt es keinen fairen Vergleich")
+                bewertung = Bewertung("keine", plattform, preis, None, normalpreis(verlauf), None, None, grund)
                 ergebnisse.append(Ergebnis(u, a, bewertung, verlauf))
                 continue
             fair = fairer_preis(u, vergleichsgruppe(u, gruppe, a.stornierbar, a.quelle))

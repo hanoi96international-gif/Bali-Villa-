@@ -11,6 +11,7 @@ Data: © OpenStreetMap contributors, ODbL (named on the page).
 
 from __future__ import annotations
 
+import bisect
 import json
 import math
 import urllib.parse
@@ -95,7 +96,7 @@ def punkte_aus(antwort: dict) -> list[list[float]]:
 def laden(pfad: Path | None) -> list[tuple[float, float]]:
     if pfad is None or not pfad.exists():
         return []
-    return [tuple(p) for p in json.loads(pfad.read_text(encoding="utf-8")).get("punkte") or []]
+    return sorted(tuple(p) for p in json.loads(pfad.read_text(encoding="utf-8")).get("punkte") or [])
 
 
 def meter(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -105,10 +106,16 @@ def meter(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     return 6_371_000 * math.hypot(x, y)
 
 
+FENSTER = MAX_MINUTEN * METER_PRO_MINUTE / UMWEG / 111_000  # degrees of latitude that can still be walked
+
+
 def gehminuten(lat: float, lon: float, punkte: list[tuple[float, float]]) -> float | None:
-    if not punkte:
+    """Minutes to the nearest beach point; `punkte` sorted by latitude (as laden and punkte_aus give them)."""
+    von = bisect.bisect_left(punkte, lat - FENSTER, key=lambda p: p[0])
+    bis = bisect.bisect_right(punkte, lat + FENSTER, key=lambda p: p[0])
+    if von >= bis:
         return None
-    naechster = min(meter(lat, lon, p[0], p[1]) for p in punkte)
+    naechster = min(meter(lat, lon, p[0], p[1]) for p in punkte[von:bis])
     minuten = max(1.0, round(naechster * UMWEG / METER_PRO_MINUTE))
     return minuten if minuten <= MAX_MINUTEN else None
 

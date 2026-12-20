@@ -29,10 +29,15 @@ gefunden werden / Nicht anders zufrieden geben“**.
 
 **Stand (Branch `claude/awesome-feynman-ns267v`, noch nicht auf dem Standard-Branch `claude/epic-knuth-66tt7j`):**
 - Unterkünfte kostenlos über **Xotelo** (`fairstay/xotelo.py`, Tripadvisors Preisvergleich, live geprüft),
-  Preise nur innerhalb derselben Quelle verglichen (`Angebot.quelle`: Tripadvisor oft ohne Steuern), Hotels ohne
-  bekannte Sterne unbewertet (`modell.ohne_klasse`), Abgleich mit Google über Name und Lage (`xotelo.abgleich`),
-  eine Karte je Unterkunft (`doppelte_entfernen`). Google-Hotelsuche fragt täglich eine andere Sterneklasse
-  (`serpapi.KLASSEN`, Parameter `hotel_class` an der Doku geprüft).
+  Preise nur innerhalb derselben Quelle verglichen (`Angebot.quelle`: Tripadvisor oft ohne Steuern), Abgleich mit
+  Google über Name und Lage (`xotelo.abgleich`), eine Karte je Unterkunft (`doppelte_entfernen`). Ohne Bewertung
+  und ohne Vergleich bleiben (`modell.ohne_vergleich`) Hotels ohne bekannte Sterne und Villen ohne Schlafzimmer im
+  Namen (`Unterkunft.groesse_unbekannt`: Tripadvisors „Villa“ ist oft eine Anlage, Preis der günstigsten
+  Einheit). Hostels und Unterkünfte unter 4,0 von 5 (`xotelo.MIN_NOTE`) holt der Sammler gar nicht; Namen wie
+  „Guesthouse“, „Homestay“, „Bungalows“ machen eine Pension, auch wenn Tripadvisor „Villa“ sagt. Die
+  Google-Hotelsuche fragt täglich eine andere Sterneklasse (`serpapi.KLASSEN`, `hotel_class` an der Doku geprüft).
+  Probe 20.12.2026 (200 Unterkünfte Canggu/Uluwatu, nachgespielt): 125 Karten, 87 ohne Sterne, 15 Villen ohne
+  Größe, 1 „sehr guter Preis“ (vorher 9, meist falsch).
 - **Flüge** (`fairstay/fluege.py` Bewertung, `fairstay/flugdaten.py` Sammler, Abschnitt „Flüge nach Bali“ der
   Seite): Google-Flights-Preiskalender über SerpApi (Format an der Doku geprüft, 2 Suchen am Tag, Flughäfen
   reihum) und Travelpayouts/Aviasales (kostenlos; **Format ungeprüft**, braucht `TRAVELPAYOUTS_TOKEN` vom Nutzer).
@@ -47,7 +52,8 @@ gefunden werden / Nicht anders zufrieden geben“**.
 2. Nur der Nutzer: Travelpayouts-Konto, Secret `TRAVELPAYOUTS_TOKEN`, Variable `FAIRSTAY_TP_MARKER`; GitHub
    Pages einschalten (Settings → Pages → Source „GitHub Actions“, bis dahin scheitert „veroeffentlichen“ mit 404).
 3. Nach einigen Läufen: Schwellen für Unterkünfte und Flüge nachstellen (Anteil sehr guter Preise ≈ 5 %),
-   Xotelo-Hotels ohne Sterne zählen (wie schnell füllt die Klassen-Suche sie?), Xotelos Heatmap
+   Xotelo-Hotels ohne Sterne zählen (wie schnell füllt die Klassen-Suche sie? Probe: 87 von 125 ohne; falls zu
+   langsam: Sterne aus OpenStreetMap, Tag `stars` an `tourism=hotel`, Abdeckung auf Bali ungeprüft), Xotelos Heatmap
    (`/heatmap`: günstige und teure Tage je Unterkunft) als Ersatz für fehlende Preisgeschichte prüfen.
 4. Vor einem echten Start: Xotelo um Erlaubnis fragen oder dessen bezahlten Zugang nutzen; Partnerprogramme
    (Agoda Lite API mit Echtzeitpreisen, Booking.com), Impressum, Datenschutz; Fotos (Rechte klären).

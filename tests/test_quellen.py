@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -23,8 +24,17 @@ def test_xotelo_liste_lesen():
     assert hotel.name == "Aston Canggu Beach Resort" and hotel.art == "hotel" and hotel.sterne is None
     assert hotel.bewertung == 8.4 and hotel.anzahl_bewertungen == 866 and hotel.fruehstueck
     assert hotel.id == "ta-g311298-d12169927" and hotel.quelle == "ta:g311298-d12169927"
-    assert pension.art == "pension" and pension.segment == "einfach" and u["Hostel"].art == "pension"
+    assert pension.art == "pension" and pension.segment == "einfach"
+    # a hostel's rate is often a bed in a dormitory: left out
+    assert u["Hostel"] is None
+    # "My Villa Canggu": no bedrooms in the name, TripAdvisor's rate may be a room
+    assert villa.groesse_unbekannt and villa.schlafzimmer == 1
     assert xotelo.unterkunft_aus({"name": "x", "key": "kaputt"}, "canggu") is None
+    # the name wins over the type the owner chose at TripAdvisor
+    for name in ("Serenity Eco Guesthouse and Yoga", "Oasis Bungalows at Bingin", "The Pande Hill Homestay"):
+        assert xotelo.unterkunft_aus({"name": name, "key": "g1-d2", "accommodation_type": "Villa"}, "x").art == "pension"
+    drei = xotelo.unterkunft_aus({"name": "Villa Sol 3BR Pererenan", "key": "g1-d3", "accommodation_type": "Villa"}, "x")
+    assert drei.art == "villa" and drei.schlafzimmer == 3 and not drei.groesse_unbekannt
 
 
 def test_xotelo_preise_lesen():
@@ -49,7 +59,8 @@ def test_xotelo_sammeln(tmp_path):
     pausen = []
     anzahl = xotelo.sammeln(s, ["canggu", "atlantis"], (3,), jetzt=JETZT, abruf=abruf, protokoll=print,
                             roh=tmp_path / "roh", warten=pausen.append)
-    assert anzahl == 4 and gefragt == ["list"] + ["rates"] * 4 and pausen == [1.0] * 5
+    # only Aston Canggu: the hostel is left out, "My Villa" (3.6 of 5) and "Double'D" (2.0) are rated too low
+    assert anzahl == 1 and gefragt == ["list", "rates"] and pausen == [1.0] * 2
     angebote = s.angebote(JETZT - timedelta(hours=1))
     assert {a.quelle for a in angebote} == {"xotelo"} and {a.anreise for a in angebote} == {ANREISE}
     aston = next(a for a in angebote if a.unterkunft_id == "ta-g311298-d12169927")
@@ -68,7 +79,7 @@ def test_xotelo_bricht_nach_fehlern_ab(tmp_path):
 
     s = Speicher(str(tmp_path / "x.sqlite"))
     meldungen = []
-    xotelo.sammeln(s, ["canggu", "ubud"], (1, 3), jetzt=JETZT, abruf=abruf, protokoll=meldungen.append,
+    xotelo.sammeln(s, ["canggu", "ubud"], (1, 3, 5, 7, 10, 14), jetzt=JETZT, abruf=abruf, protokoll=meldungen.append,
                    warten=lambda _: None)
     assert fragen.count("rates") == xotelo.MAX_FEHLER and "abgebrochen" in " ".join(meldungen)
 
@@ -101,6 +112,19 @@ def test_nur_preise_derselben_quelle_und_hotels_ohne_klasse():
     assert ergebnisse[unbekannt.id].bewertung.stufe == "keine"
     assert "Hotelklasse" in ergebnisse[unbekannt.id].bewertung.hinweis
     assert unbekannt.id not in b.fair.vergleiche
+    # a villa of unknown size neither: its 22 EUR may be a room of a villa resort
+    villen = {}
+    for i in range(10):
+        v = _u(i, id=f"ta-g1-v{i}", art="villa", pool="eigener", sterne=None, schlafzimmer=2)
+        villen[v.id] = v
+        angebote.append(Angebot(v.id, ANREISE, 3, {"Agoda.com": 150.0}, JETZT, quelle="xotelo"))
+    resort = _u(97, art="villa", pool="eigener", sterne=None, groesse_unbekannt=True)
+    villen[resort.id] = resort
+    angebote.append(Angebot(resort.id, ANREISE, 3, {"Agoda.com": 22.0}, JETZT, quelle="xotelo"))
+    ergebnisse = {e.unterkunft.id: e for e in bewerte_markt(unterkuenfte | villen, angebote, {})}
+    assert ergebnisse[resort.id].bewertung.stufe == "keine" and "Größe" in ergebnisse[resort.id].bewertung.hinweis
+    assert ergebnisse["ta-g1-v0"].bewertung.stufe == "fair"
+    assert resort.id not in ergebnisse["ta-g1-v0"].bewertung.fair.vergleiche
 
 
 def test_abgleich_mit_google():
@@ -114,6 +138,12 @@ def test_abgleich_mit_google():
     assert paare == {ta.id: "abc"}
     neu = xotelo.anreichern(unterkuenfte, paare)[ta.id]
     assert neu.sterne == 4 and neu.strand_minuten == 4 and neu.art == "hotel"
+    # a "villa" of unknown size that Google knows as a 4-star hotel is a villa resort: rated like a hotel
+    resort = replace(ta, art="villa", pool="eigener", groesse_unbekannt=True)
+    assert xotelo.anreichern({**unterkuenfte, ta.id: resort}, paare)[ta.id].art == "hotel"
+    # Google's single villa does not tell the size of TripAdvisor's villa
+    villa = replace(google, art="villa", sterne=None)
+    assert xotelo.anreichern({**unterkuenfte, ta.id: resort, "abc": villa}, paare)[ta.id].groesse_unbekannt
     # the same property and arrival: one card stays, the rated one, Google's when both are rated
     e_ta = modell.Ergebnis(neu, Angebot(ta.id, ANREISE, 3, {"Agoda.com": 72.0}, JETZT, quelle="xotelo"),
                            modell.Bewertung("gut", "Agoda.com", 72, None, None, None, None), [])
