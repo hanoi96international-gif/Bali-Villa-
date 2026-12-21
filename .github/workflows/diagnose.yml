@@ -1,0 +1,56 @@
+name: Diagnose
+
+# Temporary: counts the hotels on Bali with a star rating in OpenStreetMap (task 9 in AUFGABEN.md).
+# Deleted again after the run.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  osm-sterne:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Count hotels with stars in OpenStreetMap
+        shell: python
+        run: |
+          import collections, json, urllib.parse, urllib.request
+          AGENT = {"User-Agent": "FairStay-Bali/1.0 (+https://github.com/hanoi96international-gif/Bali-Villa-)"}
+          ARTEN = "tourism=hotel or tourism=resort or tourism=guest_house or tourism=motel or tourism=apartment"
+          def ohsome(pfad, filt, **extra):
+              daten = urllib.parse.urlencode({"bboxes": "114.40,-8.90,115.75,-8.05", "filter": filt, **extra}).encode()
+              anfrage = urllib.request.Request("https://api.ohsome.org/v1/" + pfad, data=daten, headers=AGENT)
+              with urllib.request.urlopen(anfrage, timeout=120) as a:
+                  return json.load(a)
+          for name, filt in (("alle", f"({ARTEN})"), ("mit stars", f"({ARTEN}) and stars=*"),
+                             ("hotel mit stars", "tourism=hotel and stars=*")):
+              try:
+                  r = ohsome("elements/count", filt)
+                  print("ohsome", name, r["result"][-1])
+              except Exception as e:
+                  print("ohsome", name, "Fehler", type(e).__name__, e)
+          try:
+              geo = ohsome("elements/centroid", f"({ARTEN}) and stars=*", properties="tags")
+              feats = geo.get("features") or []
+              werte = collections.Counter(f["properties"].get("stars") for f in feats)
+              arten = collections.Counter(f["properties"].get("tourism") for f in feats)
+              print("ohsome Elemente", len(feats), "stars", werte.most_common(), "tourism", arten.most_common())
+              print("mit Namen", sum(1 for f in feats if f["properties"].get("name")))
+              for f in feats[:60]:
+                  p, (lon, lat) = f["properties"], f["geometry"]["coordinates"]
+                  print(f"  {p.get('stars')} | {p.get('tourism')} | {p.get('name')} | {lat:.4f},{lon:.4f}")
+          except Exception as e:
+              print("ohsome centroid Fehler", type(e).__name__, e)
+          abfrage = ('[out:json][timeout:90];nwr["tourism"~"^(hotel|resort|guest_house|motel|apartment)$"]["stars"]'
+                     '(-8.90,114.40,-8.05,115.75);out tags center;')
+          for url in ("https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"):
+              try:
+                  anfrage = urllib.request.Request(url, data=urllib.parse.urlencode({"data": abfrage}).encode(), headers=AGENT)
+                  with urllib.request.urlopen(anfrage, timeout=120) as a:
+                      el = json.load(a).get("elements") or []
+                  print("overpass", url, len(el), collections.Counter(e.get("tags", {}).get("stars") for e in el).most_common())
+                  break
+              except Exception as e:
+                  print("overpass", url, "Fehler", type(e).__name__, e)
