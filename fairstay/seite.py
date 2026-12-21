@@ -25,7 +25,7 @@ from .strand import KARTE
 from .modell import (AUSREISSER, BESTAETIGT, BESTAETIGT_BAND, EIGENABSCHLAG_TOP, FAIR_BAND, GEGEND_NAMEN,
                      KORREKTUR_GRENZE, MAX_BILLIGER, MAX_VERGLEICHE, MIN_BEWERTUNGEN, MIN_HISTORIE, MIN_VERGLEICHE,
                      NACHBARN, SCHWELLEN, SEGMENT_NAMEN, STUFEN, ZU_GUT, SAISON_MIN, Angebot, Ergebnis, Unterkunft,
-                     saison_aus, villenanlage)
+                     gegend_aus_lage, saison_aus, villenanlage)
 
 STEUER = 0.21  # Bali's hotel tax and service, often missing in TripAdvisor's rates
 # Photos of the properties (Google's and TripAdvisor's image servers): off. Their rights lie with hosts, guests and
@@ -384,8 +384,8 @@ def bauen(ergebnisse: list[Ergebnis], stand: datetime, demo: bool, booking_aid: 
                         "TAGE_FENSTER": fl.TAGE_FENSTER, "MARKT_TAGE": fl.MARKT_TAGE},
         "strand_quelle": strand_quelle,
         "sterne_quelle": sterne_quelle,
-        # things to see (sehenswert.laden): [name, kind, lat, lon, points, wikipedia], and their credit line
-        "sehenswert": (sehenswert or ([], ""))[0],
+        # things to see (sehenswert.laden): [name, kind, lat, lon, points, wikipedia, area], and their credit line
+        "sehenswert": [[*o[:6], gegend_aus_lage(o[2], o[3]) or ""] for o in (sehenswert or ([], ""))[0]],
         "sehenswert_quelle": (sehenswert or ([], ""))[1],
         "kueste": kueste or [],  # land rings [[lat, lon], ...] for the map
         "rahmen": list(KARTE),

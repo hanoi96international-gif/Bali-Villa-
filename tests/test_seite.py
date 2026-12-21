@@ -137,6 +137,10 @@ console.log(JSON.stringify({{
   markerJs: L.mitMarker('javascript:alert(1)', '777'),
   google: L.googleHotels('ChkQ/x'),
   route: L.mapsRoute([-8.748, 115.167], [-8.5069, 115.2625]),
+  zuFuss: L.mapsRoute([-8.6431, 115.1286], [-8.6501, 115.1302], 'walking'),
+  punkt: L.mapsPunkt([-8.62122, 115.08688]),
+  wiki: L.wikipedia('en:Pura Ulun Danu Bratan'), wikiDe: L.wikipedia('de:Tanah Lot'),
+  wikiFalsch: [L.wikipedia('javascript:alert(1)'), L.wikipedia(''), L.wikipedia('en:x/../y?z')],
   karte: L.mapsSuche('Restaurants Ubud, Bali'),
   touren: L.touren('Nusa Penida, Bali'),
 }}));
@@ -205,6 +209,11 @@ console.log(JSON.stringify({{
     q = parse_qs(teile.query)
     assert teile.netloc == "www.google.com" and teile.path == "/maps/dir/"
     assert q == {"api": ["1"], "origin": ["-8.7480,115.1670"], "destination": ["-8.5069,115.2625"], "travelmode": ["driving"]}
+    assert parse_qs(urlsplit(links["zuFuss"]).query)["travelmode"] == ["walking"]
+    assert links["punkt"] == "https://www.google.com/maps/search/?api=1&query=-8.6212%2C115.0869"
+    assert links["wiki"] == "https://en.wikipedia.org/wiki/Pura_Ulun_Danu_Bratan"
+    assert links["wikiDe"] == "https://de.wikipedia.org/wiki/Tanah_Lot"
+    assert links["wikiFalsch"][:2] == ["", ""] and links["wikiFalsch"][2] == "https://en.wikipedia.org/wiki/x%2F..%2Fy%3Fz"
     q = parse_qs(urlsplit(links["karte"]).query)
     assert urlsplit(links["karte"]).path == "/maps/search/" and q == {"api": ["1"], "query": ["Restaurants Ubud, Bali"]}
     teile = urlsplit(links["touren"])

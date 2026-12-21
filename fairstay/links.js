@@ -152,13 +152,22 @@ const FairLinks = (() => {
     return u.toString();
   }
 
-  // Google Maps URLs (documented, no key): a driving route between two points, and a search on the map
+  // Google Maps URLs (documented, no key): a route between two points (by car unless 'walking'), a search on the
+  // map, and a point on the map
   const punkt = p => `${Number(p[0]).toFixed(4)},${Number(p[1]).toFixed(4)}`;
-  function mapsRoute(von, nach) {
-    return 'https://www.google.com/maps/dir/?' + new URLSearchParams({ api: '1', origin: punkt(von), destination: punkt(nach), travelmode: 'driving' });
+  function mapsRoute(von, nach, modus) {
+    return 'https://www.google.com/maps/dir/?' + new URLSearchParams({ api: '1', origin: punkt(von), destination: punkt(nach), travelmode: modus === 'walking' ? 'walking' : 'driving' });
   }
   function mapsSuche(text) {
     return 'https://www.google.com/maps/search/?' + new URLSearchParams({ api: '1', query: text });
+  }
+  function mapsPunkt(p) {
+    return 'https://www.google.com/maps/search/?' + new URLSearchParams({ api: '1', query: punkt(p) });
+  }
+  // a Wikipedia article from OpenStreetMap's 'lang:Title'; empty for anything else
+  function wikipedia(wert) {
+    const t = /^([a-z]{2,3}):(.{1,150})$/.exec(String(wert || ''));
+    return t ? `https://${t[1]}.wikipedia.org/wiki/${encodeURIComponent(t[2].trim().replace(/ /g, '_'))}` : '';
   }
   // tours and day trips: GetYourGuide's search
   function touren(text) {
@@ -166,6 +175,6 @@ const FairLinks = (() => {
   }
 
   return { booking, agoda, expedia, hotelsCom, tripCom, seitenSuche, airbnb, airbnbSuche, googleHotels, googleSuche, tripadvisor, googleFlights, skyscanner, aviasales, mitMarker, haus,
-    mapsRoute, mapsSuche, touren };
+    mapsRoute, mapsSuche, mapsPunkt, wikipedia, touren };
 })();
 if (typeof module !== 'undefined') module.exports = FairLinks;
