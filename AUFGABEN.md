@@ -173,8 +173,11 @@ Diese Punkte gehen nur mit einem weiteren, kostenlosen Konto, also gegen die Vor
 
 ### Urlaub von A bis Z
 
-- [ ] 15. Sehenswertes je Gegend aus OpenStreetMap/Overture (Tempel, Wasserfälle, Aussichtspunkte, Strände,
-  Märkte): Liste und Karte, im Reiseplan „in der Nähe“, mit Route bei Google Maps.
+- [x] 15. Sehenswertes je Gegend aus OpenStreetMap/Overture (Tempel, Wasserfälle, Aussichtspunkte, Strände,
+  Märkte): Liste und Karte, im Reiseplan „in der Nähe“, mit Route bei Google Maps. *Erledigt (21.12.2026):*
+  `fairstay/sehenswert.py` (710 Orte, monatlich), Reihe „Sehenswertes in …“ unter den Gegenden, „In der Nähe“ in
+  der Detailansicht (6 Orte mit Gehzeit oder Fahrzeit, Route, Wikipedia), Marken auf der Karte (Stern-Knopf,
+  höchstens 14 im Ausschnitt), im Reiseplan je Aufenthalt aufklappbar.
 - [ ] 16. Ratgeber je Gegend: für wen sie passt (Surfen, Familie, Ruhe, Nachtleben), Fahrzeit vom Flughafen,
   beste Monate.
 - [ ] 17. Reiseplan drucken oder als PDF speichern, Packliste, Kosten vor Ort auch in Rupiah (Referenzkurs der EZB,
