@@ -9,7 +9,7 @@ from __future__ import annotations
 import math
 import re
 import statistics
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 
 from .gegenden import GEGENDEN
@@ -92,6 +92,68 @@ def lage_plausibel(u: "Unterkunft") -> bool:
         return True
     x = math.radians(u.lon - mitte[1]) * math.cos(math.radians(mitte[0]))
     return 6_371_000 * math.hypot(x, math.radians(u.lat - mitte[0])) <= _RADIUS_M.get(u.gegend, GEGEND_RADIUS_M)
+
+
+def _meter(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    x = math.radians(lon2 - lon1) * math.cos(math.radians((lat1 + lat2) / 2))
+    return 6_371_000 * math.hypot(x, math.radians(lat2 - lat1))
+
+
+def gegend_aus_lage(lat: float, lon: float) -> str | None:
+    """The area a point lies in: of the areas whose radius holds it, the one whose centre is nearest for its
+    radius; None outside all of them."""
+    beste = None
+    for gegend, mitte in GEGEND_MITTE.items():
+        anteil = _meter(lat, lon, *mitte) / _RADIUS_M.get(gegend, GEGEND_RADIUS_M)
+        if anteil <= 1 and (beste is None or anteil < beste[0]):
+            beste = (anteil, gegend)
+    return beste[1] if beste else None
+
+
+# The names of the areas as they appear in names of stays ("Villa Shanti Canggu", "Secret Garden Bingin")
+_ORTSNAMEN = {g.id: [t for t in re.split(r" & |, ", g.name) if t != "Weitere Orte im Osten"] for g in GEGENDEN}
+for _id, _namen in {"karangasem": ["Karangasem", "Amlapura"], "tegalalang": ["Tegalalang"],
+                    "nusapenida": ["Penida"], "lembongan": ["Lembongan"], "ceningan": ["Ceningan"]}.items():
+    _ORTSNAMEN[_id] = _ORTSNAMEN.get(_id, []) + _namen
+ORT_IM_NAMEN = {g: re.compile(r"\b(" + "|".join(re.escape(n) for n in namen) + r")\b", re.I)
+                for g, namen in _ORTSNAMEN.items() if namen}
+# Lombok and the Gilis lie east of Bali: TripAdvisor's list of Kuta holds hotels of Kuta on Lombok (Cocoon Reserve,
+# The White Bay Lombok, 21.12.2026). A stay with its point there, or with such a name and no point on Bali, is not
+# on Bali.
+LOMBOK = (-9.10, 115.80, -8.10, 116.80)  # south, west, north, east
+BALI_RAHMEN = (-8.90, 114.40, -8.05, 115.75)
+NICHT_BALI = re.compile(r"\b(lombok|gili|gilis|java|jawa|flores|komodo|labuan bajo)\b", re.I)
+
+
+def _im_rahmen(lat: float, lon: float, rahmen: tuple[float, float, float, float]) -> bool:
+    return rahmen[0] <= lat <= rahmen[2] and rahmen[1] <= lon <= rahmen[3]
+
+
+def lage_klaeren(u: "Unterkunft") -> "Unterkunft | None":
+    """A stay whose point lies far outside its area (lage_plausibel), checked against its name:
+    - not on Bali (point on Lombok, or a name of Lombok or Java without a point on Bali): None, it is left out;
+    - the name names an area: that area, with the point if it lies there, else without (the point is wrong);
+    - else the area the point lies in (TripAdvisor's lists overlap: the list of Tanah Lot holds stays of
+      Jatiluwih and Bedugul);
+    - else the area of its list, without the point (far off Bali, often 0 degrees or another island).
+    A stay in its area stays as it is."""
+    if u.lat is None or u.lon is None:
+        return u
+    auf_bali = _im_rahmen(u.lat, u.lon, BALI_RAHMEN)
+    if _im_rahmen(u.lat, u.lon, LOMBOK) or (NICHT_BALI.search(u.name) and not auf_bali):
+        return None
+    if lage_plausibel(u):
+        return u
+    genannt = [g for g, muster in ORT_IM_NAMEN.items() if muster.search(u.name)]
+    for g in genannt:
+        if lage_plausibel(replace(u, gegend=g)):
+            return replace(u, gegend=g)
+    if genannt:
+        return replace(u, gegend=u.gegend if u.gegend in genannt else genannt[0], lat=None, lon=None)
+    hier = gegend_aus_lage(u.lat, u.lon) if auf_bali else None
+    if hier:
+        return replace(u, gegend=hier)
+    return replace(u, lat=None, lon=None)
 
 
 @dataclass

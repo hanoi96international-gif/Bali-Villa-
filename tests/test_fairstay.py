@@ -574,3 +574,30 @@ def test_eigen_bewerten_mit_eigenen_frueheren_preisen():
     e = ergebnis(30)
     e.bewertung = modell.Bewertung("fair", "Agoda", 30, object(), 31, 0.03, None)
     assert modell.eigen_bewerten(e, frueher, saison) is e
+
+
+def test_lage_klaeren():
+    """A point far outside the stay's area: the name decides, then the point, else the point is dropped."""
+    def u(name, gegend, lat, lon):
+        return Unterkunft(id="ta-1", name=name, gegend=gegend, art="hotel", lat=lat, lon=lon)
+
+    # in its area: unchanged
+    ok = u("Hotel Canggu", "canggu", -8.65, 115.14)
+    assert modell.lage_klaeren(ok) is ok
+    # overlapping lists: the list of Tanah Lot holds a hotel at Jatiluwih, the point decides
+    assert modell.gegend_aus_lage(-8.40, 115.13) == "jatiluwih"
+    assert modell.lage_klaeren(u("Hotel Batukaru", "tanahlot", -8.40, 115.13)).gegend == "jatiluwih"
+    # the name names an area and the point lies there
+    neu = modell.lage_klaeren(u("Secret Garden Bingin", "karangasem", -8.8083, 115.1154))
+    assert neu.gegend == "bingin" and neu.lat == -8.8083
+    # the name names the list's area, the point is elsewhere: the point is wrong
+    neu = modell.lage_klaeren(u("Villa Shanti Canggu", "canggu", -8.1272, 115.0905))
+    assert neu.gegend == "canggu" and neu.lat is None and neu.lon is None
+    # far off Bali without a name: the list's area, without the point
+    neu = modell.lage_klaeren(u("Batan Nyuh", "gianyar", -8.4443, 0.0))
+    assert neu.gegend == "gianyar" and neu.lat is None
+    # Kuta on Lombok in the list of Kuta on Bali: left out
+    assert modell.lage_klaeren(u("Cocoon Reserve", "kuta", -8.8839, 116.2668)) is None
+    assert modell.lage_klaeren(u("Kumbara Oasis Lombok", "kuta", -7.0, 110.0)) is None
+    # a stay without a point stays
+    assert modell.lage_klaeren(u("Gili Villa", "canggu", None, None)).gegend == "canggu"

@@ -13,7 +13,7 @@ from pathlib import Path
 
 from . import demo, feed, flugdaten, fluege, kuratiert, seite, serpapi, sterne, strand, xotelo
 from .modell import (HISTORIE_TAGE, STUFEN, ZU_GUT, Angebot, Ergebnis, Unterkunft, bewerte_markt, eigen_bewerten,
-                     lage_plausibel, qualitaet_ok, saison_aus)
+                     lage_klaeren, lage_plausibel, qualitaet_ok, saison_aus)
 
 # offers worth a detail search, best first
 PRUEFEN_STUFEN = ("top", "sehr_gut")  # then too good to believe, then "gut"
@@ -84,11 +84,22 @@ def markt_bewerten(speicher: Speicher, von_hand: Path | None, straende: Path | N
     lauf_start = stand.replace(second=0, microsecond=0) - FENSTER
     angebote = neueste(speicher.angebote(lauf_start))
     unterkuenfte = speicher.unterkuenfte()
-    falsch = [i for i, u in unterkuenfte.items() if not lage_plausibel(u)]
-    for i in falsch:  # coordinates far outside the stay's area: not used for the beach, the match or the map
-        unterkuenfte[i] = replace(unterkuenfte[i], lat=None, lon=None)
-    if falsch:
-        print(f"{len(falsch)} Unterkünfte mit Koordinaten weit außerhalb ihrer Gegend: Lage nicht verwendet")
+    # a point far outside the stay's area: another area (overlapping lists), a wrong point, or not on Bali
+    zaehler = {"gegend": 0, "lage": 0, "raus": 0}
+    for i, u in list(unterkuenfte.items()):
+        if lage_plausibel(u):
+            continue
+        neu = lage_klaeren(u)
+        if neu is None:
+            del unterkuenfte[i]
+            zaehler["raus"] += 1
+        else:
+            unterkuenfte[i] = neu
+            zaehler["gegend" if neu.lat is not None else "lage"] += 1
+    if any(zaehler.values()):
+        print(f"Lage geprüft: {zaehler['gegend']} Unterkünfte in die Gegend ihres Punkts verlegt, bei "
+              f"{zaehler['lage']} der Punkt verworfen, {zaehler['raus']} nicht auf Bali (weggelassen)")
+    angebote = [a for a in angebote if a.unterkunft_id in unterkuenfte]
     # the same property at TripAdvisor and at Google Hotels: stars and staff from Google, one card on the page
     paare = xotelo.abgleich(unterkuenfte)
     unterkuenfte = xotelo.anreichern(unterkuenfte, paare)

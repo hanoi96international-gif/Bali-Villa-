@@ -43,6 +43,12 @@ früherer Läufe zusammen (`speicher.ta_vereinen`). Die Preise je Lauf (Standard
 nach der Größe der Gegenden auf, mindestens 5 je Gegend; in jeder Gegend kommt die erste Hälfte nach
 Tripadvisors „bestem Preis-Leistungs-Verhältnis“ in jedem Lauf dran, der Rest reihum. Bingin hat keinen eigenen
 Tripadvisor-Ort: Seine Unterkünfte stehen unter Uluwatu und Pecatu.
+Liegt der Punkt einer Unterkunft weit außerhalb ihrer Gegend (Radius, `modell.lage_plausibel`), entscheidet
+`modell.lage_klaeren`: nennt der Name eine Gegend, gilt sie (mit dem Punkt, wenn er dort liegt, sonst ohne);
+sonst die Gegend des Punkts (`gegend_aus_lage`; die Liste von Tanah Lot enthält Häuser bei Jatiluwih, Bedugul
+und Balian); weit weg von Bali bleibt die Gegend der Liste ohne Punkt; Häuser auf Lombok (die Liste von Kuta
+enthält Kuta auf Lombok) fallen weg. Mit den Daten vom 21.12.2026: 73 verlegt, 21 Punkte verworfen, 3 auf
+Lombok. Tripadvisors Punkt kann selbst falsch sein („Desa Seni“, Canggu, liegt laut Tripadvisor bei Bedugul).
 
 **Steuern:** Tripadvisor zeigt Preise oft ohne Steuern und Service (auf Bali 21 %), Google Hotels mit. Beispiel
 23.12.2026: ZIN Canggu 72 € bei Agoda über Xotelo, 89 € bei Google. Deshalb vergleicht die Bewertung einen

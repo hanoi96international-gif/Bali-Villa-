@@ -58,8 +58,9 @@ Konto wie Xotelo und OpenStreetMap).
   Einheiten. 325 der 942 sind Villenanlagen (Name mit „Villas“, „Resort“, „Village“ …): Karte „Villenanlage“,
   eigener Hinweis; Klassen aus Google oder OpenStreetMap machen sie zum Hotel; die übrigen über den eigenen
   Normalpreis (6). Schlafzimmer einzelner Häuser trägt nur `kuratiert.json` nach (**[Nutzer]**, bei Bedarf).
-- [ ] 11. Die 97 Unterkünfte außerhalb ihrer Gegend prüfen: falsche Zuordnung (`xotelo.zuordnen`) oder falsche
-  Koordinaten; Gegend notfalls aus der Lage bestimmen.
+- [x] 11. Die 97 Unterkünfte außerhalb ihrer Gegend prüfen: falsche Zuordnung (`xotelo.zuordnen`) oder falsche
+  Koordinaten; Gegend notfalls aus der Lage bestimmen. *Erledigt:* `modell.lage_klaeren` (Name, dann Punkt, sonst
+  Punkt verwerfen; Lombok raus): 73 verlegt, 21 Punkte verworfen, 3 auf Lombok.
 
 ### Buchen
 
