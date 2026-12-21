@@ -218,6 +218,16 @@ def test_live_vermittler(tmp_path):
     assert aus.returncode == 0, aus.stdout + aus.stderr
 
 
+def test_fenster_inhalt_ohne_nullbasis():
+    """Safari collapsed the scrolling body of sheets without a fixed height to nothing with 'flex: 1' (0% basis):
+    the guests' sheet showed only its title and button."""
+    import re
+    css = (WURZEL / "fairstay" / "seite.html").read_text(encoding="utf-8")
+    for klasse in ("dlg-inhalt", "blatt-scroll"):
+        regel = re.search(r"^\." + klasse + r" \{([^}]*)\}", css, re.M)
+        assert regel and "flex: 1 1 auto" in regel.group(1) and "min-height: 0" in regel.group(1), klasse
+
+
 def test_skripte_ohne_schliessendes_tag():
     # both scripts are inlined into the page: "</" would end the script element
     for name in ("bewertung.js", "links.js"):
