@@ -338,7 +338,8 @@ def bauen(ergebnisse: list[Ergebnis], stand: datetime, demo: bool, booking_aid: 
           flug_ergebnisse: list | None = None, flug_marker: str | None = None, flug_stand: datetime | None = None,
           strand_quelle: str = "", kueste: list | None = None, unterkuenfte: dict[str, Unterkunft] | None = None,
           paare: dict[str, str] | None = None, live_url: str = "", impressum: str = "",
-          adresse: str = "", saison: list | None = None, sterne_quelle: str = "") -> str:
+          adresse: str = "", saison: list | None = None, sterne_quelle: str = "",
+          sehenswert: tuple[list, str] | None = None) -> str:
     """The page. `unterkuenfte` (all known properties, after the corrections of the run) widens the catalog
     for the live search; without it the catalog holds the properties of `ergebnisse`."""
     if unterkuenfte is None:
@@ -383,6 +384,9 @@ def bauen(ergebnisse: list[Ergebnis], stand: datetime, demo: bool, booking_aid: 
                         "TAGE_FENSTER": fl.TAGE_FENSTER, "MARKT_TAGE": fl.MARKT_TAGE},
         "strand_quelle": strand_quelle,
         "sterne_quelle": sterne_quelle,
+        # things to see (sehenswert.laden): [name, kind, lat, lon, points, wikipedia], and their credit line
+        "sehenswert": (sehenswert or ([], ""))[0],
+        "sehenswert_quelle": (sehenswert or ([], ""))[1],
         "kueste": kueste or [],  # land rings [[lat, lon], ...] for the map
         "rahmen": list(KARTE),
         "alarm": adresse,  # base of alarm.xml and alarm/<area>.xml; empty: no feeds

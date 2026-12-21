@@ -11,7 +11,8 @@ from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from . import demo, feed, flugdaten, fluege, kontingent, kuratiert, seite, serpapi, sterne, strand, xotelo
+from . import (demo, feed, flugdaten, fluege, kontingent, kuratiert, sehenswert, seite, serpapi, sterne, strand,
+               xotelo)
 from .modell import (HISTORIE_TAGE, STUFEN, ZU_GUT, Angebot, Ergebnis, Unterkunft, bewerte_markt, eigen_bewerten,
                      lage_klaeren, lage_plausibel, qualitaet_ok, saison_aus)
 
@@ -278,7 +279,8 @@ def _bewerten_und_bauen(speicher: Speicher, ausgabe: Path, demo_daten: bool, von
                                  strand.namensnennung(straende), strand.kueste_laden(straende),
                                  unterkuenfte=m.unterkuenfte, paare=m.paare, live_url=live, impressum=impressum,
                                  adresse=adresse, saison=saison,
-                                 sterne_quelle=strand.NAMEN if m.osm_sterne else ""),
+                                 sterne_quelle=strand.NAMEN if m.osm_sterne else "",
+                                 sehenswert=sehenswert.laden(straende and straende.with_name("sehenswert.json"))),
                      encoding="utf-8")
     print(f"Seite geschrieben: {datei} ({datei.stat().st_size // 1024} KB" + (", mit Live-Preisen" if live else "") + ")")
     if adresse and not demo_daten:
@@ -364,6 +366,13 @@ def main(argv: list[str] | None = None) -> None:
     sr.add_argument("--nur-pruefen", action="store_true",
                     help="nichts holen; Exit-Code 0, wenn die Datei nach --alter aktuell ist, sonst 3")
 
+    sw = unter.add_parser("sehenswert",
+                          help="Sehenswertes auf Bali von OpenStreetMap holen (kostenlos, einmal im Monat)")
+    sw.add_argument("--ausgabe", default="sehenswert.json", help="neben der Datei der Strände, dort liest sie 'seite'")
+    sw.add_argument("--alter", type=int, default=0, help="nur holen, wenn die Datei älter ist als so viele Tage")
+    sw.add_argument("--nur-pruefen", action="store_true",
+                    help="nichts holen; Exit-Code 0, wenn die Datei nach --alter aktuell ist, sonst 3")
+
     args = p.parse_args(argv)
 
     if args.befehl == "demo":
@@ -438,6 +447,17 @@ def main(argv: list[str] | None = None) -> None:
             print(f"{args.ausgabe} fehlt oder ist älter als {args.alter} Tage")
             sys.exit(3)
         print(f"{strand.holen(Path(args.ausgabe), heute=bali_heute())} Strandpunkte gespeichert in {args.ausgabe}")
+        return
+
+    if args.befehl == "sehenswert":
+        if args.alter and sehenswert.aktuell(Path(args.ausgabe), args.alter, bali_heute()):
+            print(f"{args.ausgabe} ist aktuell")
+            return
+        if args.nur_pruefen:
+            print(f"{args.ausgabe} fehlt oder ist älter als {args.alter} Tage")
+            sys.exit(3)
+        anzahl = sehenswert.holen(Path(args.ausgabe), heute=bali_heute())
+        print(f"{anzahl} Orte gespeichert in {args.ausgabe}")
         return
 
     if args.befehl == "sterne":
