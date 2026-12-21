@@ -269,8 +269,8 @@ Feld 9. Aus der Sandbox ließ sich keiner der Anbieter öffnen: einmal am Handy 
 
 ### Live-Preise (im Code, nicht eingerichtet)
 
-Die Preise auf der Seite sind die der Läufe: Xotelo viermal am Tag, die Seite nimmt je Unterkunft das neueste
-Angebot der letzten 26 Stunden und nennt sein Alter; den Preis in diesem Moment zeigt der Anbieter hinter dem
+Die Preise auf der Seite sind die der Läufe: Xotelo viermal am Tag, die Seite nimmt je Unterkunft und Anreise
+das neueste Angebot der letzten 38 Stunden (sechs Läufe) und nennt sein Alter; den Preis in diesem Moment zeigt der Anbieter hinter dem
 Knopf. Echte Live-Preise in der Seite gingen nur über einen Vermittler, weil der Browser Xotelo nicht direkt
 fragen kann (Xotelo sendet keinen CORS-Kopf, geprüft am 20.12.2026). Den gibt es (`live/worker.js`, Tests mit
 `node --test live/worker.test.mjs`), er bräuchte aber ein Konto bei Cloudflare und ist deshalb nach der
@@ -321,14 +321,19 @@ letzten 14 Tage, ohne Schlüssel) und `seite/index.html` (die bewertete Seite).
 1. Unter *Settings → Secrets and variables → Actions* das Secret `SERPAPI_KEY` anlegen.
 2. *Actions → Preise sammeln → Run workflow* mit Modus **probe**: zwei Suchen, um Antwortformat und Seitenwechsel zu prüfen.
 3. Danach läuft er jeden Morgen (Bali-Zeit) im Modus **klein** und dreimal am Tag zusätzlich im Modus
-   **xotelo** (03:53, 09:53, 15:53 UTC; 0 Suchen bei SerpApi, je etwa 17 Minuten), damit die Preise auf der
-   Seite höchstens etwa 6 Stunden alt sind. Jeder Lauf fragt reihum eine andere Anreise
-   (`__main__.lauf_nummer`); die Seite zeigt je Unterkunft und Reise das neueste Angebot der letzten 26 Stunden.
+   **xotelo** (03:53, 09:53, 15:53 UTC; 0 Suchen bei SerpApi, je etwa 48 Minuten mit allen Gegenden; GitHub
+   startet Zeitpläne oft Stunden später, am 21.12.2026 den von 22:23 UTC um 01:23). Jeder Lauf fragt reihum eine
+   andere Anreise (`__main__.lauf_nummer`): morgen, in 3, 7, 14, 30 und 60 Tagen (Variable
+   `FAIRSTAY_XOTELO_ANREISE`), damit es auch für Reisen in einigen Wochen echte Preise gibt; die Seite zeigt je
+   Unterkunft und Reise das neueste Angebot der letzten 38 Stunden, also aus den letzten sechs Läufen
+   (`__main__.FENSTER`). Je Gegend fragt jeder Lauf ein Viertel fest (Tripadvisors Reihenfolge „bestes
+   Preis-Leistungs-Verhältnis“) und ein neues Fenster der übrigen (`xotelo.auswahl`): Jede Unterkunft bekommt so
+   alle 3 bis 4 Tage einen Preis (vorher fest die Hälfte: etwa einmal im Monat).
    Im Modus **klein**:
    - **Xotelo** (kostenlos): alle 37 Gegenden, einmal am Tag die ganzen Listen, je Lauf 500 Preise nach
-     Größe der Gegenden verteilt (siehe „Alle Gegenden“), Anreise reihum morgen, in 3 Tagen oder in einer Woche
+     Größe der Gegenden verteilt (siehe „Alle Gegenden“), Anreise reihum (siehe oben)
      (am 20.12.2026 mit 4 Gegenden: 303 Preise in gut 17 Minuten, weil der Lauf den Gratis-Dienst schont;
-     Variablen `FAIRSTAY_XOTELO_ANREISE`, Standard `1,3,7`, und `FAIRSTAY_XOTELO_ANZAHL`, Standard `500`).
+     Variablen `FAIRSTAY_XOTELO_ANREISE`, Standard `1,3,7,14,30,60`, und `FAIRSTAY_XOTELO_ANZAHL`, Standard `500`).
    - **SerpApi** (8 Suchen am Tag, rund 250 im Monat, passt ins Gratis-Paket; jeder Lauf von Hand zählt mit):
      Hotels einer Sterneklasse in einer Gegend (beides reihum, siehe „Hotelsterne“) und Villen in Canggu mit je
      2 Seiten (4 Suchen), die 2 besten Angebote einzeln prüfen (2 Suchen), Google-Flights-Preiskalender für

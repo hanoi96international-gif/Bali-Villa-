@@ -85,13 +85,19 @@ def test_xotelo_liste_ganz_holen():
 
 def test_xotelo_auswahl_reihum():
     zehn = list(range(10))
-    # the first half every run, the rest in turn: every listed place gets a price every few runs
+    # a quarter every run, the rest in turn: every listed place gets a price every few runs
     assert xotelo.auswahl(zehn, 4, 0) == [0, 1, 2, 3]
-    assert xotelo.auswahl(zehn, 4, 1) == [0, 1, 4, 5]
-    assert xotelo.auswahl(zehn, 4, 3) == [0, 1, 8, 9]
-    assert xotelo.auswahl(zehn, 4, 4) == [0, 1, 2, 3]
-    gesehen = {i for r in range(4) for i in xotelo.auswahl(zehn, 4, r)}
-    assert gesehen == set(zehn)
+    assert xotelo.auswahl(zehn, 4, 1) == [0, 4, 5, 6]
+    assert xotelo.auswahl(zehn, 4, 2) == [0, 7, 8, 9]
+    assert xotelo.auswahl(zehn, 4, 3) == [0, 4, 5, 6]  # the next turn starts one window later
+    for start in (0, 3, 6):  # each turn of 3 runs asks every place
+        assert {i for r in range(start, start + 3) for i in xotelo.auswahl(zehn, 4, r)} == set(zehn)
+    # the runs take 6 arrival days in turn: every window meets every day, with 7 windows and with 6
+    hundert = list(range(100))
+    for anzahl in (20, 21):  # 95 places in windows of 15 (7 windows) or 16 (6 windows)
+        for fenster_start in (5, 20 if anzahl == 20 else 21):
+            tage = {r % 6 for r in range(200) if xotelo.auswahl(hundert, anzahl, r, 6)[5] == fenster_start}
+            assert tage == set(range(6)), (anzahl, fenster_start, tage)
     assert xotelo.auswahl([1, 2], 60, 7) == [1, 2] and xotelo.auswahl([], 60, 0) == []
 
 
@@ -454,7 +460,7 @@ def test_ganzer_ablauf_mit_fixtures(tmp_path):
     assert len(seite_daten["fluege"]) == 4 and "OpenStreetMap" in seite_daten["strand_quelle"]
     nr = next(i for i, o in enumerate(orte) if o["name"] == "Aston Canggu Beach Resort")
     aston = next(a for a in angebote if a["o"] == nr)
-    assert aston["s"] == "keine" and "Hotelklasse" in aston["hinweis"]  # a hotel without known class
+    assert aston["s"] == "keine" and "Hotelklasse" in seite_daten["hinweise"][aston["h"]]  # class unknown
 
 
 def test_straende_ausweichen_und_geojson(tmp_path):

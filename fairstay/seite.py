@@ -114,6 +114,29 @@ def _schlank(eintrag: dict) -> dict:
     return {k: v for k, v in eintrag.items() if not (v is None or v is False or v == "")}
 
 
+def _leicht(eintrag: dict) -> dict:
+    """Leave out fields without a value (None, "", []): the page fills them in when it reads the offers
+    (`ANGEBOT_LEER`). False stays (a booked-out offer), so does 0."""
+    return {k: v for k, v in eintrag.items() if not (v is None or (isinstance(v, (str, list)) and not v))}
+
+
+def angebote_daten(ergebnisse: list[Ergebnis], k: Katalog) -> tuple[list[dict], list[str]]:
+    """The offers for the page, light, and their hints: each text once, an offer names it by number ("h")."""
+    angebote, hinweise, nummer = [], [], {}
+    for e in ergebnisse:
+        x = _angebot(e, k)
+        if x is None:
+            continue
+        text = x.pop("hinweis")
+        if text:
+            if text not in nummer:
+                nummer[text] = len(hinweise)
+                hinweise.append(text)
+            x["h"] = nummer[text]
+        angebote.append(_leicht(x))
+    return angebote, hinweise
+
+
 def _angebot(e: Ergebnis, k: Katalog) -> dict | None:
     """A stored offer with its rating; prices per site with a link only where it leads to the property."""
     u, a, b = e.unterkunft, e.angebot, e.bewertung
@@ -292,7 +315,7 @@ def bauen(ergebnisse: list[Ergebnis], stand: datetime, demo: bool, booking_aid: 
     else:  # the rated version of a property wins (stars from Google, hand-made facts, beach)
         unterkuenfte = dict(unterkuenfte) | {e.unterkunft.id: e.unterkunft for e in ergebnisse}
     k = katalog(unterkuenfte, ergebnisse, paare or {})
-    angebote = [x for x in (_angebot(e, k) for e in ergebnisse) if x is not None]
+    angebote, hinweise = angebote_daten(ergebnisse, k)
     # every area of Bali for the filter, also before its first prices; others only with properties
     gegenden = sorted({o["gegend"] for o in k.orte} | {g for g in GEGEND_REIHE if g in GEGEND_TEIL},
                       key=lambda g: GEGEND_REIHE.index(g) if g in GEGEND_REIHE else len(GEGEND_REIHE))
@@ -315,6 +338,7 @@ def bauen(ergebnisse: list[Ergebnis], stand: datetime, demo: bool, booking_aid: 
                      for g in gegenden],
         "orte": k.orte,
         "angebote": angebote,
+        "hinweise": hinweise,
         "modell": modell_konstanten(),
         "fluege": fluege,
         "flughaefen": [[c, n] for c, n in fl.FLUGHAEFEN.items() if c != fl.ZIEL],

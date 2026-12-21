@@ -19,9 +19,10 @@ PRUEFEN_STUFEN = ("top", "sehr_gut")  # then too good to believe, then "gut"
 from .speicher import Speicher
 
 
-# The page shows the offers of the last day: Xotelo runs every 6 hours (one arrival each, in turn), Google Hotels
+# The page shows the offers of the last six runs: Xotelo runs every 6 hours, each run one arrival in turn (from
+# tomorrow to two months ahead, FAIRSTAY_XOTELO_ANREISE), so the page has prices for each of them; Google Hotels
 # once a day. Of an offer seen more than once in that time (property, arrival, nights) the latest counts.
-FENSTER = timedelta(hours=26)
+FENSTER = timedelta(hours=38)
 
 
 @dataclass
@@ -315,15 +316,17 @@ def main(argv: list[str] | None = None) -> None:
     if args.befehl == "xotelo":
         speicher = Speicher(args.db)
         tage = tuple(int(t) for t in args.anreisetage.split(",") if t)
-        # each window of the list keeps its turn for as many runs as there are arrival days, so it gets all
-        runde = lauf_nummer() // max(1, len(tage)) if args.reihum else 0
+        # every run asks the next window of each list (xotelo.auswahl), and the next arrival day
+        runde = lauf_nummer() if args.reihum else 0
+        reihum = len(tage) if args.reihum else 1
         if args.reihum and tage:
             tage = (tage[lauf_nummer() % len(tage)],)
         gegenden = list(xotelo.ORTE) if args.gegenden.strip() in ("", "alle") else \
             [g for g in args.gegenden.split(",") if g]
         anzahl = xotelo.sammeln(speicher, gegenden, tage,
                                 jetzt=datetime.now(timezone.utc).replace(tzinfo=None), anzahl=args.anzahl,
-                                roh=Path(args.roh) if args.roh else None, heute=bali_heute(), runde=runde)
+                                roh=Path(args.roh) if args.roh else None, heute=bali_heute(), runde=runde,
+                                tage_reihum=reihum)
         print(f"{anzahl} Angebote von Xotelo gespeichert in {args.db}")
         speicher.close()
         return

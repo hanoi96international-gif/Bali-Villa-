@@ -1182,6 +1182,13 @@ function fussFotos() {
 
 // ---------- the catalog and the stored offers ----------
 const ORTE = D.orte;
+// offers come without empty fields and name their hint by number (seite.angebote_daten): fill them in once
+const ANGEBOT_LEER = { p: [], web: '', v: null, vt: null, pl: '', fair: null, basis: null, markt: null, eigen: null,
+  normal: null, vg: [], korr: [], billiger: null, aus: null };
+for (const a of D.angebote) {
+  for (const k in ANGEBOT_LEER) if (!(k in a)) a[k] = Array.isArray(ANGEBOT_LEER[k]) ? [] : ANGEBOT_LEER[k];
+  a.hinweis = a.h != null ? (D.hinweise[a.h] || '') : '';
+}
 const ANGEBOTE_VON = new Map();
 for (const a of D.angebote) {
   if (!ANGEBOTE_VON.has(a.o)) ANGEBOTE_VON.set(a.o, []);

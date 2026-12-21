@@ -24,6 +24,7 @@ paid plan, or a partner API of Agoda or Booking.com.
 from __future__ import annotations
 
 import json
+import math
 import re
 import time
 import urllib.error
@@ -141,7 +142,7 @@ def preise_aus(antwort: dict) -> dict[str, float]:
 def sammeln(speicher, gegenden: list[str], anreise_tage: tuple[int, ...], jetzt: datetime | None = None,
             anzahl: int = PRO_LAUF, abruf: Abruf = http_abruf, protokoll: Callable[[str], None] = print,
             roh: Path | None = None, pause: float = PAUSE, warten: Callable[[float], None] = time.sleep,
-            heute: date | None = None, runde: int = 0, max_liste: int = MAX_LISTE) -> int:
+            heute: date | None = None, runde: int = 0, max_liste: int = MAX_LISTE, tage_reihum: int = 1) -> int:
     """List all properties of each area (once a day, the list is kept with the raw answers), give each property
     one area (`zuordnen`) and store those rated 4.0 of 5 and better, without hostels; then ask the rates of
     `anzahl` of them for every arrival day, shared by the size of the areas (`verteilen`): in each area the
@@ -201,7 +202,7 @@ def sammeln(speicher, gegenden: list[str], anreise_tage: tuple[int, ...], jetzt:
     speicher.commit()
     je_gegend = verteilen({g: len(p) for g, p in bewertet.items()}, anzahl)
     for gegend, paare in bewertet.items():
-        eintraege = auswahl(paare, je_gegend.get(gegend, 0), runde)
+        eintraege = auswahl(paare, je_gegend.get(gegend, 0), runde, tage_reihum)
         if not eintraege:
             continue
         for tage in anreise_tage:
@@ -306,15 +307,19 @@ def _gemerkte_liste(datei: Path | None) -> list[dict] | None:
     return liste if isinstance(liste, list) and liste else None
 
 
-def auswahl(eintraege: list, anzahl: int, runde: int) -> list:
-    """The first half every run (the most popular places, whose prices matter most), then a window of the
-    rest that moves on with every `runde`, so that every listed place gets a price every few days."""
-    fest = min(anzahl // 2, len(eintraege))
+def auswahl(eintraege: list, anzahl: int, runde: int, tage: int = 1) -> list:
+    """A quarter every run (the most popular places, whose prices matter most), then a window of the rest
+    that moves on with every `runde`, so that every listed place gets a price every few days (with all 37
+    areas, 500 rates a run and 4 runs a day about every 3 to 4 days; with a half fixed it was a month).
+    The arrival day goes round with the runs too (`tage` of them): when the number of windows and of days have
+    a common factor, a window would always meet the same days, so after each common turn (their least common
+    multiple of runs) the windows shift by one run."""
+    fest = min(anzahl // 4, len(eintraege))
     rest, n = eintraege[fest:], anzahl - fest
     if not rest or n <= 0:
         return eintraege[:fest]
     fenster = -(-len(rest) // n)
-    k = runde % fenster
+    k = (runde + runde // math.lcm(fenster, max(1, tage))) % fenster
     return eintraege[:fest] + rest[k * n:(k + 1) * n]
 
 

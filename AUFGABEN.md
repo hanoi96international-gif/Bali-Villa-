@@ -31,7 +31,7 @@ Konto wie Xotelo und OpenStreetMap).
 
 ### Preise für die eigenen Reisedaten
 
-- [ ] 4. Anreisen weiter in die Zukunft verteilen (Planungshorizont: 1 Tag bis 3 Monate, auch Wochenenden), damit
+- [x] 4. Anreisen weiter in die Zukunft verteilen (Planungshorizont: 1 Tag bis 3 Monate, auch Wochenenden), damit
   es für typische Reisezeiten echte Preise gibt; je Lauf die Unterkünfte zuerst, die am längsten ohne Preis sind.
 - [ ] 5. Richtwerte mit Saison umrechnen: aus den gesammelten Preisen je Gegend und Art einen Faktor je Woche
   lernen (Weihnachten, Neujahr, Juli/August) und auf der Karte offen sagen, dass es eine Schätzung ist.
