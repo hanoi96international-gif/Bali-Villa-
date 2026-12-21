@@ -11,7 +11,7 @@ from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from . import demo, feed, flugdaten, fluege, kuratiert, seite, serpapi, strand, xotelo
+from . import demo, feed, flugdaten, fluege, kuratiert, seite, serpapi, sterne, strand, xotelo
 from .modell import (HISTORIE_TAGE, STUFEN, ZU_GUT, Angebot, Ergebnis, Unterkunft, bewerte_markt, eigen_bewerten,
                      lage_plausibel, qualitaet_ok, saison_aus)
 
@@ -35,15 +35,22 @@ class Markt:
     stand: datetime
     lauf_start: datetime
     saison: dict = field(default_factory=dict)  # day -> factor (modell.saison_aus), for the page too
+    osm_sterne: int = 0  # hotel classes taken from OpenStreetMap (sterne.anwenden)
 
 
-def offene_hotels(speicher: Speicher, jetzt: datetime) -> dict[str, int]:
+def sterne_pfad(straende: Path | None) -> Path | None:
+    """The hotel classes of OpenStreetMap (command 'sterne') are kept next to the beaches."""
+    return straende.with_name("sterne.json") if straende is not None else None
+
+
+def offene_hotels(speicher: Speicher, jetzt: datetime, osm: Path | None = None) -> dict[str, int]:
     """Per area the TripAdvisor stays with prices of the last HISTORIE_TAGE that Google's class would let us
-    rate: hotels without a class and "villas" of unknown size (a villa resort Google knows as a hotel with
-    stars becomes one, xotelo.anreichern)."""
+    rate: hotels without a class (neither from Google nor from OpenStreetMap) and "villas" of unknown size (a
+    villa resort Google knows as a hotel with stars becomes one, xotelo.anreichern)."""
     mit_preis = {a.unterkunft_id for a in speicher.angebote(jetzt - timedelta(days=HISTORIE_TAGE))}
     unterkuenfte = speicher.unterkuenfte()
     unterkuenfte = xotelo.anreichern(unterkuenfte, xotelo.abgleich(unterkuenfte))
+    unterkuenfte, _ = sterne.anwenden(unterkuenfte, sterne.laden(osm))
     offen: dict[str, int] = {}
     for i, u in unterkuenfte.items():
         if i in mit_preis and i.startswith("ta-") and not u.luxus and (
@@ -85,6 +92,10 @@ def markt_bewerten(speicher: Speicher, von_hand: Path | None, straende: Path | N
     # the same property at TripAdvisor and at Google Hotels: stars and staff from Google, one card on the page
     paare = xotelo.abgleich(unterkuenfte)
     unterkuenfte = xotelo.anreichern(unterkuenfte, paare)
+    # classes Google does not know: the same hotel in OpenStreetMap (before the hand-made facts, which win)
+    unterkuenfte, osm_sterne = sterne.anwenden(unterkuenfte, sterne.laden(sterne_pfad(straende)))
+    if osm_sterne:
+        print(f"{osm_sterne} Hotelklassen aus OpenStreetMap")
     if von_hand is not None:
         try:
             eintraege = kuratiert.laden(von_hand)
@@ -115,7 +126,8 @@ def markt_bewerten(speicher: Speicher, von_hand: Path | None, straende: Path | N
     ergebnisse = [eigen_bewerten(e, frueher.get(e.unterkunft.id, []), saison) for e in ergebnisse]
     eigen = sum(e.bewertung.fair is None and e.bewertung.stufe != "keine" for e in ergebnisse)
     print(f"Eigener Normalpreis: {eigen} Angebote ohne Vergleichsgruppe bewertet")
-    return Markt(xotelo.doppelte_entfernen(ergebnisse, paare), unterkuenfte, paare, stand, lauf_start, saison)
+    return Markt(xotelo.doppelte_entfernen(ergebnisse, paare), unterkuenfte, paare, stand, lauf_start, saison,
+                 osm_sterne)
 
 
 def zaehlen(ergebnisse: list[Ergebnis]) -> list[str]:
@@ -245,7 +257,8 @@ def _bewerten_und_bauen(speicher: Speicher, ausgabe: Path, demo_daten: bool, von
     datei.write_text(seite.bauen(m.ergebnisse, m.stand, demo_daten, aid, flug_ergebnisse, marker, flug_stand,
                                  strand.namensnennung(straende), strand.kueste_laden(straende),
                                  unterkuenfte=m.unterkuenfte, paare=m.paare, live_url=live, impressum=impressum,
-                                 adresse=adresse, saison=saison),
+                                 adresse=adresse, saison=saison,
+                                 sterne_quelle=strand.NAMEN if m.osm_sterne else ""),
                      encoding="utf-8")
     print(f"Seite geschrieben: {datei} ({datei.stat().st_size // 1024} KB" + (", mit Live-Preisen" if live else "") + ")")
     if adresse and not demo_daten:
@@ -324,6 +337,12 @@ def main(argv: list[str] | None = None) -> None:
     st.add_argument("--nur-pruefen", action="store_true",
                     help="nichts holen; Exit-Code 0, wenn die Datei nach --alter aktuell ist, sonst 3")
 
+    sr = unter.add_parser("sterne", help="Hotelklassen Balis von OpenStreetMap holen (kostenlos, einmal im Monat)")
+    sr.add_argument("--ausgabe", default="sterne.json", help="neben der Datei der Strände, dort liest sie 'seite'")
+    sr.add_argument("--alter", type=int, default=0, help="nur holen, wenn die Datei älter ist als so viele Tage")
+    sr.add_argument("--nur-pruefen", action="store_true",
+                    help="nichts holen; Exit-Code 0, wenn die Datei nach --alter aktuell ist, sonst 3")
+
     args = p.parse_args(argv)
 
     if args.befehl == "demo":
@@ -393,6 +412,17 @@ def main(argv: list[str] | None = None) -> None:
             print(f"{args.ausgabe} fehlt oder ist älter als {args.alter} Tage")
             sys.exit(3)
         print(f"{strand.holen(Path(args.ausgabe), heute=bali_heute())} Strandpunkte gespeichert in {args.ausgabe}")
+        return
+
+    if args.befehl == "sterne":
+        if args.alter and sterne.aktuell(Path(args.ausgabe), args.alter, bali_heute()):
+            print(f"{args.ausgabe} ist aktuell")
+            return
+        if args.nur_pruefen:
+            print(f"{args.ausgabe} fehlt oder ist älter als {args.alter} Tage")
+            sys.exit(3)
+        anzahl = sterne.holen(Path(args.ausgabe), heute=bali_heute())
+        print(f"{anzahl} Hotels mit Sternen gespeichert in {args.ausgabe}")
         return
 
     if args.befehl == "einlesen":
@@ -467,7 +497,7 @@ def main(argv: list[str] | None = None) -> None:
         hotel_gegenden = list(NACH_ID)
     ziel = None
     if hotel_gegenden and "hotels" in (suchen or serpapi.SUCHEN):
-        offen = offene_hotels(speicher, datetime.now())
+        offen = offene_hotels(speicher, datetime.now(), Path(args.db).with_name("sterne.json"))
         ziel = serpapi.hotel_ziel(offen, speicher.hotelsuchen(), bali_heute(), hotel_gegenden)
         meiste = ", ".join(f"{g} {n}" for g, n in sorted(offen.items(), key=lambda x: -x[1])[:5])
         print(f"Hotels ohne Klasse mit Preis: {sum(offen.values())} ({meiste or 'keine'}); Hotelsuche heute: "

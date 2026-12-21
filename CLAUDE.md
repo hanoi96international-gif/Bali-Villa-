@@ -18,7 +18,8 @@
 - `fairstay/speicher.py`: SQLite mit Preisgeschichte (Tabellen `unterkunft`, `angebot`, `flug`).
   `fairstay/serpapi.py`: Sammler (Google Hotels über SerpApi). `fairstay/xotelo.py`: Sammler (Tripadvisors
   Preisvergleich über Xotelo, kostenlos) und Abgleich mit Google. `fairstay/strand.py`: Strände und Klippen
-  (OpenStreetMap über Overture Maps, sonst Overpass). `fairstay/gegenden.py`: alle 37 Gegenden (Name, Inselteil,
+  (OpenStreetMap über Overture Maps, sonst Overpass). `fairstay/sterne.py`: Hotelklassen aus OpenStreetMap
+  (Overpass, einmal im Monat, `daten/sterne.json`). `fairstay/gegenden.py`: alle 37 Gegenden (Name, Inselteil,
   Text, Mitte, Tripadvisor-Orte, Nachbarn, Radius); modell, xotelo, serpapi und seite lesen nur von dort.
 - `fairstay/fluege.py`: Bewertung von Flügen. `fairstay/flugdaten.py`: Sammler (Google Flights über SerpApi,
   Aviasales über Travelpayouts).

@@ -66,7 +66,12 @@ und Sortierung erst nach 30 Tagen wieder (Tabelle `hotelsuche`). Der Lauf druckt
 `FAIRSTAY_HOTEL_GEGENDEN`, Standard `alle`. Einmal bekannte Sterne bleiben gespeichert. Gleiche Namen gelten bis
 1 km Abstand als dieselbe Unterkunft (sonst 250 m). Tripadvisors Art („Resort“, „Small Hotel“, „Bed and
 Breakfast“ …) zeigt die Seite als „Resort“, „Kleines Hotel“, „B&B“ usw. (`seite.typ_wort`, nur wo sie zu unserer
-Art passt); für die Bewertung zählt sie nicht. Im ersten
+Art passt); für die Bewertung zählt sie nicht. Dazu kommen die Sterne aus **OpenStreetMap** (`fairstay/sterne.py`,
+Tag `stars`, einmal im Monat über Overpass in `daten/sterne.json`, Befehl `python -m fairstay sterne`): am
+21.12.2026 117 Hotels auf Bali, fast alle große Häuser; mit den Daten des Tages bekamen dadurch 36 Unterkünfte
+eine Klasse. Der Name muss strenger passen als bei Google (dieselben Wörter, oder zwei gemeinsame und die Hälfte
+des längeren Namens): mit der Google-Regel hätte „Rama Residence Padma“ die 5 Sterne des Nachbarn „Padma Resort
+Legian“ bekommen. Googles Klasse geht vor, `kuratiert.json` zuletzt. Im ersten
 Xotelo-Lauf (20.12.2026) kannte Google in Canggu 21 von 63 Hotels aus Tripadvisors Liste (alle 21 Paare
 richtig), in den anderen Gegenden noch keins; 225 bis 256 von 290 Angeboten (je nach Regel) warteten auf eine
 Klasse.

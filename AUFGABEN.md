@@ -50,7 +50,9 @@ Konto wie Xotelo und OpenStreetMap).
   `serpapi.hotel_ziel` (Gegend mit den meisten offenen Hotels, Klasse und Sortierung reihum, 30 Tage Pause),
   Tabelle `hotelsuche`, gleiche Namen bis 1 km, `Unterkunft.typ` und `seite.typ_wort` auf Karte und Detail.
   **[Daten]** nach einer Woche zählen, wie viele Klassen dazukommen.
-- [ ] 9. Sterne aus OpenStreetMap (`stars`, frei, ODbL): erst zählen, wie viele es gibt, dann einmal im Monat.
+- [x] 9. Sterne aus OpenStreetMap (`stars`, frei, ODbL): erst zählen, wie viele es gibt, dann einmal im Monat.
+  *Erledigt:* 117 Hotels auf Bali (Geofabrik-Auszug gezählt), `fairstay/sterne.py`, Schritt „Hotelsterne holen“,
+  36 Unterkünfte mehr mit Klasse; strenger Namensvergleich, Namensnennung im Fuß.
 - [ ] 10. Villen ohne Größe (91 Angebote): Schlafzimmer aus Name, Google-Paar oder `kuratiert.json`.
 - [ ] 11. Die 97 Unterkünfte außerhalb ihrer Gegend prüfen: falsche Zuordnung (`xotelo.zuordnen`) oder falsche
   Koordinaten; Gegend notfalls aus der Lage bestimmen.

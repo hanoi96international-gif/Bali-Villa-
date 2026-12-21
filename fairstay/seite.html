@@ -3513,6 +3513,7 @@ function texteSetzen() {
     : 'Die Rechte an den Fotos liegen bei den Gastgebern, Gästen und Buchungsseiten, nicht bei uns. Deshalb zeigen wir gezeichnete Bilder der Gegend; die Fotos siehst du mit einem Tipp beim Anbieter.';
   $('fuss-quellen').textContent = 'Unterkünfte: Preisvergleich von Tripadvisor (über den Dienst Xotelo; Agoda, Booking.com, Expedia, Trip.com und weitere, meist ohne Steuern, wir rechnen 21 % dazu) und Google Hotels (mit Steuern). '
     + 'Flüge: Google Flights und Aviasales. ' + (D.strand_quelle ? `Strände und Karte: ${D.strand_quelle}. ` : '')
+    + (D.sterne_quelle ? `Einige Hotelklassen: ${D.sterne_quelle}. ` : '')
     + (D.partner.booking || D.partner.tp ? 'Partnerlinks sind gekennzeichnet; der Preis bleibt gleich.' : 'Ohne Partnerlinks: FairStay verdient an keinem Link.');
   $('fuss-stand').textContent = D.demo ? 'Beispieldaten, keine echten Preise.' : D.stand ? `Gespeicherte Preise von ${zeitText(D.stand)} (Bali-Zeit).` : '';
   $('demo-band').hidden = !D.demo;

@@ -336,7 +336,7 @@ def bauen(ergebnisse: list[Ergebnis], stand: datetime, demo: bool, booking_aid: 
           flug_ergebnisse: list | None = None, flug_marker: str | None = None, flug_stand: datetime | None = None,
           strand_quelle: str = "", kueste: list | None = None, unterkuenfte: dict[str, Unterkunft] | None = None,
           paare: dict[str, str] | None = None, live_url: str = "", impressum: str = "",
-          adresse: str = "", saison: list | None = None) -> str:
+          adresse: str = "", saison: list | None = None, sterne_quelle: str = "") -> str:
     """The page. `unterkuenfte` (all known properties, after the corrections of the run) widens the catalog
     for the live search; without it the catalog holds the properties of `ergebnisse`."""
     if unterkuenfte is None:
@@ -380,6 +380,7 @@ def bauen(ergebnisse: list[Ergebnis], stand: datetime, demo: bool, booking_aid: 
                         "EIGENABSCHLAG_TOP": fl.EIGENABSCHLAG_TOP, "ZU_GUT": fl.ZU_GUT,
                         "TAGE_FENSTER": fl.TAGE_FENSTER, "MARKT_TAGE": fl.MARKT_TAGE},
         "strand_quelle": strand_quelle,
+        "sterne_quelle": sterne_quelle,
         "kueste": kueste or [],  # land rings [[lat, lon], ...] for the map
         "rahmen": list(KARTE),
         "alarm": adresse,  # base of alarm.xml and alarm/<area>.xml; empty: no feeds

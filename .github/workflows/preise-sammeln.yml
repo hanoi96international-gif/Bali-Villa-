@@ -114,6 +114,17 @@ jobs:
           python -m fairstay straende --ausgabe daten/straende.json
           if [ "$vorher" != "$(sha1sum daten/straende.json 2>/dev/null || true)" ]; then echo "neu=true" >> "$GITHUB_OUTPUT"; fi
 
+      - name: Hotelsterne holen
+        # hotel classes of OpenStreetMap (tag "stars", about 120 hotels on Bali), once a month, from the Overpass
+        # servers; the page and the choice of the Google hotel search read daten/sterne.json
+        id: sterne
+        if: env.MODUS != 'probe'
+        continue-on-error: true
+        run: |
+          if python -m fairstay sterne --ausgabe daten/sterne.json --alter 30 --nur-pruefen; then exit 0; fi
+          python -m fairstay sterne --ausgabe daten/sterne.json
+          echo "neu=true" >> "$GITHUB_OUTPUT"
+
       - name: Preise sammeln (SerpApi)
         if: env.MODUS == 'probe' || env.MODUS == 'klein' || env.MODUS == 'voll' || env.MODUS == 'pruefen'
         env:
@@ -223,7 +234,7 @@ jobs:
         run: echo "seite=${{ steps.seite.outcome == 'success' }}" >> "$GITHUB_OUTPUT"
 
       - name: Daten speichern
-        if: env.MODUS != 'seite' || steps.straende.outputs.neu == 'true' || steps.live.outputs.neu == 'true'
+        if: env.MODUS != 'seite' || steps.straende.outputs.neu == 'true' || steps.sterne.outputs.neu == 'true' || steps.live.outputs.neu == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -249,11 +260,13 @@ jobs:
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
           TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
           STRAENDE: ${{ steps.straende.outcome }}
+          STERNE: ${{ steps.sterne.outcome }}
           SEITE: ${{ steps.seite.outcome }}
           XOTELO: ${{ steps.xotelo.outcome }}
           FLUEGE: ${{ steps.fluege.outcome }}
         run: |
           if [ "$STRAENDE" = failure ]; then echo "::warning::Strände nicht geholt, die Seite rechnet mit der alten Datei"; fi
+          if [ "$STERNE" = failure ]; then echo "::warning::Hotelsterne von OpenStreetMap nicht geholt, es gilt die alte Datei"; fi
           # an empty answer of a source does not fail its step, a crash does: that is a fault in the code
           # (21.12.2026: the flight step broke for a day and still looked green)
           if [ "$XOTELO" = failure ]; then echo "::error::Der Schritt Xotelo ist abgebrochen (Protokoll des Schritts)"; fehler=1; fi
