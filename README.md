@@ -256,9 +256,12 @@ eigenem Kalender und Karte.
   Preise dort sind live; Aviasales übernimmt die Klasse nicht aus der Adresse), ein **Preiskalender** (günstig,
   mittel, teuer; Tippen setzt den Hinflug), eine **Tabelle Hinflug × Rückflug** (7 × 7 Tage um die gewählten
   Daten, jede Zelle der günstigste gesehene Preis für genau dieses Paar, die günstigste markiert; Tippen übernimmt
-  beide Daten), darunter die **günstigsten Termine** als Liste, und bewertete Reisen aus der Preisgeschichte (Abflug ±3 Tage,
+  beide Daten; eine Zelle ohne Preis „?“ öffnet genau diese Reise mit den Reisenden bei Google Flights), darunter
+  die **günstigsten Termine** als Liste, und bewertete Reisen aus der Preisgeschichte (Abflug ±3 Tage,
   ähnlich lang; nur Economy) als Karten mit Strecke, Stufe, Skala und Preis für alle Reisenden. Tarife für genau
-  die gewählten Tage zeigt der Anbieter hinter dem Knopf (live).
+  die gewählten Tage zeigt der Anbieter hinter dem Knopf (live). Weil die Abflughäfen reihum gefragt werden, nennt
+  der Reiter den Stand des gewählten Flughafens (Zeile über der Überschrift, Kalender, Tabelle, Termine: „Gesehen
+  …“), ab 2 Tagen mit dem Hinweis, dass sich die Preise seitdem geändert haben können.
 
 - **Meine Reise** (dritter Reiter, `?suche=reise`): ein Reiseplan von A bis Z, gespeichert nur im Browser
   (`localStorage` `fairstay-reise`). Herz auf jeder Unterkunft, „Für meine Reise merken“ in der Detailansicht, Herz

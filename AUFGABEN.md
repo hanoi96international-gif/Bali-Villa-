@@ -77,8 +77,10 @@ Konto wie Xotelo und OpenStreetMap).
   seinen Teil, und „Lauf prüfen“ warnt nur. Flugsuchen: die am längsten nicht gefragten Flughäfen, je Flughafen
   die Längen 14, 10, 21, 7, 14, 17, 12; zwei leere Kalender in Folge (München) → drei Wochen Pause.
   **[Daten]** Nach dem ersten Lauf ansehen: Zeile „SerpApi: … Suchen frei“ im Protokoll, Tag der Erneuerung.
-- [ ] 14. Flug-Reiter ehrlich: eigener Stand der Flugpreise statt „Preise von heute“, leere Zellen der Tabelle
-  führen direkt zum Anbieter mit genau diesen Daten.
+- [x] 14. Flug-Reiter ehrlich: eigener Stand der Flugpreise statt „Preise von heute“, leere Zellen der Tabelle
+  führen direkt zum Anbieter mit genau diesen Daten. *Erledigt:* Stand je Abflughafen (Zeile oben, Kalender,
+  Tabelle, Termine), ab 2 Tagen mit Hinweis; Zellen ohne Preis sind Links zu Google Flights mit genau diesen
+  Daten und Reisenden und wählen das Paar zugleich aus.
 
 ### Urlaub von A bis Z
 

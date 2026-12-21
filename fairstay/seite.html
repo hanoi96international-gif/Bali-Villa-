@@ -507,16 +507,18 @@ details[open].rechnung-auf summary::after { content: "–"; }
 .matrix th.ecke { text-align: left; font-size: 11px; }
 .matrix tbody th { text-align: right; padding-right: 6px; position: sticky; left: 0; background: var(--flaeche); z-index: 1; }
 .matrix td { padding: 0; }
-.matrix td button { width: 74px; height: 46px; border: 1.5px solid transparent; border-radius: 10px; background: #f1f4f7; color: var(--tinte); font-weight: 750; font-size: 13.5px;
-  cursor: pointer; font-variant-numeric: tabular-nums; display: grid; place-content: center; line-height: 1.1; }
-.matrix td button small { display: block; font-size: 10.5px; font-weight: 600; color: var(--leise); }
-.matrix td button.leer { background: #f7f9fb; color: #b3bcc6; font-weight: 600; }
+.matrix td button, .matrix td a { width: 74px; height: 46px; border: 1.5px solid transparent; border-radius: 10px; background: #f1f4f7; color: var(--tinte); font-weight: 750; font-size: 13.5px;
+  cursor: pointer; font-variant-numeric: tabular-nums; display: grid; place-content: center; line-height: 1.1; text-align: center; text-decoration: none; }
+.matrix td button small, .matrix td a small { display: block; font-size: 10.5px; font-weight: 600; color: var(--leise); }
+.matrix td a.offen { background: #f7f9fb; color: #8c97a3; font-weight: 600; border: 1.5px dashed #d5dce3; }
+.matrix td a.offen:hover { border-color: var(--primaer); color: var(--tinte); }
+.matrix td a.gewaehlt { border: 1.5px solid var(--tinte); box-shadow: 0 0 0 2px var(--tinte) inset; }
 .matrix td button.billig { background: #dcf3e5; color: var(--gut-ink); }
 .matrix td button.billigst { background: var(--sehr); color: #fff; } .matrix td button.billigst small { color: #e3f7ea; }
 .matrix td button.teuer { background: #fde6d9; color: var(--teuer); }
 .matrix td button.gewaehlt { border-color: var(--tinte); box-shadow: 0 0 0 2px var(--tinte) inset; }
 .matrix td.nein button { visibility: hidden; }
-@media (max-width: 600px) { .matrix { border-spacing: 3px; } .matrix td button { width: 60px; height: 44px; font-size: 12.5px; } .matrix td button small { font-size: 10px; } }
+@media (max-width: 600px) { .matrix { border-spacing: 3px; } .matrix td button, .matrix td a { width: 60px; height: 44px; font-size: 12.5px; } .matrix td button small, .matrix td a small { font-size: 10px; } }
 .matrix-wahl { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--linie-2); display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
 .matrix-wahl .was b { display: block; font-size: 16px; } .matrix-wahl .was span { font-size: 13.5px; color: var(--leise); }
 .matrix-wahl .knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -2166,7 +2168,15 @@ function vertrauenZeigen() {
   eintrag('waage', `${Math.max(seiten.size, 1)} Buchungsseiten`, 'verglichen, mit Steuern');
   eintrag('uhr', D.stand ? zeitText(D.stand).replace(' Uhr', '') : 'Mehrmals am Tag', 'Preise aktualisiert, mehrmals am Tag');
   eintrag('schild', deals ? `${deals} echte Schnäppchen` : 'Ehrlich bewertet', 'geprüft gegen ähnliche Unterkünfte');
-  $('held-zeile-text').textContent = D.demo ? 'Beispieldaten' : D.stand ? `Preise von ${zeitText(D.stand)}` : 'Preise der großen Buchungsseiten';
+  heldZeile();
+}
+
+// the line above the title names the age of what the open tab shows: stays, or the flights of the airport
+function heldZeile() {
+  const t = reiter === 'fluege' ? flugStand(fsuche.von) : D.stand;
+  $('held-zeile-text').textContent = D.demo ? 'Beispieldaten'
+    : reiter === 'fluege' ? (t ? `Flugpreise ab ${flughafen(fsuche.von)}: ${zeitText(t)}` : 'Flugpreise live bei den Anbietern')
+      : t ? `Preise von ${zeitText(t)}` : 'Preise der großen Buchungsseiten';
 }
 
 let aktuelleListe = [];
@@ -2431,6 +2441,14 @@ const reisendeText = () => [mehrzahl(fsuche.erwachsene, 'Erwachsener', 'Erwachse
   fsuche.kinder.length ? mehrzahl(fsuche.kinder.length, 'Kind', 'Kinder') : '', fsuche.babys ? mehrzahl(fsuche.babys, 'Baby', 'Babys') : ''].filter(Boolean).join(', ');
 const KLASSE = { 1: 'Economy', 2: 'Premium Economy', 3: 'Business', 4: 'First' };
 const flughafen = code => (D.flughaefen.find(([c]) => c === code) || [code, code])[1];
+// the airports are asked in turn, each every few days: when the newest stored fare of one was seen
+const flugStand = von => D.fluege.reduce((m, f) => (f.von === von && f.t > m ? f.t : m), '');
+const ALT_TAGE = 2;
+function standSatz(t) {
+  if (!t) return '';
+  const alt = (Date.now() - utc(t).getTime()) / 864e5 > ALT_TAGE;
+  return `Gesehen ${zeitText(t)}${alt ? ` (${vorText(t)}); die Preise können sich seitdem geändert haben, der Anbieter zeigt den von jetzt.` : '.'}`;
+}
 const flugObjekt = () => ({ von: fsuche.von, nach: 'DPS', hin: fsuche.hin, zurueck: fsuche.einfach ? '' : fsuche.rueck,
   erwachsene: fsuche.erwachsene, kinder: fsuche.kinder, babys: fsuche.babys, klasse: fsuche.klasse });
 
@@ -2590,7 +2608,7 @@ function flugKalender() {
   kalBox.hidden = false;
   const laengen = [...tage.values()].map(t => t.naechte).filter(Boolean);
   const laenge = laengen.length ? M.median(laengen) : 14;
-  $('f-kalender-text').textContent = `Günstigster Preis pro Person für Hin- und Rückflug in Economy ab ${flughafen(fsuche.von)}, Reisen um ${nachtWort(Math.round(laenge))}.${D.flug_stand ? ` Stand ${zeitText(D.flug_stand)}.` : ''}`;
+  $('f-kalender-text').textContent = `Günstigster Preis pro Person für Hin- und Rückflug in Economy ab ${flughafen(fsuche.von)}, Reisen um ${nachtWort(Math.round(laenge))}. ${standSatz(flugStand(fsuche.von))}`.trim();
   const keys = [...tage.keys()].sort();
   let monat = keys[0].slice(0, 7);
   const letzter = keys[keys.length - 1].slice(0, 7);
@@ -2706,9 +2724,18 @@ function flugMatrix() {
       if (p) {
         b.append(document.createTextNode(euro(p.preis)), el('small', null, nachtWort(tageZwischen(h, r)).replace(' Nächte', ' N.').replace(' Nacht', ' N.')));
         b.className = p.preis === min ? 'billigst' : p.preis <= min * 1.08 ? 'billig' : p.preis >= min * 1.3 ? 'teuer' : '';
-      } else { b.className = 'leer'; b.append(document.createTextNode('?'), el('small', null, 'prüfen')); }
+      } else {
+        // no stored price: the cell opens exactly this trip at Google Flights, and becomes the chosen one
+        const a = link('', L.googleFlights({ ...flugObjekt(), hin: h, zurueck: r }), 'offen');
+        a.append(document.createTextNode('?'), el('small', null, 'prüfen ↗'));
+        a.setAttribute('aria-label', `Hinflug ${tagText(h, true)}, Rückflug ${tagText(r, true)}: Preis bei Google Flights ansehen (neues Fenster)`);
+        a.addEventListener('click', () => setTimeout(() => paarWaehlen(h, r), 0));
+        if (h === fsuche.hin && r === fsuche.rueck) a.classList.add('gewaehlt');
+        td.append(a); tr.append(td);
+        continue;
+      }
       if (h === fsuche.hin && r === fsuche.rueck) b.classList.add('gewaehlt');
-      b.setAttribute('aria-label', `Hinflug ${tagText(h, true)}, Rückflug ${tagText(r, true)}${p ? `, ab ${euro(p.preis)} pro Person` : ', Preis beim Anbieter prüfen'}`);
+      b.setAttribute('aria-label', `Hinflug ${tagText(h, true)}, Rückflug ${tagText(r, true)}, ab ${euro(p.preis)} pro Person`);
       b.addEventListener('click', () => paarWaehlen(h, r));
       td.append(b); tr.append(td);
     }
@@ -2719,9 +2746,12 @@ function flugMatrix() {
   const gewaehlt = tab.querySelector('.gewaehlt'), rolle = tab.parentElement;
   if (gewaehlt && rolle.scrollWidth > rolle.clientWidth) rolle.scrollLeft = Math.max(0, gewaehlt.offsetLeft - rolle.clientWidth / 2 + gewaehlt.offsetWidth / 2);
   const live = [...zellen.values()].some(p => p.live);
+  const zeiten = [...zellen.values()].filter(p => p.zeit).map(p => p.zeit).sort();
+  const gesehen = !zeiten.length ? '' : baliTag(utc(zeiten[0])) === baliTag(utc(zeiten[zeiten.length - 1]))
+    ? standSatz(zeiten[zeiten.length - 1]) : `Gesehen zwischen ${zeitText(zeiten[0])} und ${zeitText(zeiten[zeiten.length - 1])}; ältere Preise können sich geändert haben.`;
   $('f-matrix-text').textContent = `Preis pro Person für Hin- und Rückflug in Economy, Hinflug und Rückflug je bis 3 Tage früher oder später. `
-    + (live ? 'Preise von Aviasales (gesehen in den letzten 48 Stunden) und Google Flights. ' : zellen.size ? 'Gespeicherte Preise von Google Flights; ' : 'Für diese Tage haben wir noch keine gespeicherten Preise; ')
-    + (live ? '' : 'Felder mit „?“ antippen und beim Anbieter live prüfen.');
+    + (live ? 'Preise von Aviasales (gesehen in den letzten 48 Stunden) und Google Flights. ' : zellen.size ? `Gespeicherte Preise von Google Flights. ${gesehen} ` : 'Für diese Tage haben wir noch keine gespeicherten Preise. ')
+    + 'Ein Feld mit „?“ öffnet genau diese Reise bei Google Flights.';
   // the chosen pair and the way to book it
   const wahl = $('f-matrix-wahl');
   wahl.replaceChildren();
@@ -2760,10 +2790,11 @@ function flugTermine() {
     b.addEventListener('click', () => { fmitte.hin = t.hin; fmitte.rueck = t.zurueck; paarWaehlen(t.hin, t.zurueck); $('f-matrix-box').scrollIntoView({ block: 'start', behavior: 'smooth' }); });
     liste.append(b);
   }
-  $('f-termine-text').textContent = `Die 10 günstigsten Abflugtage ab ${flughafen(fsuche.von)}, die wir gesehen haben, pro Person. Antippen übernimmt die Daten.`;
+  $('f-termine-text').textContent = `Die 10 günstigsten Abflugtage ab ${flughafen(fsuche.von)}, die wir gesehen haben, pro Person. Antippen übernimmt die Daten. ${standSatz(flugStand(fsuche.von))}`.trim();
 }
 
 function flugZeichnen() {
+  heldZeile();
   const n = flugNaechte();
   $('f-zusammenfassung').textContent = `${flughafen(fsuche.von)} → Bali · ${fsuche.einfach ? `${mitTag(fsuche.hin)} · nur Hinflug` : `${spanne(fsuche.hin, fsuche.rueck)} (${nachtWort(n)})`} · ${reisendeText()} · ${KLASSE[fsuche.klasse]}`;
   anbieterKnoepfe();
@@ -3411,6 +3442,7 @@ function reiterWechseln(neu) {
     $(r).hidden = neu !== r;
   }
   if (neu === 'fluege') { flugZeichnen(); flugLive(); } else if (neu === 'reise') reiseZeichnen(); else zeichnen();
+  heldZeile();
   adresseSchreiben();
   leisteSetzen();
 }
