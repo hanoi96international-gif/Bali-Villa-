@@ -64,8 +64,9 @@ Konto wie Xotelo und OpenStreetMap).
 
 ### Buchen
 
-- [ ] 12. Je Buchungsseite ein Link mit Unterkunft, Daten und Gästen (Agoda, Booking.com, Expedia, Hotels.com,
-  Trip.com): normale Suchlinks, kein Auslesen. Heute führen Xotelo-Preise nur zu Tripadvisor.
+- [x] 12. Je Buchungsseite ein Link mit Unterkunft, Daten und Gästen (Agoda, Booking.com, Expedia, Hotels.com,
+  Trip.com): normale Suchlinks, kein Auslesen. Heute führen Xotelo-Preise nur zu Tripadvisor. *Erledigt:*
+  `links.seitenSuche`, Lupe je Preis in der Detailansicht, Agoda unter „Auch ansehen“; am Handy prüfen (N2).
 
 ### Flüge
 
@@ -103,7 +104,8 @@ Konto wie Xotelo und OpenStreetMap).
 
 - [ ] N1. Impressum: Name, Anschrift und Kontakt als Repository-Variable `FAIRSTAY_IMPRESSUM` eintragen (*Settings
   → Secrets and variables → Actions → Variables*, eine Angabe je Zeile).
-- [ ] N2. Am Handy einmal antippen: Booking.com, Airbnb, Google Flights, Skyscanner, Aviasales, Google Maps,
+- [ ] N2. Am Handy einmal antippen: Booking.com, Agoda, Expedia, Hotels.com, Trip.com (Lupe in der
+  Detailansicht), Airbnb, Google Flights, Skyscanner, Aviasales, Google Maps,
   GetYourGuide. Stehen dort die richtigen Daten und Personen?
 - [ ] N3. Vor einem kommerziellen Start Xotelo fragen, ob die Nutzung so in Ordnung ist.
 - [ ] N4. Entscheiden, wann Suchmaschinen die Seite finden dürfen (heute `noindex`).

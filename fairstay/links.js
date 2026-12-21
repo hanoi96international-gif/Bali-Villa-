@@ -17,6 +17,50 @@ const FairLinks = (() => {
     return 'https://www.booking.com/searchresults.html?' + p;
   }
 
+  // The searches of the sites that Tripadvisor's comparison names most, with the property's name, the dates, the
+  // party and the rooms: the visitor sees the site's price for their own stay. Parameters as in the sites' own
+  // search addresses (Agoda: textToSearch, checkIn, rooms, childAges; Expedia and Hotels.com, one platform:
+  // startDate, adults per room "2,1", children "<room>_<age>"; Trip.com: keyword, checkin, adult, ages, crn).
+  // Never read by program; only links, as for Booking.com.
+  const ort = name => `${haus(name)}, Bali`;
+  function proZimmer(reise) {
+    const z = Math.max(1, reise.zimmer || 1), e = Math.max(z, reise.erwachsene || 1);
+    return Array.from({ length: z }, (_, i) => Math.floor(e / z) + (i < e % z ? 1 : 0));
+  }
+  function agoda(name, reise) {
+    const p = new URLSearchParams({ textToSearch: ort(name), checkIn: reise.an, checkOut: reise.ab,
+      rooms: String(reise.zimmer), adults: String(reise.erwachsene), children: String(reise.kinder.length),
+      locale: 'de-de', currencyCode: 'EUR' });
+    if (reise.kinder.length) p.set('childAges', reise.kinder.join(','));
+    return 'https://www.agoda.com/de-de/search?' + p;
+  }
+  function expediaArt(host) {
+    return (name, reise) => {
+      const p = new URLSearchParams({ destination: ort(name), startDate: reise.an, endDate: reise.ab,
+        rooms: String(reise.zimmer), adults: proZimmer(reise).join(',') });
+      if (reise.kinder.length) p.set('children', reise.kinder.map(a => `1_${a}`).join(','));
+      return `https://${host}/Hotel-Search?` + p;
+    };
+  }
+  const expedia = expediaArt('www.expedia.de');
+  const hotelsCom = expediaArt('de.hotels.com');
+  function tripCom(name, reise) {
+    const p = new URLSearchParams({ keyword: ort(name), checkin: reise.an, checkout: reise.ab,
+      adult: String(reise.erwachsene), children: String(reise.kinder.length), crn: String(reise.zimmer), curr: 'EUR' });
+    if (reise.kinder.length) p.set('ages', reise.kinder.join(','));
+    return 'https://de.trip.com/hotels/list?' + p;
+  }
+  // the search of a site as Tripadvisor and Google name it ("Agoda.com", "Expedia.co.uk"), or '' for others
+  function seitenSuche(seite, name, reise, aid) {
+    const s = String(seite || '').toLowerCase();
+    if (s.startsWith('booking')) return booking(name, reise, aid);
+    if (s.startsWith('agoda')) return agoda(name, reise);
+    if (s.startsWith('expedia')) return expedia(name, reise);
+    if (s.startsWith('hotels.com')) return hotelsCom(name, reise);
+    if (s.startsWith('trip.com')) return tripCom(name, reise);
+    return '';
+  }
+
   // Airbnb's own search for whole homes around a villa, same nights and party, at least its bedrooms. Airbnb has
   // no open interface and forbids reading its pages by program: a link to its search is what is allowed.
   function airbnb(o, gegendName, reise) {
@@ -121,7 +165,7 @@ const FairLinks = (() => {
     return 'https://www.getyourguide.de/s/?' + new URLSearchParams({ q: text });
   }
 
-  return { booking, airbnb, airbnbSuche, googleHotels, googleSuche, tripadvisor, googleFlights, skyscanner, aviasales, mitMarker, haus,
+  return { booking, agoda, expedia, hotelsCom, tripCom, seitenSuche, airbnb, airbnbSuche, googleHotels, googleSuche, tripadvisor, googleFlights, skyscanner, aviasales, mitMarker, haus,
     mapsRoute, mapsSuche, touren };
 })();
 if (typeof module !== 'undefined') module.exports = FairLinks;

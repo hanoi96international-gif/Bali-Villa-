@@ -210,7 +210,9 @@ eigenem Kalender und Karte.
   Daten und Gästen.
 - **Detailansicht** (Tippen auf den Namen; am Handy ein Blatt von unten): großes Foto, Fakten, Urteil mit dem
   Preis-Barometer (jede vergleichbare Unterkunft als Strich, fairer Preis als Linie), Ersparnis für den
-  Aufenthalt, alle Preise der Buchungsseiten, weitere Links (Tripadvisor, Google Hotels, Booking.com, Website,
+  Aufenthalt, alle Preise der Buchungsseiten (ohne direkten Link führt eine Lupe zur Suche der Seite mit Name,
+  Daten, Gästen je Zimmer und Kinderalter: Booking.com, Agoda, Expedia, Hotels.com, Trip.com, `links.seitenSuche`;
+  andere Seiten wie Priceline ohne Link), weitere Links (Tripadvisor, Google Hotels, Booking.com, Agoda, Website,
   ähnliche Villen bei Airbnb), Lage auf einer kleinen Karte, aufklappbar die Rechnung; unten fest der
   Gesamtpreis und der Knopf.
 - **Filter** in einem Fenster (Budget pro Nacht, Schlafzimmer ab 2 bis ab 5 für Villen, Weg zum Strand, nur

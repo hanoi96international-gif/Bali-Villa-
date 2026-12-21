@@ -120,6 +120,13 @@ console.log(JSON.stringify({{
   gfEinfach: L.googleFlights({json.dumps(_flug(von="MUC", hin="2027-02-01", zurueck=""))}),
   gfFamilie: L.googleFlights({json.dumps(_flug(erwachsene=2, kinder=[5], babys=1, klasse=3))}),
   booking: L.booking('Villa Pererenan - Three-Bedroom Villa', r, '123456'),
+  agoda: L.seitenSuche('Agoda.com', 'Villa Pererenan - Three-Bedroom Villa', r),
+  expedia: L.seitenSuche('Expedia.co.uk', 'Villa Pererenan', r),
+  hotelsCom: L.seitenSuche('Hotels.com', 'Villa Pererenan', r),
+  trip: L.seitenSuche('Trip.com', 'Villa Pererenan', r),
+  bookingSuche: L.seitenSuche('Booking.com', 'Villa Pererenan', r, '123456'),
+  andere: L.seitenSuche('Priceline', 'Villa Pererenan', r),
+  agodaOhneKinder: L.agoda('Hotel X', {{ ...r, kinder: [], erwachsene: 2, zimmer: 1 }}),
   airbnb: L.airbnb({json.dumps(villa)}, 'Pererenan', r),
   airbnbSuche: L.airbnbSuche('Nusa Penida', r, {{schlafzimmer: 2, pool: true, budget: 150}}),
   airbnbSucheLeer: L.airbnbSuche('Ubud', r),
@@ -147,6 +154,27 @@ console.log(JSON.stringify({{
     assert q["ss"] == ["Villa Pererenan, Bali"] and q["checkin"] == ["2026-12-23"] and q["checkout"] == ["2026-12-26"]
     assert q["group_adults"] == ["3"] and q["group_children"] == ["2"] and q["age"] == ["1", "7"]
     assert q["no_rooms"] == ["2"] and q["aid"] == ["123456"]
+    # the other sites' searches: the property, the dates, the party per room, the children's ages
+    teile = urlsplit(links["agoda"])
+    q = parse_qs(teile.query)
+    assert teile.netloc == "www.agoda.com" and teile.path == "/de-de/search"
+    assert q["textToSearch"] == ["Villa Pererenan, Bali"] and q["checkIn"] == ["2026-12-23"]
+    assert q["checkOut"] == ["2026-12-26"] and q["rooms"] == ["2"] and q["adults"] == ["3"]
+    assert q["children"] == ["2"] and q["childAges"] == ["1,7"]
+    assert "childAges" not in parse_qs(urlsplit(links["agodaOhneKinder"]).query)
+    for schluessel, host in (("expedia", "www.expedia.de"), ("hotelsCom", "de.hotels.com")):
+        teile = urlsplit(links[schluessel])
+        q = parse_qs(teile.query)
+        assert teile.netloc == host and teile.path == "/Hotel-Search"
+        assert q["destination"] == ["Villa Pererenan, Bali"] and q["startDate"] == ["2026-12-23"]
+        assert q["endDate"] == ["2026-12-26"] and q["rooms"] == ["2"] and q["adults"] == ["2,1"]
+        assert q["children"] == ["1_1,1_7"]
+    teile = urlsplit(links["trip"])
+    q = parse_qs(teile.query)
+    assert teile.netloc == "de.trip.com" and teile.path == "/hotels/list"
+    assert q["keyword"] == ["Villa Pererenan, Bali"] and q["checkin"] == ["2026-12-23"] and q["adult"] == ["3"]
+    assert q["crn"] == ["2"] and q["ages"] == ["1,7"]
+    assert parse_qs(urlsplit(links["bookingSuche"]).query)["aid"] == ["123456"] and links["andere"] == ""
     # Airbnb: whole homes around the villa, at least its bedrooms; a child under 2 is an infant there
     teile = urlsplit(links["airbnb"])
     q = parse_qs(teile.query)

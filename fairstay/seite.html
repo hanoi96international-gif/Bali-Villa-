@@ -454,6 +454,7 @@ dialog[open] { display: flex; flex-direction: column; animation: auf .22s ease-o
 .hinweis { font-size: 13.5px; color: var(--warn-ink); background: var(--warn); border-radius: 12px; padding: 9px 12px; line-height: 1.4; }
 .d-abschnitt h3 { margin: 0 0 2px; font-size: 18px; }
 .d-abschnitt > p { margin: 0 0 10px; color: var(--leise); font-size: 14px; }
+.d-abschnitt > p.klein { margin: 10px 0 0; font-size: 13px; }
 .anbieter { list-style: none; margin: 0; padding: 0; border: 1px solid var(--linie); border-radius: 16px; overflow: hidden; }
 .anbieter li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--linie-2); }
 .anbieter li:first-child { border-top: 0; }
@@ -1737,6 +1738,7 @@ function detailZeigen(nr, ohneVerlauf) {
     const umgerechnet = info.art === 'richtwert' && info.faktor && info.faktor !== 1;
     ab.append(el('p', null, `${info.art === 'richtwert' ? `Gesehen für ${spanne(info.a.an, plusTage(info.a.an, info.a.n))}, hochgerechnet auf ${nachtWort(n)}${umgerechnet ? ' und mit Saison umgerechnet' : ''}` : `${spanne(suche.an, suche.ab)} · ${nachtWort(n)}`}${z > 1 ? ` · ${z} Zimmer` : ''} · inklusive Steuern`));
     const ul = el('ul', 'anbieter');
+    let suchen = 0;
     raten.forEach(([site, preis, href], i) => {
       const li = el('li', i === 0 ? 'best' : null);
       const name = el('span', 'name', seiteName(site));
@@ -1746,11 +1748,20 @@ function detailZeigen(nr, ohneVerlauf) {
       pr.append(el('b', null, `${info.art === 'richtwert' ? 'ca. ' : ''}${euro(preis * fs * z * n * f)}`), el('small', null, `${euro(preis * fs * f)} pro Nacht`));
       li.append(name, pr);
       const h = href && info.art === 'genau' ? sicher(href) : '';
+      const suchLink = h ? '' : sicher(L.seitenSuche(site, o.name, r, D.partner.booking));
       if (h) { const a = link('', h, 'pfeil'); a.append(icon('raus')); a.setAttribute('aria-label', `Zu ${seiteName(site)}`); li.append(a); }
-      else li.append(el('span', 'pfeil'));
+      else if (suchLink) {
+        const a = link('', suchLink, 'pfeil');
+        a.append(icon('suche'));
+        a.setAttribute('aria-label', `${seiteName(site)} mit deinen Daten durchsuchen`);
+        a.title = 'Suche der Seite mit deinen Daten und Gästen';
+        li.append(a);
+        suchen++;
+      } else li.append(el('span', 'pfeil'));
       ul.append(li);
     });
     ab.append(ul);
+    if (suchen) ab.append(el('p', 'klein', 'Die Lupe öffnet die Suche der Seite mit deinen Daten und Gästen; dort steht ihr Preis von jetzt.'));
     inhalt.append(ab);
   }
   // more places to look
@@ -1759,6 +1770,7 @@ function detailZeigen(nr, ohneVerlauf) {
   const ml = el('div', 'mehr-links');
   const ml1 = (t, h) => { const a = link('', h); a.append(document.createTextNode(t), icon('raus')); ml.append(a); };
   ml1('Booking.com', L.booking(o.name, r, D.partner.booking));
+  ml1('Agoda', L.agoda(o.name, r));
   if (o.tal || o.ta) ml1('Tripadvisor', sicher(o.tal) || L.tripadvisor(o.ta));
   if (o.g) ml1('Google Hotels', L.googleHotels(o.g)); else ml1('Google', L.googleSuche(o.name));
   if (info.a && info.a.web && sicher(info.a.web)) ml1('Website', sicher(info.a.web));
