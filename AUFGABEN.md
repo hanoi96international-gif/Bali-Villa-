@@ -45,8 +45,11 @@ Konto wie Xotelo und OpenStreetMap).
 - [x] 7. Einordnung für alle übrigen: „günstiger als 7 von 10 Pensionen in Ubud für diese Nächte“, getrennt vom
   fairen Preis und ohne „guter Preis“-Siegel. *Erledigt:* auf der Seite aus den gezeigten Preisen (`rangGruppen`,
   `rangAus`), Karte, Detailansicht, Sortierung; Hinweis „zu wenige Vergleiche“ verständlicher.
-- [ ] 8. Hotelklassen sammeln: Googles Hotelsuchen dorthin lenken, wo die meisten Hotels ohne Klasse sind (im
-  heutigen Budget); Tripadvisors Art (Resort, Boutique Hotel, Small Hotel …) als Hinweis.
+- [x] 8. Hotelklassen sammeln: Googles Hotelsuchen dorthin lenken, wo die meisten Hotels ohne Klasse sind (im
+  heutigen Budget); Tripadvisors Art (Resort, Boutique Hotel, Small Hotel …) als Hinweis. *Erledigt:*
+  `serpapi.hotel_ziel` (Gegend mit den meisten offenen Hotels, Klasse und Sortierung reihum, 30 Tage Pause),
+  Tabelle `hotelsuche`, gleiche Namen bis 1 km, `Unterkunft.typ` und `seite.typ_wort` auf Karte und Detail.
+  **[Daten]** nach einer Woche zählen, wie viele Klassen dazukommen.
 - [ ] 9. Sterne aus OpenStreetMap (`stars`, frei, ODbL): erst zählen, wie viele es gibt, dann einmal im Monat.
 - [ ] 10. Villen ohne Größe (91 Angebote): Schlafzimmer aus Name, Google-Paar oder `kuratiert.json`.
 - [ ] 11. Die 97 Unterkünfte außerhalb ihrer Gegend prüfen: falsche Zuordnung (`xotelo.zuordnen`) oder falsche

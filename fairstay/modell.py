@@ -119,6 +119,7 @@ class Unterkunft:
     lon: float | None = None
     quelle: str = ""  # token or id at the data source
     bild: str = ""  # address of a photo at the source (Google's or TripAdvisor's image server), never copied
+    typ: str = ""  # TripAdvisor's type as given ("Resort", "Small Hotel", ...): shown, never used for the rating
 
     @property
     def segment(self) -> str:

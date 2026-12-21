@@ -17,6 +17,7 @@ from .modell import (HISTORIE_TAGE, STUFEN, ZU_GUT, Angebot, Ergebnis, Unterkunf
 
 # offers worth a detail search, best first
 PRUEFEN_STUFEN = ("top", "sehr_gut")  # then too good to believe, then "gut"
+from .gegenden import NACH_ID
 from .speicher import Speicher
 
 
@@ -34,6 +35,21 @@ class Markt:
     stand: datetime
     lauf_start: datetime
     saison: dict = field(default_factory=dict)  # day -> factor (modell.saison_aus), for the page too
+
+
+def offene_hotels(speicher: Speicher, jetzt: datetime) -> dict[str, int]:
+    """Per area the TripAdvisor stays with prices of the last HISTORIE_TAGE that Google's class would let us
+    rate: hotels without a class and "villas" of unknown size (a villa resort Google knows as a hotel with
+    stars becomes one, xotelo.anreichern)."""
+    mit_preis = {a.unterkunft_id for a in speicher.angebote(jetzt - timedelta(days=HISTORIE_TAGE))}
+    unterkuenfte = speicher.unterkuenfte()
+    unterkuenfte = xotelo.anreichern(unterkuenfte, xotelo.abgleich(unterkuenfte))
+    offen: dict[str, int] = {}
+    for i, u in unterkuenfte.items():
+        if i in mit_preis and i.startswith("ta-") and not u.luxus and (
+                (u.art == "hotel" and u.sterne is None) or (u.art == "villa" and u.groesse_unbekannt)):
+            offen[u.gegend] = offen.get(u.gegend, 0) + 1
+    return offen
 
 
 def neueste(angebote: list[Angebot]) -> list[Angebot]:
@@ -250,7 +266,8 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("--db", default="fairstay.sqlite")
     s.add_argument("--gegenden", default=",".join(serpapi.GEGENDEN))
     s.add_argument("--hotel-gegenden", default="",
-                   help="die Hotelsuche (eine Sterneklasse am Tag) wechselt reihum zwischen diesen Gegenden")
+                   help="die Hotelsuche (eine Sterneklasse am Tag) geht in die dieser Gegenden, in der die meisten "
+                        "Hotels mit Preis keine Klasse haben (alle: alle Gegenden); ohne Preise reihum")
     s.add_argument("--anreisetage", default=",".join(map(str, serpapi.ANREISE_TAGE)),
                    help="Tage bis zur Anreise, z. B. 0,3")
     s.add_argument("--suchen", default=",".join(serpapi.SUCHEN), help="hotels, villen")
@@ -444,11 +461,21 @@ def main(argv: list[str] | None = None) -> None:
             print("Gelesen:", u, serpapi.preise_aus(props[0], serpapi.NAECHTE))
         return
     speicher = Speicher(args.db)
+    suchen = [x for x in args.suchen.split(",") if x]
+    hotel_gegenden = [g for g in args.hotel_gegenden.split(",") if g]
+    if hotel_gegenden == ["alle"]:
+        hotel_gegenden = list(NACH_ID)
+    ziel = None
+    if hotel_gegenden and "hotels" in (suchen or serpapi.SUCHEN):
+        offen = offene_hotels(speicher, datetime.now())
+        ziel = serpapi.hotel_ziel(offen, speicher.hotelsuchen(), bali_heute(), hotel_gegenden)
+        meiste = ", ".join(f"{g} {n}" for g, n in sorted(offen.items(), key=lambda x: -x[1])[:5])
+        print(f"Hotels ohne Klasse mit Preis: {sum(offen.values())} ({meiste or 'keine'}); Hotelsuche heute: "
+              + (f"{ziel[0]}, Klasse {ziel[1]}, Sortierung {ziel[2] or 'Google'}" if ziel else "reihum"))
     anzahl = serpapi.sammeln(schluessel, speicher, gegenden=gegenden,
                              anreise_tage=tuple(int(t) for t in args.anreisetage.split(",") if t),
-                             suchen=[x for x in args.suchen.split(",") if x], roh=roh, seiten=args.seiten,
-                             hotel_gegenden=[g for g in args.hotel_gegenden.split(",") if g] or None,
-                             heute=bali_heute())
+                             suchen=suchen, roh=roh, seiten=args.seiten,
+                             hotel_gegenden=hotel_gegenden or None, heute=bali_heute(), ziel=ziel)
     print(f"{anzahl} Angebote gespeichert in {args.db}")
     speicher.close()
 

@@ -62,11 +62,38 @@ SEITEN = 2  # pages per search, about 20 results each; every page counts as one 
 # First Xotelo run (20.12.2026): 225 of 290 offers without class, most in Seminyak, Uluwatu and Ubud, where
 # the daily Google search (Canggu only) never looked.
 KLASSEN = ("2,3", "4", "5")
+# Since 21.12.2026 the search goes where the most TripAdvisor hotels with prices lack a class (hotel_ziel; that
+# day 396 hotels in 35 areas, 91 in Ubud, 55 in Seminyak, 47 in Uluwatu, only 14 with a class). Google's orders,
+# asked in turn, bring other hotels of the same area and class: its own, the most reviewed (popular hotels have
+# most TripAdvisor prices) and the cheapest. An area, class and order asked is not asked again for SPERRE_TAGE.
+SORTIERUNGEN = ("", "13", "3")
+SPERRE_TAGE = 30
 
 
 def klassen_gegend(gegenden: list[str], heute: date) -> str:
     """The area of today's hotel search, in turn after all classes were asked."""
     return gegenden[(heute.toordinal() // len(KLASSEN)) % len(gegenden)]
+
+
+def hotel_ziel(offen: dict[str, int], gefragt: dict[tuple[str, str, str], date], heute: date,
+               kandidaten: list[str]) -> tuple[str, str, str] | None:
+    """Area, class and order of today's hotel search: the area with the most hotels without a class, there the
+    class and order asked longest ago (never asked first); one asked within SPERRE_TAGE days waits. None when
+    no area has open hotels or all of theirs wait."""
+    beste, schluessel = None, None
+    for gegend in kandidaten:
+        n = offen.get(gegend, 0)
+        if n <= 0:
+            continue
+        for i, klasse in enumerate(KLASSEN):
+            for j, sortierung in enumerate(SORTIERUNGEN):
+                zuletzt = gefragt.get((gegend, klasse, sortierung))
+                if zuletzt is not None and (heute - zuletzt).days < SPERRE_TAGE:
+                    continue
+                k = (-n, zuletzt or date.min, j, i)
+                if schluessel is None or k < schluessel:
+                    beste, schluessel = (gegend, klasse, sortierung), k
+    return beste
 PENSION_WOERTER = ("homestay", "guest house", "guesthouse", "losmen", "hostel")
 ZAHLWOERTER = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8}
 # "3BR", "3 BDR", "Three-Bedroom", "2 Bed Villa"
@@ -94,11 +121,14 @@ def _basis(gegend: str, anreise: date, naechte: int, schluessel: str) -> dict:
 
 
 def such_parameter(gegend: str, anreise: date, naechte: int, suche: str, schluessel: str,
-                   seite: str | None = None, heute: date | None = None) -> dict:
+                   seite: str | None = None, heute: date | None = None, klasse: str | None = None,
+                   sortierung: str = "") -> dict:
     p = _basis(gegend, anreise, naechte, schluessel)
     p.update(SUCHEN[suche])
-    if suche == "hotels" and heute is not None:
-        p["hotel_class"] = KLASSEN[heute.toordinal() % len(KLASSEN)]
+    if suche == "hotels" and (klasse or heute is not None):
+        p["hotel_class"] = klasse or KLASSEN[heute.toordinal() % len(KLASSEN)]
+    if suche == "hotels" and sortierung:
+        p["sort_by"] = sortierung
     if seite:
         p["next_page_token"] = seite
     return p
@@ -298,24 +328,32 @@ def sammeln(schluessel: str, speicher, jetzt: datetime | None = None, gegenden: 
             abruf: Abruf = http_abruf, protokoll: Callable[[str], None] = print,
             anreise_tage: tuple[int, ...] = ANREISE_TAGE, suchen: list[str] | None = None,
             roh: Path | None = None, seiten: int = SEITEN, hotel_gegenden: list[str] | None = None,
-            heute: date | None = None) -> int:
-    """One collection run; returns the number of stored offers. With hotel_gegenden the hotel search asks
-    today's area of these (klassen_gegend) instead of each of `gegenden`; the villa search stays. Days count from
-    `heute`, the date on Bali (the daily run at 22:23 UTC is already the next morning there), else from `jetzt`."""
+            heute: date | None = None, ziel: tuple[str, str, str] | None = None) -> int:
+    """One collection run; returns the number of stored offers. With `ziel` (hotel_ziel: area, class, order)
+    the hotel search asks that and the store notes it; else with hotel_gegenden today's area of these
+    (klassen_gegend) instead of each of `gegenden`; the villa search stays. Days count from `heute`, the date
+    on Bali (the daily run at 22:23 UTC is already the next morning there), else from `jetzt`."""
     jetzt = jetzt or datetime.now()
     tag = heute or jetzt.date()
+    klasse, sortierung = (ziel[1], ziel[2]) if ziel else (None, "")
     gezaehlt = 0
     for gebiet in gegenden or list(GEGENDEN):
         for tage in anreise_tage:
             anreise = tag + timedelta(days=tage)
             for suche in suchen or list(SUCHEN):
-                gegend = klassen_gegend(hotel_gegenden, tag) if suche == "hotels" and hotel_gegenden \
-                    else gebiet
+                if suche == "hotels" and ziel:
+                    gegend = ziel[0]
+                elif suche == "hotels" and hotel_gegenden:
+                    gegend = klassen_gegend(hotel_gegenden, tag)
+                else:
+                    gegend = gebiet
                 weiter = None
                 for seite in range(1, seiten + 1):
                     name = f"{gegend}-{anreise}-{suche}-{seite}"
                     try:
-                        antwort = abruf(such_parameter(gegend, anreise, NAECHTE, suche, schluessel, weiter, tag))
+                        antwort = abruf(such_parameter(gegend, anreise, NAECHTE, suche, schluessel, weiter, tag,
+                                                       klasse if suche == "hotels" else None,
+                                                       sortierung if suche == "hotels" else ""))
                     except Exception as fehler:  # one failed search must not stop the run
                         text = entschaerfen(str(fehler), schluessel)
                         protokoll(f"{name}: {type(fehler).__name__} {text}".strip())
@@ -325,6 +363,8 @@ def sammeln(schluessel: str, speicher, jetzt: datetime | None = None, gegenden: 
                     if antwort.get("error"):
                         protokoll(f"{name}: {entschaerfen(antwort['error'], schluessel)}")
                         break
+                    if suche == "hotels" and ziel and seite == 1:
+                        speicher.hotelsuche_merken(ziel[0], ziel[1], ziel[2], tag)
                     for prop in antwort.get("properties") or []:
                         u = unterkunft_aus(prop, gegend)
                         if u is None:

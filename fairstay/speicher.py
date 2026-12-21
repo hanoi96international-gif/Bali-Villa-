@@ -44,11 +44,18 @@ CREATE TABLE IF NOT EXISTS flug (
     PRIMARY KEY (von, nach, hin, zurueck, airline, umstiege, quelle, abgefragt)
 );
 CREATE INDEX IF NOT EXISTS flug_zeit ON flug (abgefragt);
+CREATE TABLE IF NOT EXISTS hotelsuche (
+    gegend TEXT NOT NULL,
+    klasse TEXT NOT NULL,
+    sortierung TEXT NOT NULL,
+    tag TEXT NOT NULL,
+    PRIMARY KEY (gegend, klasse, sortierung)
+);
 """
 
 
 # details that some answers leave out; missing is not the same as changed
-LUECKEN = ("bewertung", "anzahl_bewertungen", "sterne", "lat", "lon", "strand_minuten", "bild")
+LUECKEN = ("bewertung", "anzahl_bewertungen", "sterne", "lat", "lon", "strand_minuten", "bild", "typ")
 
 
 class Speicher:
@@ -147,6 +154,15 @@ class Speicher:
             # fields of an older or newer version are skipped instead of breaking the load
             ergebnis[i] = Unterkunft(**{k: v for k, v in json.loads(d).items() if k in felder})
         return ergebnis
+
+    def hotelsuche_merken(self, gegend: str, klasse: str, sortierung: str, tag: date) -> None:
+        """The day a Google hotel search of this area, class and order was last asked (serpapi.hotel_ziel)."""
+        self.db.execute("INSERT OR REPLACE INTO hotelsuche VALUES (?, ?, ?, ?)",
+                        (gegend, klasse, sortierung, tag.isoformat()))
+
+    def hotelsuchen(self) -> dict[tuple[str, str, str], date]:
+        return {(g, k, s): date.fromisoformat(t)
+                for g, k, s, t in self.db.execute("SELECT gegend, klasse, sortierung, tag FROM hotelsuche")}
 
     def letzter_lauf(self) -> datetime | None:
         row = self.db.execute("SELECT MAX(abgefragt) FROM angebot").fetchone()

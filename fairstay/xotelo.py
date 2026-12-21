@@ -120,6 +120,7 @@ def unterkunft_aus(eintrag: dict, gegend: str) -> Unterkunft | None:
         lon=geo.get("longitude"),
         quelle=f"ta:{key}",
         bild=bild_link(eintrag.get("image")),
+        typ=(eintrag.get("accommodation_type") or "").strip()[:40],
     )
 
 
@@ -373,13 +374,17 @@ def _meter(a: Unterkunft, b: Unterkunft) -> float | None:
 
 
 def gleich(a: Unterkunft, b: Unterkunft) -> bool:
-    """Same property: at most 250 m apart and the distinctive words of the names mostly the same."""
+    """Same property: at most 250 m apart and the distinctive words of the names mostly the same, or up to 1 km
+    with the same distinctive words, at least two of them ("The Kayuan Lumbur Resort Ubud": 313 m between
+    TripAdvisor's and Google's point, 21.12.2026)."""
     abstand = _meter(a, b)
-    if abstand is None or abstand > 250:
+    if abstand is None or abstand > 1000:
         return False
     wa, wb = _woerter(a.name), _woerter(b.name)
     if not wa or not wb:
         return False
+    if abstand > 250:
+        return wa == wb and len(wa) >= 2
     return len(wa & wb) / min(len(wa), len(wb)) >= 0.5
 
 

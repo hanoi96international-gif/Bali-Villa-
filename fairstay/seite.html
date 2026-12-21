@@ -1421,7 +1421,7 @@ function gefiltert() {
 function metaText(o, mitGegend = true) {
   const teile = [];
   if (o.lux) teile.push(o.art === 'villa' ? 'Luxusvilla' : o.art === 'hotel' ? 'Luxushotel' : 'Luxus');
-  else teile.push(o.art === 'hotel' && o.sterne ? `${o.sterne}-Sterne-Hotel` : ART[o.art] || o.art);
+  else teile.push(o.art === 'hotel' && o.sterne ? `${o.sterne}-Sterne-Hotel` : o.typ || ART[o.art] || o.art);
   if (o.art === 'villa' && !o.unbek) teile.push(mehrzahl(o.sz, 'Schlafzimmer', 'Schlafzimmer'));
   if (mitGegend) teile.push(gegendName(o.gegend));
   return teile.join(' · ');

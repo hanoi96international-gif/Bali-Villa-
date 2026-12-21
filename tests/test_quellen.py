@@ -537,6 +537,85 @@ def test_hotelsuche_wechselt_die_gegend():
     assert serpapi.such_parameter("seminyak", ANREISE, 3, "villen", "k")["q"] == "Seminyak, Bali"
 
 
+
+def test_hotelsuche_geht_wo_die_klassen_fehlen():
+    """The hotel search goes to the area with the most hotels without a class, there to the class and order
+    asked longest ago; one asked within SPERRE_TAGE days waits."""
+    heute = date(2026, 12, 21)
+    offen = {"ubud": 91, "seminyak": 55, "canggu": 0}
+    kandidaten = ["canggu", "seminyak", "ubud", "amed"]
+    assert serpapi.hotel_ziel(offen, {}, heute, kandidaten) == ("ubud", "2,3", "")
+    gefragt, folge = {}, []
+    for i in range(10):
+        tag = heute + timedelta(days=i)
+        ziel = serpapi.hotel_ziel(offen, gefragt, tag, kandidaten)
+        folge.append(ziel)
+        gefragt[ziel] = tag
+    # all classes in Google's order, then the most reviewed, then the cheapest: nine in Ubud, then Seminyak
+    assert folge[:3] == [("ubud", k, "") for k in serpapi.KLASSEN]
+    assert folge[3:6] == [("ubud", k, "13") for k in serpapi.KLASSEN]
+    assert len(set(folge[:9])) == 9 and {z[0] for z in folge[:9]} == {"ubud"} and folge[9][0] == "seminyak"
+    # after the pause the oldest comes back; areas outside the candidates and without open hotels never
+    spaeter = heute + timedelta(days=serpapi.SPERRE_TAGE)
+    assert serpapi.hotel_ziel(offen, gefragt, spaeter, kandidaten) == ("ubud", "2,3", "")
+    assert serpapi.hotel_ziel({"canggu": 0, "kuta": 9}, gefragt, heute, kandidaten) is None
+
+    # the run asks it and notes it; the villa search stays as it was
+    params = []
+    s = Speicher(":memory:")
+    serpapi.sammeln("k", s, jetzt=JETZT, gegenden=["canggu"], abruf=lambda p: params.append(p) or {"properties": []},
+                    anreise_tage=(3,), seiten=1, hotel_gegenden=kandidaten, protokoll=lambda _: None, heute=heute,
+                    ziel=("ubud", "4", "13"))
+    hotel, villa = params
+    assert hotel["q"] == "Ubud, Bali" and hotel["hotel_class"] == "4" and hotel["sort_by"] == "13"
+    assert villa["q"] == "Canggu, Bali" and "hotel_class" not in villa and "sort_by" not in villa
+    assert s.hotelsuchen() == {("ubud", "4", "13"): heute}
+    # Google's own order: no sort_by
+    assert "sort_by" not in serpapi.such_parameter("ubud", ANREISE, 3, "hotels", "k", klasse="5")
+
+
+def test_offene_hotels_je_gegend(tmp_path):
+    from fairstay.__main__ import offene_hotels
+    s = Speicher(str(tmp_path / "db.sqlite"))
+    stays = [_u(1, sterne=None, gegend="ubud"), _u(2, sterne=None, gegend="ubud"), _u(3, sterne=4, gegend="ubud"),
+             _u(4, sterne=None, gegend="ubud", art="villa", groesse_unbekannt=True),
+             _u(5, sterne=None, gegend="ubud", art="pension"), _u(6, sterne=None, gegend="sanur"),
+             _u(7, sterne=None, gegend="ubud", luxus=True)]
+    for u in stays:
+        s.unterkunft(u)
+        if u.id != "ta-g1-d6":  # Sanur's hotel has no price: it does not count
+            s.angebot(Angebot(u.id, ANREISE, 3, {"Agoda": 50}, JETZT, quelle="xotelo"))
+    s.commit()
+    assert offene_hotels(s, JETZT) == {"ubud": 3}
+
+
+def test_art_von_tripadvisor(tmp_path):
+    liste = _xotelo()["liste"]["result"]["list"]
+    hotel = xotelo.unterkunft_aus(next(e for e in liste if e["accommodation_type"] == "Hotel"), "canggu")
+    assert hotel.typ == "Hotel" and seite.typ_wort(hotel) == ""
+    resort = replace(hotel, typ="Resort")
+    assert seite.typ_wort(resort) == "Resort" and seite.typ_wort(replace(resort, luxus=True)) == ""
+    # only where it agrees with our kind: a "Villa" named a guesthouse stays a guesthouse
+    assert seite.typ_wort(replace(hotel, art="pension", typ="Bed and Breakfast")) == "B&B"
+    assert seite.typ_wort(replace(hotel, art="pension", typ="Villa")) == ""
+    # an answer without the type keeps the known one
+    s = Speicher(str(tmp_path / "db.sqlite"))
+    s.unterkunft(resort)
+    s.unterkunft(replace(resort, typ=""))
+    assert s.unterkuenfte()[resort.id].typ == "Resort"
+
+
+def test_gleicher_name_etwas_weiter_weg():
+    ta = _u(1, name="The Kayuan Lumbur Resort Ubud", sterne=None, lat=-8.5000, lon=115.2600)
+    google = Unterkunft("g1", "The Kayuan Lumbur Resort Ubud", "ubud", "hotel", sterne=3, lat=-8.5028, lon=115.2600)
+    assert 250 < xotelo._meter(ta, google) < 1000 and xotelo.gleich(ta, google)
+    # beyond 250 m only the same words, at least two of them
+    assert xotelo.gleich(replace(ta, name="Kayuan Lumbur Hotel & Spa Ubud"), google)  # general words do not count
+    assert not xotelo.gleich(replace(ta, name="Kayuan Lumbur Garden"), google)
+    assert not xotelo.gleich(replace(ta, name="Kayuan Resort"), replace(google, name="Kayuan Hotel"))
+    assert not xotelo.gleich(ta, replace(google, lat=-8.5100))
+
+
 def test_fotos_nur_von_den_bildservern_der_quellen(tmp_path):
     # TripAdvisor's list and Google's answer name a photo; only https on their own image servers is kept
     hotel = next(e for e in _xotelo()["liste"]["result"]["list"] if e["accommodation_type"] == "Hotel")

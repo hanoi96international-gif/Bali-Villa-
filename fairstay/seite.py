@@ -97,7 +97,7 @@ def katalog(unterkuenfte: dict[str, Unterkunft], ergebnisse: list[Ergebnis], paa
         n = normal.get(u.id) or (normal.get(partner.id) if partner else None)
         k.orte.append(_schlank({
             "id": u.id, "name": u.name, "gegend": u.gegend, "art": u.art, "seg": u.segment, "pool": u.pool,
-            "sz": u.schlafzimmer, "unbek": u.groesse_unbekannt, "sterne": u.sterne,
+            "sz": u.schlafzimmer, "unbek": u.groesse_unbekannt, "sterne": u.sterne, "typ": typ_wort(u),
             "note": u.bewertung, "nb": u.anzahl_bewertungen,
             "strand": round(u.strand_minuten, 1) if u.strand_minuten else None,
             "sg": u.strand_geschaetzt, "treppe": u.strand_treppe,
@@ -109,6 +109,21 @@ def katalog(unterkuenfte: dict[str, Unterkunft], ergebnisse: list[Ergebnis], paa
             "bild": (u.bild or (partner.bild if partner else "")) if fotos else "",
         }))
     return k
+
+
+# TripAdvisor's types that tell a guest more than "hotel" or "guesthouse", in German; only where they agree with
+# the kind we gave the stay (a "Villa" that names itself a guesthouse stays a guesthouse). The others ("Hotel",
+# "Limited Service Property", ...) say nothing more.
+TYPEN = {
+    "hotel": {"resort": "Resort", "specialty resort": "Resort", "boutique hotel": "Boutique-Hotel",
+              "small hotel": "Kleines Hotel", "spa": "Spa-Hotel"},
+    "pension": {"bed and breakfast": "B&B", "pension (b&b)": "B&B", "specialty b&b": "B&B", "inn": "Gasthaus",
+                "specialty inn": "Gasthaus", "lodge": "Lodge", "cottage": "Cottages"},
+}
+
+
+def typ_wort(u: Unterkunft) -> str:
+    return TYPEN.get(u.art, {}).get(u.typ.lower(), "") if u.typ and not u.luxus else ""
 
 
 def _schlank(eintrag: dict) -> dict:

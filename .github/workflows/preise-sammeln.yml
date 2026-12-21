@@ -67,7 +67,7 @@ jobs:
       # a day, in turn: tomorrow, in 3 days, in a week (each would cost the whole run time again)
       XOTELO_GEGENDEN: ${{ vars.FAIRSTAY_XOTELO_GEGENDEN || 'alle' }}
       # Google's hotel search (stars for TripAdvisor's hotels) visits these in turn, one every three days
-      HOTEL_GEGENDEN: ${{ vars.FAIRSTAY_HOTEL_GEGENDEN || 'canggu,seminyak,uluwatu,ubud,kuta,sanur,nusadua,jimbaran,legian' }}
+      HOTEL_GEGENDEN: ${{ vars.FAIRSTAY_HOTEL_GEGENDEN || 'alle' }}
       XOTELO_ANREISE: ${{ vars.FAIRSTAY_XOTELO_ANREISE || '1,3,7,14,30,60' }}
       XOTELO_ANZAHL: ${{ vars.FAIRSTAY_XOTELO_ANZAHL || '500' }}
       # Travelpayouts partner id (repository variable): turns the Aviasales links into partner links

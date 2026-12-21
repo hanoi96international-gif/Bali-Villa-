@@ -57,12 +57,16 @@ anderes Zimmer oder schon vergeben. Bewertet wird dann der nächste Preis; die K
 wenn Google (dieselbe Unterkunft, erkannt an Name und Lage) oder `kuratiert.json` seine Klasse kennt; vorher
 zeigt die Seite nur seine Preise je Buchungsseite. Das gilt seit 20.12.2026 auch für Hotels aus Google ohne
 Klasse: Unter 23 „sehr guten Preisen“ waren drei solche gegen 4-Sterne-Hotels („Canggu Beach Inn - Loft“ für
-28 €). Die Google-Hotelsuche fragt jeden Tag eine andere Klasse ab (2–3, 4, 5 Sterne) und alle drei Tage eine
-andere Gegend (seit dem Ausbau auf alle Gegenden neun: Canggu, Seminyak, Uluwatu, Ubud, Kuta, Sanur, Nusa
-Dua, Jimbaran, Legian; Variable `FAIRSTAY_HOTEL_GEGENDEN`); so kommen täglich rund 20 bis 40 Hotels mit Sternen
-dazu, und nach 27 Tagen war jede dieser Gegenden mit jeder Klasse dran. Hotels der kleineren Gegenden (Amed,
-Lovina, Munduk …) bleiben ohne Sterne unbewertet, bis Google sie zufällig mitliefert oder `kuratiert.json` sie
-nennt (offener Punkt B6). Einmal bekannte Sterne bleiben gespeichert. Im ersten
+28 €). Die Google-Hotelsuche (eine Klasse, 2 Seiten am Tag) geht seit 21.12.2026 dorthin, wo die meisten
+Tripadvisor-Hotels mit Preis noch keine Klasse haben (`serpapi.hotel_ziel`, `__main__.offene_hotels`; an dem Tag
+458, davon 104 in Ubud, 70 in Seminyak, 52 in Uluwatu; mitgezählt Villen ohne bekannte Größe, weil eine
+Villenanlage mit Sternen bei Google zum Hotel wird). Dort fragt sie die Klasse (2–3, 4, 5 Sterne) und Googles
+Sortierung (eigene, meiste Bewertungen, günstigste) ab, die am längsten nicht dran war; dieselbe Gegend, Klasse
+und Sortierung erst nach 30 Tagen wieder (Tabelle `hotelsuche`). Der Lauf druckt das Ziel. Variable
+`FAIRSTAY_HOTEL_GEGENDEN`, Standard `alle`. Einmal bekannte Sterne bleiben gespeichert. Gleiche Namen gelten bis
+1 km Abstand als dieselbe Unterkunft (sonst 250 m). Tripadvisors Art („Resort“, „Small Hotel“, „Bed and
+Breakfast“ …) zeigt die Seite als „Resort“, „Kleines Hotel“, „B&B“ usw. (`seite.typ_wort`, nur wo sie zu unserer
+Art passt); für die Bewertung zählt sie nicht. Im ersten
 Xotelo-Lauf (20.12.2026) kannte Google in Canggu 21 von 63 Hotels aus Tripadvisors Liste (alle 21 Paare
 richtig), in den anderen Gegenden noch keins; 225 bis 256 von 290 Angeboten (je nach Regel) warteten auf eine
 Klasse.
@@ -353,7 +357,7 @@ letzten 14 Tage, ohne Schlüssel) und `seite/index.html` (die bewertete Seite).
      (am 20.12.2026 mit 4 Gegenden: 303 Preise in gut 17 Minuten, weil der Lauf den Gratis-Dienst schont;
      Variablen `FAIRSTAY_XOTELO_ANREISE`, Standard `1,3,7,14,30,60`, und `FAIRSTAY_XOTELO_ANZAHL`, Standard `500`).
    - **SerpApi** (8 Suchen am Tag, rund 250 im Monat, passt ins Gratis-Paket; jeder Lauf von Hand zählt mit):
-     Hotels einer Sterneklasse in einer Gegend (beides reihum, siehe „Hotelsterne“) und Villen in Canggu mit je
+     Hotels einer Sterneklasse dort, wo die meisten Klassen fehlen (siehe „Hotelsterne“), und Villen in Canggu mit je
      2 Seiten (4 Suchen), die 2 besten Angebote einzeln prüfen (2 Suchen), Google-Flights-Preiskalender für
      2 Abflughäfen, reihum (2 Suchen; Reisen zu 14 Tagen, jeder dritte Kalender zu 21 Tagen).
    - **Travelpayouts** (nur mit `TRAVELPAYOUTS_TOKEN`, braucht ein Konto: nicht eingerichtet): Flüge von allen
@@ -363,8 +367,8 @@ letzten 14 Tage, ohne Schlüssel) und `seite/index.html` (die bewertete Seite).
    Variablen (*Settings → Secrets and variables → Actions → Variables*): `FAIRSTAY_ANREISETAGE` (z. B. `1,3`;
    jeder Tag kostet 4 Suchen und verdoppelt die Zeit bei Xotelo), `FAIRSTAY_PRUEFEN`, `FAIRSTAY_FLUG_SUCHEN`,
    `FAIRSTAY_ABFLUG` (Standard `FRA,MUC,BER,DUS,HAM,VIE,ZRH`), `FAIRSTAY_XOTELO_GEGENDEN` (Standard `alle`),
-   `FAIRSTAY_XOTELO_ANZAHL`, `FAIRSTAY_HOTEL_GEGENDEN` (Gegenden der Google-Hotelsuche für die Sterne, reihum alle
-   drei Tage; Standard die neun größten Gegenden im Süden und auf der Bukit-Halbinsel).
+   `FAIRSTAY_XOTELO_ANZAHL`, `FAIRSTAY_HOTEL_GEGENDEN` (Gegenden, unter denen die Google-Hotelsuche für die
+   Sterne wählt; Standard `alle`).
 4. Mit einem bezahlten Paket die Variable `FAIRSTAY_MODUS` auf `voll` setzen
    (4 Gegenden × 8 Anreisetage × 2 Suchen × 2 Seiten = 128 Suchen am Tag, dazu die Prüfungen).
 5. Von Hand: Modus **pruefen** prüft nur die besten Angebote des letzten Laufs, **xotelo** holt nur die
