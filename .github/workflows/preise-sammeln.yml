@@ -80,6 +80,14 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Tests
+        # broken code must not go online: the page is built only when the tests pass; prices are still collected
+        id: tests
+        continue-on-error: true
+        run: |
+          pip install -q pytest
+          python -m pytest -q tests
+
       - name: Beginn merken
         # offers and fares are stored with the runner's time (UTC, minutes); the check at the end counts from here
         run: echo "LAUF_START=$(date -u +%Y-%m-%dT%H:%M)" >> "$GITHUB_ENV"
@@ -121,6 +129,7 @@ jobs:
           esac
 
       - name: Preise sammeln (Xotelo, kostenlos)
+        id: xotelo
         if: env.MODUS == 'klein' || env.MODUS == 'voll' || env.MODUS == 'xotelo'
         continue-on-error: true # a free service may be down; the other sources still count
         run: |
@@ -135,6 +144,7 @@ jobs:
         run: python -m fairstay pruefen --db daten/fairstay.sqlite --roh daten/roh --anzahl "$PRUEFEN"
 
       - name: Flugpreise sammeln
+        id: fluege
         if: env.MODUS == 'klein' || env.MODUS == 'voll' || env.MODUS == 'fluege'
         continue-on-error: true
         env:
@@ -190,12 +200,17 @@ jobs:
 
       - name: Seite bauen
         id: seite
-        if: env.MODUS != 'probe'
+        if: env.MODUS != 'probe' && steps.tests.outcome == 'success'
         continue-on-error: true # without any price yet there is no page, the data is still saved
         env:
           # the repository variable FAIRSTAY_LIVE_URL wins (e.g. a gateway of one's own); empty: no live prices
           FAIRSTAY_LIVE_URL: ${{ vars.FAIRSTAY_LIVE_URL || steps.live.outputs.url }}
-        run: python -m fairstay seite --db daten/fairstay.sqlite --ausgabe daten/seite --straende daten/straende.json
+          FAIRSTAY_ADRESSE: ${{ vars.FAIRSTAY_ADRESSE }}
+        run: |
+          # the page's public address on GitHub Pages, for the absolute links of the price alarm feeds
+          # (the repository variable FAIRSTAY_ADRESSE may name another one, e.g. an own domain)
+          export FAIRSTAY_ADRESSE="${FAIRSTAY_ADRESSE:-https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/}"
+          python -m fairstay seite --db daten/fairstay.sqlite --ausgabe daten/seite --straende daten/straende.json
 
       - name: Seite für GitHub Pages bereitstellen
         if: steps.seite.outcome == 'success'
@@ -219,6 +234,12 @@ jobs:
             commit -q -m "Preise vom $(date -u +%F) ($MODUS)"
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" daten
 
+      - name: Tests gescheitert
+        if: always() && steps.tests.outcome == 'failure'
+        run: |
+          echo "::error::Tests gescheitert: die Seite wurde nicht neu gebaut, online bleibt der letzte Stand (Protokoll des Schritts Tests)"
+          exit 1
+
       - name: Lauf prüfen
         # every source of the mode must have brought prices, else the run turns red (after the data is saved) and
         # GitHub mails the owner: SerpApi answers an empty quota with an error per search, and the free sources
@@ -229,8 +250,14 @@ jobs:
           TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
           STRAENDE: ${{ steps.straende.outcome }}
           SEITE: ${{ steps.seite.outcome }}
+          XOTELO: ${{ steps.xotelo.outcome }}
+          FLUEGE: ${{ steps.fluege.outcome }}
         run: |
           if [ "$STRAENDE" = failure ]; then echo "::warning::Strände nicht geholt, die Seite rechnet mit der alten Datei"; fi
+          # an empty answer of a source does not fail its step, a crash does: that is a fault in the code
+          # (21.12.2026: the flight step broke for a day and still looked green)
+          if [ "$XOTELO" = failure ]; then echo "::error::Der Schritt Xotelo ist abgebrochen (Protokoll des Schritts)"; fehler=1; fi
+          if [ "$FLUEGE" = failure ]; then echo "::error::Der Schritt Flugpreise ist abgebrochen (Protokoll des Schritts)"; fehler=1; fi
           if [ "$SEITE" = failure ]; then echo "::error::Die Seite wurde nicht gebaut"; fehler=1; fi
           if [ ! -f daten/fairstay.sqlite ]; then echo "::error::Keine Datenbank"; exit 1; fi
           erwartet=""; warnen=""

@@ -214,3 +214,19 @@ def test_google_flights_link():
     # a calendar flight has no link of its own: the page links the same trip at Google Flights (links.js)
     karte = seite._flugkarte(fluege.FlugErgebnis(f, fluege.bewerten(f, None, None), []), None)
     assert karte["link"] == "" and karte["quelle"] == "Google Flights" and karte["hin"] == "2027-01-05"
+
+
+def test_befehl_fluege_wie_im_lauf(tmp_path, monkeypatch):
+    """The command as the workflow calls it: on 21.12.2026 it broke on an argument meant for Xotelo."""
+    from fairstay.__main__ import main
+    gesehen = {}
+
+    def sammeln(speicher, abflug, quelle, schluessel, **kw):
+        gesehen.update(abflug=abflug, quelle=quelle, **kw)
+        return 0
+
+    monkeypatch.setattr(flugdaten, "sammeln", sammeln)
+    monkeypatch.setenv("SERPAPI_KEY", "test")
+    main(["fluege", "--quelle", "google", "--db", str(tmp_path / "d.sqlite"), "--roh", str(tmp_path / "roh"),
+          "--abflug", "FRA,MUC,BER", "--anzahl", "2"])
+    assert gesehen["quelle"] == "google" and len(gesehen["abflug"]) == 2 and "runde" not in gesehen

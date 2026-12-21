@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#0b2e44">
 <meta name="description" content="Unterkünfte und Flüge für Bali: Preise der großen Buchungsseiten für deine Reisedaten, mit ehrlicher Bewertung, ob der Preis gut ist.">
 <title>FairStay Bali · Unterkünfte und Flüge zum fairen Preis</title>
+{{ALARM}}
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230b2e44'/%3E%3Ccircle cx='16' cy='14' r='6' fill='%23ffc24b'/%3E%3Cpath d='M4 22c4-3 8-3 12 0s8 3 12 0v6H4z' fill='%2358c4c9'/%3E%3C/svg%3E">
 <style>
 :root {
@@ -114,6 +115,14 @@ h3 { letter-spacing: -.01em; }
 .abschnitt { padding: 34px 0 6px; }
 .kopfzeile { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; margin-bottom: 16px; }
 .kopfzeile p { margin: 4px 0 0; color: var(--leise); font-size: 15px; }
+.kopf-rechts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.alarm-knopf { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 13.5px; font-weight: 650; color: var(--primaer); background: var(--primaer-hell); border: 0; border-radius: 999px; padding: 7px 12px; cursor: pointer; }
+.alarm-knopf .i { width: 16px; height: 16px; }
+.feeds { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+.feeds li { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: var(--bg); border-radius: var(--r-k); padding: 10px 12px; }
+.feeds li b { font-weight: 650; }
+.feeds li span { display: flex; gap: 12px; }
+.feeds button, .feeds a { font: inherit; font-size: 14px; font-weight: 650; color: var(--primaer); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: none; }
 .vertrauen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
 @media (min-width: 900px) { .vertrauen { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: -44px; position: relative; z-index: 3; } }
 .vertrauen > div { background: var(--flaeche); border-radius: 16px; box-shadow: var(--s1); padding: 13px 14px; display: flex; gap: 11px; align-items: center; min-width: 0; }
@@ -721,6 +730,7 @@ footer button { border: 0; background: none; color: #fff; text-decoration: under
     <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4L2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17h.01"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M8 12.3l2.8 2.8L16.2 9.5"/></symbol>
+    <symbol id="i-feed" viewBox="0 0 24 24"><path d="M5 4.5a14.5 14.5 0 0 1 14.5 14.5M5 10.5a8.5 8.5 0 0 1 8.5 8.5"/><circle cx="6" cy="18" r="1.6"/></symbol>
     <symbol id="i-glocke" viewBox="0 0 24 24"><path d="M4 18h16M6 18v-1a6 6 0 0 1 12 0v1M12 8V6M10 6h4"/></symbol>
   </defs>
 </svg>
@@ -831,7 +841,7 @@ footer button { border: 0; background: none; color: #fff; text-decoration: under
     <section class="abschnitt" id="ergebnisse" aria-labelledby="erg-titel">
       <div class="kopfzeile">
         <div><h2 id="erg-titel">Alle Unterkünfte</h2><p id="h-zusammenfassung"></p></div>
-        <div class="status" id="h-status" role="status"></div>
+        <div class="kopf-rechts"><button type="button" class="alarm-knopf" id="h-alarm" hidden><svg class="i" aria-hidden="true"><use href="#i-feed"/></svg><span id="h-alarm-text">Preis-Alarm</span></button><div class="status" id="h-status" role="status"></div></div>
       </div>
       <div class="fortschritt" id="h-fortschritt" hidden><i></i></div>
       <div class="werkzeug" role="toolbar" aria-label="Filter und Sortierung">
@@ -923,6 +933,7 @@ footer button { border: 0; background: none; color: #fff; text-decoration: under
     <details><summary>Warum hat nicht jede Unterkunft eine Bewertung?</summary><p>Weil wir lieber nichts sagen als etwas Falsches: Es gab zu wenige ähnliche Unterkünfte, die Hotelklasse ist noch unbekannt, oder der Preis war so niedrig, dass vermutlich nur ein Zimmer statt der ganzen Unterkunft angeboten wird. Die Preise der Buchungsseiten siehst du trotzdem.</p></details>
     <details><summary>Sind die Preise mit Steuern?</summary><p>Ja, wir zeigen den Gesamtpreis für deinen Aufenthalt. Viele Seiten nennen in Vergleichen Preise ohne Bali-Steuer und Service (21 %); die rechnen wir dazu. Der Endpreis steht beim Anbieter.</p></details>
     <details><summary>Warum keine Fotos der Unterkünfte?</summary><p id="frage-fotos"></p></details>
+    <details id="frage-alarm-box" hidden><summary>Kann ich mich über gute Preise benachrichtigen lassen?</summary><div id="frage-alarm"></div></details>
     <details><summary>Verdient FairStay an den Links?</summary><p id="frage-geld"></p></details>
     <details><summary>Was speichert FairStay über mich?</summary><p id="frage-daten"></p></details>
     <details><summary>Warum keine Preise von Airbnb?</summary><p>Airbnb bietet keine offene Schnittstelle für Vergleichsseiten und verbietet das automatische Auslesen seiner Seiten. Deshalb öffnet der Knopf „Bei Airbnb ansehen“ über der Liste Airbnbs eigene Suche mit allem, was du hier gewählt hast: Gegend, Daten, Gäste, Schlafzimmer, Pool und Budget. Bei jeder Villa führt „Ähnliche bei Airbnb“ zu ganzen Häusern rund um diese Villa. Die meisten Villen auf Bali stehen zudem auch bei Booking.com, Agoda oder Expedia: deren Preise vergleichen wir hier.</p></details>
@@ -2038,6 +2049,7 @@ function zeichnen() {
   aktuelleListe = liste;
   const n = naechte();
   $('erg-titel').textContent = suche.gegend ? `Unterkünfte in ${gegendName(suche.gegend)}` : 'Alle Unterkünfte';
+  alarmZeigen();
   $('h-zusammenfassung').textContent = `${mehrzahl(liste.length, 'Unterkunft', 'Unterkünfte')} · ${spanne(suche.an, suche.ab)} (${nachtWort(n)}) · ${gaesteKurz()}`
     + (ausgebucht ? ` · ${ausgebucht} ausgebucht` : '');
   const box = $('h-liste');
@@ -3388,6 +3400,36 @@ function texteSetzen() {
   $('fuss-stand').textContent = D.demo ? 'Beispieldaten, keine echten Preise.' : D.stand ? `Gespeicherte Preise von ${zeitText(D.stand)} (Bali-Zeit).` : '';
   $('demo-band').hidden = !D.demo;
 }
+
+// ---------- price alarm: Atom feeds next to the page (feed.py), followed in any feed reader ----------
+const alarmAdresse = gegend => D.alarm + (gegend ? `alarm/${gegend}.xml` : 'alarm.xml');
+function alarmZeigen() {
+  $('h-alarm').hidden = $('frage-alarm-box').hidden = !D.alarm;
+  if (!D.alarm) return;
+  const g = suche.gegend;
+  $('h-alarm-text').textContent = g ? `Preis-Alarm ${gegendName(g)}` : 'Preis-Alarm';
+  const box = $('frage-alarm');
+  box.replaceChildren(el('p', null, 'Ja, mit einem Feed (Atom/RSS), ohne Konto bei uns: Trag die Adresse in einen Feed-Reader ein, etwa Thunderbird oder eine Feed-App am Handy. Nach jedem Lauf, mehrmals am Tag, erscheinen dort neue Top-Deals und sehr gute Preise, mit Daten und Link zum Angebot.'));
+  const ul = el('ul', 'feeds');
+  const feeds = (g ? [[`Nur ${gegendName(g)}`, alarmAdresse(g)]] : []).concat([['Ganz Bali, mit Flügen', alarmAdresse('')]]);
+  for (const [name, adresse] of feeds) {
+    const li = el('li'), knoepfe = el('span');
+    const kopie = el('button', null, 'Adresse kopieren'); kopie.type = 'button';
+    kopie.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(adresse); kopie.textContent = 'Kopiert'; } catch (e) { window.prompt('Adresse des Feeds:', adresse); }
+    });
+    const a = el('a', null, 'Öffnen'); a.href = adresse; a.target = '_blank'; a.rel = 'noopener';
+    knoepfe.append(kopie, a);
+    li.append(el('b', null, name), knoepfe);
+    ul.append(li);
+  }
+  box.append(ul);
+}
+$('h-alarm').addEventListener('click', () => {
+  const d = $('frage-alarm-box');
+  d.open = true;
+  d.scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
 
 // ---------- legal notice and privacy: text only, the operator's details come from the build ----------
 function rechtZeigen(ziel) {

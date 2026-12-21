@@ -11,6 +11,7 @@ All text from the data sources goes in through textContent, never as HTML.
 from __future__ import annotations
 
 import base64
+import html
 import json
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -264,6 +265,14 @@ def flugkarten(ergebnisse: list["fl.FlugErgebnis"], marker: str | None = None) -
     return karten
 
 
+def adresse_pruefen(adresse: str) -> str:
+    """The page's public address with a closing slash, only https and without query or fragment; else ""."""
+    teile = urlsplit((adresse or "").strip())
+    if teile.scheme != "https" or not teile.netloc or teile.query or teile.fragment:
+        return ""
+    return urlunsplit(("https", teile.netloc.lower(), teile.path.rstrip("/") + "/", "", ""))
+
+
 def _js(name: str) -> str:
     text = (Path(__file__).with_name(name)).read_text(encoding="utf-8")
     if "</" in text:
@@ -274,7 +283,8 @@ def _js(name: str) -> str:
 def bauen(ergebnisse: list[Ergebnis], stand: datetime, demo: bool, booking_aid: str | None = None,
           flug_ergebnisse: list | None = None, flug_marker: str | None = None, flug_stand: datetime | None = None,
           strand_quelle: str = "", kueste: list | None = None, unterkuenfte: dict[str, Unterkunft] | None = None,
-          paare: dict[str, str] | None = None, live_url: str = "", impressum: str = "") -> str:
+          paare: dict[str, str] | None = None, live_url: str = "", impressum: str = "",
+          adresse: str = "") -> str:
     """The page. `unterkuenfte` (all known properties, after the corrections of the run) widens the catalog
     for the live search; without it the catalog holds the properties of `ergebnisse`."""
     if unterkuenfte is None:
@@ -290,6 +300,8 @@ def bauen(ergebnisse: list[Ergebnis], stand: datetime, demo: bool, booking_aid: 
     live = live_url.strip().rstrip("/")
     if live and urlsplit(live).scheme != "https":
         live = ""
+    # the page's public address: the price alarm feeds lie next to it (feed.schreiben), their links are absolute
+    adresse = adresse_pruefen(adresse)
     daten = {
         "demo": demo,
         "stand": stand.isoformat(timespec="minutes") if stand else "",
@@ -314,11 +326,14 @@ def bauen(ergebnisse: list[Ergebnis], stand: datetime, demo: bool, booking_aid: 
         "strand_quelle": strand_quelle,
         "kueste": kueste or [],  # land rings [[lat, lon], ...] for the map
         "rahmen": list(KARTE),
+        "alarm": adresse,  # base of alarm.xml and alarm/<area>.xml; empty: no feeds
     }
     # no "<" at all inside the script element: names from the data source cannot end it or open a comment
     json_text = json.dumps(daten, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     ersetzen = {
         "{{REL}}": "sponsored noopener" if booking_aid or flug_marker else "nofollow noopener",
+        "{{ALARM}}": (f'<link rel="alternate" type="application/atom+xml" title="FairStay Bali · Preis-Alarm" '
+                      f'href="{html.escape(adresse)}alarm.xml">') if adresse else "",
         "{{BEWERTUNG_JS}}": _js("bewertung.js"),
         "{{LINKS_JS}}": _js("links.js"),
         "{{DATEN}}": json_text,  # last: the data may contain any of the markers above

@@ -247,6 +247,14 @@ Die Adressen der Fotos stehen weiter in der Datenbank (`images[].thumbnail` bei 
 Liste; `python -m fairstay einlesen` liest sie nach), kommen aber nicht in die Seite, solange `FREMDE_FOTOS`
 aus ist.
 
+- **Preis-Alarm** als Feed (Atom, `fairstay/feed.py`): `alarm.xml` (ganz Bali, Unterkünfte und Flüge) und je
+  Gegend `alarm/<gegend>.xml`, neben der Seite auf GitHub Pages, nach jedem Lauf neu. Darin stehen die Top-Deals
+  und sehr guten Preise mit Anreise ab heute, je Unterkunft das beste Angebot, ohne ausgebuchte, mit Link zur
+  Seite mit Gegend und Daten (höchstens 60 Einträge). Die Kennung eines Eintrags ist Unterkunft plus Daten: Ein
+  Feed-Reader meldet ein Angebot einmal. Wer ihn liest, braucht kein Konto bei uns. Auf der Seite: Knopf
+  „Preis-Alarm“ über der Liste (mit der gewählten Gegend), Frage in den FAQ mit „Adresse kopieren“, und
+  `<link rel="alternate">` im Kopf. Die Adresse der Seite gibt der Workflow als `FAIRSTAY_ADRESSE` mit (GitHub
+  Pages des Repos; eine eigene Domain über die gleichnamige Repository-Variable); ohne Adresse kein Feed.
 - **Impressum und Datenschutz** im Fuß der Seite (ein Fenster, `rechtZeigen`). Die Angaben zum Anbieter kommen
   aus der Repository-Variable `FAIRSTAY_IMPRESSUM` (*Settings → Secrets and variables → Actions → Variables →
   New repository variable*, eine Angabe je Zeile: Name, Anschrift, Kontakt; höchstens 15 Zeilen). Sie stehen

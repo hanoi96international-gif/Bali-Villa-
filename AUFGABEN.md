@@ -1,0 +1,103 @@
+# Aufgaben bis „fertig“
+
+Stand 21.12.2026 morgens, nach dem ersten Lauf mit allen 37 Gegenden. Diese Liste ist die Reihenfolge der Arbeit:
+oben zuerst. Erledigtes wird abgehakt, nicht gelöscht. Es gilt die Vorgabe des Betreibers: **nichts Verbotenes,
+alles kostenlos, keine weiteren Konten** (nur GitHub und der vorhandene Gratiszugang bei SerpApi; Quellen ohne
+Konto wie Xotelo und OpenStreetMap).
+
+## Was der Lauf vom 21.12.2026 zeigt
+
+- Katalog: 5.264 Unterkünfte in 37 Gegenden (Tripadvisor ab 4,0 von 5), 358 neue Preise je Xotelo-Lauf, Lauf mit
+  allen Gegenden 48 Minuten. Google Hotels: 166 Unterkünfte, 72 Angebote je Tag.
+- **1.003 von 1.278 Angeboten ohne Bewertung**, davon 766, weil die Hotelklasse fehlt: Keines der 2.224
+  Tripadvisor-Hotels hat eine bekannte Klasse (Tripadvisors Liste nennt sie nicht, Google kennt nur die wenigen
+  Hotels aus seinen Suchen).
+- **Die meisten Preise passen nicht zu den gewählten Daten:** gespeichert sind nur Anreisen 1, 3 und 7 Tage nach
+  dem Lauf (20.–24.12.); wer im Januar sucht, sieht „Richtwert, für andere Daten gesehen“.
+- **Flugsuche abgestürzt** (`UnboundLocalError: runde`): seit 20.12. keine neuen Flugpreise. Der Schritt galt
+  trotzdem als grün. Die Tabelle Hinflug × Rückflug ist fast leer (nur Reisen zu 14 Tagen ab Frankfurt).
+- 97 Unterkünfte liegen nach ihren Koordinaten weit außerhalb ihrer Gegend.
+- Seite: 2,2 MB (gzip 340 KB), keine JS-Fehler; alle Karten haben dieselben gezeichneten Bilder.
+
+## Der Reihe nach
+
+### Grundlagen und Fehler
+
+- [x] 1. Flugsuche reparieren (`runde` gehört nur zu Xotelo), Test über `main`; der Schritt „Lauf prüfen“ meldet
+  abgestürzte Schritte, statt sie grün zu zeigen.
+- [x] 2. Tests im Workflow, bevor die Seite gebaut wird: kaputter Code geht nicht mehr online.
+- [x] 3. Preis-Alarm als Feed (`alarm.xml`, je Gegend `alarm/<gegend>.xml`): Top-Deals und sehr gute Preise,
+  abonnierbar in jedem Feed-Reader, ohne Konto; Link auf der Seite.
+
+### Preise für die eigenen Reisedaten
+
+- [ ] 4. Anreisen weiter in die Zukunft verteilen (Planungshorizont: 1 Tag bis 3 Monate, auch Wochenenden), damit
+  es für typische Reisezeiten echte Preise gibt; je Lauf die Unterkünfte zuerst, die am längsten ohne Preis sind.
+- [ ] 5. Richtwerte mit Saison umrechnen: aus den gesammelten Preisen je Gegend und Art einen Faktor je Woche
+  lernen (Weihnachten, Neujahr, Juli/August) und auf der Karte offen sagen, dass es eine Schätzung ist.
+
+### Bewertung für mehr Unterkünfte
+
+- [ ] 6. Bewertung ohne Hotelklasse über den **eigenen Normalpreis**: liegt ein Preis deutlich unter den früheren
+  Preisen derselben Unterkunft, ist das eine Aussage, die keine Klasse braucht.
+- [ ] 7. Einordnung für alle übrigen: „günstiger als 7 von 10 Pensionen in Ubud für diese Nächte“, getrennt vom
+  fairen Preis und ohne „guter Preis“-Siegel.
+- [ ] 8. Hotelklassen sammeln: Googles Hotelsuchen dorthin lenken, wo die meisten Hotels ohne Klasse sind (im
+  heutigen Budget); Tripadvisors Art (Resort, Boutique Hotel, Small Hotel …) als Hinweis.
+- [ ] 9. Sterne aus OpenStreetMap (`stars`, frei, ODbL): erst zählen, wie viele es gibt, dann einmal im Monat.
+- [ ] 10. Villen ohne Größe (91 Angebote): Schlafzimmer aus Name, Google-Paar oder `kuratiert.json`.
+- [ ] 11. Die 97 Unterkünfte außerhalb ihrer Gegend prüfen: falsche Zuordnung (`xotelo.zuordnen`) oder falsche
+  Koordinaten; Gegend notfalls aus der Lage bestimmen.
+
+### Buchen
+
+- [ ] 12. Je Buchungsseite ein Link mit Unterkunft, Daten und Gästen (Agoda, Booking.com, Expedia, Hotels.com,
+  Trip.com): normale Suchlinks, kein Auslesen. Heute führen Xotelo-Preise nur zu Tripadvisor.
+
+### Flüge
+
+- [ ] 13. Flugsuchen im SerpApi-Budget neu planen: Reiselängen reihum (7–21 Nächte), damit sich die Tabelle
+  Hinflug × Rückflug füllt; München (leer) klären; das Restkontingent bei SerpApi im Lauf abfragen und nie
+  überziehen.
+- [ ] 14. Flug-Reiter ehrlich: eigener Stand der Flugpreise statt „Preise von heute“, leere Zellen der Tabelle
+  führen direkt zum Anbieter mit genau diesen Daten.
+
+### Urlaub von A bis Z
+
+- [ ] 15. Sehenswertes je Gegend aus OpenStreetMap/Overture (Tempel, Wasserfälle, Aussichtspunkte, Strände,
+  Märkte): Liste und Karte, im Reiseplan „in der Nähe“, mit Route bei Google Maps.
+- [ ] 16. Ratgeber je Gegend: für wen sie passt (Surfen, Familie, Ruhe, Nachtleben), Fahrzeit vom Flughafen,
+  beste Monate.
+- [ ] 17. Reiseplan drucken oder als PDF speichern, Packliste, Kosten vor Ort auch in Rupiah (Referenzkurs der EZB,
+  frei).
+
+### Aussehen und Bedienung
+
+- [ ] 18. Freie Fotos je Gegend (Wikimedia Commons, mit Lizenz und Namensnennung, auf der eigenen Seite
+  gespeichert, keine fremden Server) statt überall derselben Zeichnung.
+- [ ] 19. Ladezeit: Katalog als eigene Datei nachladen; Lighthouse am Handy messen.
+- [ ] 20. Barrierefreiheit: Prüfung mit axe/Lighthouse, Tastatur, Kontraste, Texte für Screenreader.
+- [ ] 21. Filter und Sortierung: Art, Bewertung ab, Frühstück, für Familien, nach Strandnähe; die Standarddaten
+  nicht fest auf Weihnachten.
+
+### Reichweite und Betrieb
+
+- [ ] 22. Englische Fassung.
+- [ ] 23. Xotelos Preis-Kalender (`/heatmap`) prüfen: günstige und teure Tage je Unterkunft.
+- [ ] 24. Betrieb: Größe von `daten`, Laufzeiten, Doku (README, `ZIEL.md`, `CLAUDE.md`) aktuell halten.
+
+## Nur der Betreiber
+
+- [ ] N1. Impressum: Name, Anschrift und Kontakt als Repository-Variable `FAIRSTAY_IMPRESSUM` eintragen (*Settings
+  → Secrets and variables → Actions → Variables*, eine Angabe je Zeile).
+- [ ] N2. Am Handy einmal antippen: Booking.com, Airbnb, Google Flights, Skyscanner, Aviasales, Google Maps,
+  GetYourGuide. Stehen dort die richtigen Daten und Personen?
+- [ ] N3. Vor einem kommerziellen Start Xotelo fragen, ob die Nutzung so in Ordnung ist.
+- [ ] N4. Entscheiden, wann Suchmaschinen die Seite finden dürfen (heute `noindex`).
+
+## Unter der Vorgabe nicht möglich
+
+- Live-Preise in der Seite: Der Browser darf Xotelo nicht direkt fragen; ein Vermittler bräuchte ein Konto.
+  Den Preis im Moment zeigt der Anbieter hinter dem Knopf.
+- Preise von Airbnb (keine Schnittstelle, Auslesen verboten), Fotos der Unterkünfte (Rechte), Flugdaten über das
+  Gratis-Kontingent von SerpApi hinaus (250 Suchen im Monat für Hotels und Flüge zusammen).
