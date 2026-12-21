@@ -11,6 +11,9 @@
   dazu Quellen ohne Konto, deren Bedingungen das Abfragen nicht verbieten (Xotelo, OpenStreetMap/Overture).
   Nicht vorschlagen: neue Konten (Cloudflare, Travelpayouts, Partnerprogramme, Apify u. a.), bezahlte Dienste,
   Auslesen fremder Seiten (Airbnb, Booking.com, Google), fremde Fotos ohne geklärte Rechte.
+- **Ausnahme (21.12.2026 abends, Entscheidung des Nutzers):** Für echte Fotos der Unterkünfte darf FairStay
+  Partnerprogramme nutzen: Agoda Partners und Travelpayouts (`ANLEITUNG-PARTNERPROGRAMME.md`, `AUFGABEN.md`
+  E1, Nr. 32, 33). Andere neue Konten (Cloudflare u. a.) weiterhin nur nach Rückfrage.
 
 ## Aufbau
 
