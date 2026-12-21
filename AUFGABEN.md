@@ -53,7 +53,11 @@ Konto wie Xotelo und OpenStreetMap).
 - [x] 9. Sterne aus OpenStreetMap (`stars`, frei, ODbL): erst zählen, wie viele es gibt, dann einmal im Monat.
   *Erledigt:* 117 Hotels auf Bali (Geofabrik-Auszug gezählt), `fairstay/sterne.py`, Schritt „Hotelsterne holen“,
   36 Unterkünfte mehr mit Klasse; strenger Namensvergleich, Namensnennung im Fuß.
-- [ ] 10. Villen ohne Größe (91 Angebote): Schlafzimmer aus Name, Google-Paar oder `kuratiert.json`.
+- [x] 10. Villen ohne Größe (91 Angebote): Schlafzimmer aus Name, Google-Paar oder `kuratiert.json`. *Erledigt,
+  soweit es ohne Raten geht:* Namen geben nichts mehr her (Zahlen sind Hausnummern), Google-Paare nennen andere
+  Einheiten. 325 der 942 sind Villenanlagen (Name mit „Villas“, „Resort“, „Village“ …): Karte „Villenanlage“,
+  eigener Hinweis; Klassen aus Google oder OpenStreetMap machen sie zum Hotel; die übrigen über den eigenen
+  Normalpreis (6). Schlafzimmer einzelner Häuser trägt nur `kuratiert.json` nach (**[Nutzer]**, bei Bedarf).
 - [ ] 11. Die 97 Unterkünfte außerhalb ihrer Gegend prüfen: falsche Zuordnung (`xotelo.zuordnen`) oder falsche
   Koordinaten; Gegend notfalls aus der Lage bestimmen.
 

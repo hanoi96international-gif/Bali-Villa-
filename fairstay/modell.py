@@ -7,6 +7,7 @@ of similar accommodations AND clearly below the usual price of the same accommod
 from __future__ import annotations
 
 import math
+import re
 import statistics
 from dataclasses import dataclass, field
 from datetime import date, datetime
@@ -337,6 +338,15 @@ def eigen_bewerten(e: "Ergebnis", frueher: list[Angebot], saison: dict[date, flo
                     e.historie)
 
 
+# a "villa" of TripAdvisor whose name says it is a group of villas ("Asa Bali Luxury Villas & Spa", "Kayu Village
+# Pererenan"): its rate is the cheapest unit. 312 of 942 villas of unknown size on 21.12.2026.
+ANLAGE_IM_NAMEN = re.compile(r"\b(villas|resorts?|village|residences?|suites|estate)\b", re.I)
+
+
+def villenanlage(u: Unterkunft) -> bool:
+    return u.art == "villa" and u.groesse_unbekannt and bool(ANLAGE_IM_NAMEN.search(u.name))
+
+
 def ohne_vergleich(u: Unterkunft, a: Angebot) -> str | None:
     """Why an offer can neither be rated nor be a comparable, or None.
 
@@ -351,9 +361,12 @@ def ohne_vergleich(u: Unterkunft, a: Angebot) -> str | None:
         return "Hotelklasse noch unbekannt, ohne sie gibt es keinen fairen Vergleich"
     if a.quelle != "xotelo":
         return None
+    if villenanlage(u):
+        return ("Villenanlage: Tripadvisor nennt den Preis der günstigsten Villa oder des günstigsten Zimmers, "
+                "ohne ihre Größe gibt es keinen fairen Vergleich")
     if u.art == "villa" and u.groesse_unbekannt:
-        return ("Größe unbekannt: Tripadvisor nennt den günstigsten Preis der Anlage, oft für ein Zimmer, "
-                "ohne Zahl der Schlafzimmer gibt es keinen fairen Vergleich")
+        return ("Zahl der Schlafzimmer unbekannt: Tripadvisor nennt den günstigsten Preis, ohne die Größe gibt es "
+                "keinen fairen Vergleich")
     return None
 
 

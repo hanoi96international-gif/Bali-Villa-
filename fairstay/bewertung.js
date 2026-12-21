@@ -25,7 +25,8 @@ const FairBewertung = (() => {
     function ohneVergleich(o) {
       if (o.lux) return null;
       if (o.art === 'hotel' && o.sterne == null) return 'Hotelklasse noch unbekannt, ohne sie gibt es keinen fairen Vergleich';
-      if (o.art === 'villa' && o.unbek) return 'Größe unbekannt: der Preis gilt oft für ein Zimmer der Anlage';
+      if (o.art === 'villa' && o.unbek && o.typ === 'Villenanlage') return 'Villenanlage: Tripadvisor nennt den Preis der günstigsten Villa oder des günstigsten Zimmers, ohne ihre Größe gibt es keinen fairen Vergleich';
+      if (o.art === 'villa' && o.unbek) return 'Zahl der Schlafzimmer unbekannt: Tripadvisor nennt den günstigsten Preis, ohne die Größe gibt es keinen fairen Vergleich';
       return null;
     }
 

@@ -71,7 +71,9 @@ Tag `stars`, einmal im Monat über Overpass in `daten/sterne.json`, Befehl `pyth
 21.12.2026 117 Hotels auf Bali, fast alle große Häuser; mit den Daten des Tages bekamen dadurch 36 Unterkünfte
 eine Klasse. Der Name muss strenger passen als bei Google (dieselben Wörter, oder zwei gemeinsame und die Hälfte
 des längeren Namens): mit der Google-Regel hätte „Rama Residence Padma“ die 5 Sterne des Nachbarn „Padma Resort
-Legian“ bekommen. Googles Klasse geht vor, `kuratiert.json` zuletzt. Im ersten
+Legian“ bekommen. Googles Klasse geht vor, `kuratiert.json` zuletzt. Eine Tripadvisor-Villa ohne Zahl der
+Schlafzimmer, deren Name eine Anlage nennt („Villas“, „Resort“, „Village“, „Residence“, „Suites“, „Estate“), heißt
+auf der Seite „Villenanlage“ (`modell.villenanlage`): ihr Preis gilt für die günstigste Einheit. Im ersten
 Xotelo-Lauf (20.12.2026) kannte Google in Canggu 21 von 63 Hotels aus Tripadvisors Liste (alle 21 Paare
 richtig), in den anderen Gegenden noch keins; 225 bis 256 von 290 Angeboten (je nach Regel) warteten auf eine
 Klasse.

@@ -25,7 +25,7 @@ from .strand import KARTE
 from .modell import (AUSREISSER, BESTAETIGT, BESTAETIGT_BAND, EIGENABSCHLAG_TOP, FAIR_BAND, GEGEND_NAMEN,
                      KORREKTUR_GRENZE, MAX_BILLIGER, MAX_VERGLEICHE, MIN_BEWERTUNGEN, MIN_HISTORIE, MIN_VERGLEICHE,
                      NACHBARN, SCHWELLEN, SEGMENT_NAMEN, STUFEN, ZU_GUT, SAISON_MIN, Angebot, Ergebnis, Unterkunft,
-                     saison_aus)
+                     saison_aus, villenanlage)
 
 STEUER = 0.21  # Bali's hotel tax and service, often missing in TripAdvisor's rates
 # Photos of the properties (Google's and TripAdvisor's image servers): off. Their rights lie with hosts, guests and
@@ -123,6 +123,8 @@ TYPEN = {
 
 
 def typ_wort(u: Unterkunft) -> str:
+    if villenanlage(u):
+        return "Villenanlage"
     return TYPEN.get(u.art, {}).get(u.typ.lower(), "") if u.typ and not u.luxus else ""
 
 

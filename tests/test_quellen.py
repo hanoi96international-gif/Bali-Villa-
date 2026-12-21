@@ -605,6 +605,19 @@ def test_art_von_tripadvisor(tmp_path):
     assert s.unterkuenfte()[resort.id].typ == "Resort"
 
 
+
+def test_villenanlage_am_namen():
+    """A TripAdvisor "villa" of unknown size named like a group of villas is shown and explained as one."""
+    anlage = _u(1, name="Asa Bali Luxury Villas & Spa", art="villa", groesse_unbekannt=True, sterne=None)
+    haus = _u(2, name="Villa Teresa", art="villa", groesse_unbekannt=True, sterne=None)
+    assert modell.villenanlage(anlage) and not modell.villenanlage(haus)
+    assert not modell.villenanlage(replace(anlage, groesse_unbekannt=False, schlafzimmer=2))
+    assert seite.typ_wort(anlage) == "Villenanlage" and seite.typ_wort(haus) == ""
+    a = Angebot(anlage.id, ANREISE, 3, {"Agoda": 80}, JETZT, quelle="xotelo")
+    assert modell.ohne_vergleich(anlage, a).startswith("Villenanlage")
+    assert modell.ohne_vergleich(haus, a).startswith("Zahl der Schlafzimmer unbekannt")
+
+
 def test_gleicher_name_etwas_weiter_weg():
     ta = _u(1, name="The Kayuan Lumbur Resort Ubud", sterne=None, lat=-8.5000, lon=115.2600)
     google = Unterkunft("g1", "The Kayuan Lumbur Resort Ubud", "ubud", "hotel", sterne=3, lat=-8.5028, lon=115.2600)
