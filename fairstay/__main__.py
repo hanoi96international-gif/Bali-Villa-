@@ -11,8 +11,8 @@ from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from . import (demo, feed, flugdaten, fluege, kontingent, kuratiert, sehenswert, seite, serpapi, sterne, strand,
-               xotelo)
+from . import (bilder, demo, feed, flugdaten, fluege, kontingent, kuratiert, sehenswert, seite, serpapi, sterne,
+               strand, xotelo)
 from .modell import (HISTORIE_TAGE, STUFEN, ZU_GUT, Angebot, Ergebnis, Unterkunft, bewerte_markt, eigen_bewerten,
                      lage_klaeren, lage_plausibel, qualitaet_ok, saison_aus)
 
@@ -275,12 +275,18 @@ def _bewerten_und_bauen(speicher: Speicher, ausgabe: Path, demo_daten: bool, von
     if saison:
         print(f"Saisonverlauf: {len(saison)} Tage von {saison[0][0]} bis {saison[-1][0]}, "
               f"{min(f for _, f in saison):.2f} bis {max(f for _, f in saison):.2f}")
+    # free photos of the areas (bilder.json and bilder/ next to the beaches), copied next to the page
+    bilder_datei = straende and straende.with_name("bilder.json")
+    fotos = bilder.laden(bilder_datei)
+    if fotos[0]:
+        print(f"Bilder: {bilder.kopieren(bilder_datei, fotos[0], ausgabe)} Dateien nach {ausgabe / 'bilder'}")
     datei.write_text(seite.bauen(m.ergebnisse, m.stand, demo_daten, aid, flug_ergebnisse, marker, flug_stand,
                                  strand.namensnennung(straende), strand.kueste_laden(straende),
                                  unterkuenfte=m.unterkuenfte, paare=m.paare, live_url=live, impressum=impressum,
                                  adresse=adresse, saison=saison,
                                  sterne_quelle=strand.NAMEN if m.osm_sterne else "",
-                                 sehenswert=sehenswert.laden(straende and straende.with_name("sehenswert.json"))),
+                                 sehenswert=sehenswert.laden(straende and straende.with_name("sehenswert.json")),
+                                 bilder=fotos),
                      encoding="utf-8")
     print(f"Seite geschrieben: {datei} ({datei.stat().st_size // 1024} KB" + (", mit Live-Preisen" if live else "") + ")")
     if adresse and not demo_daten:
@@ -373,6 +379,13 @@ def main(argv: list[str] | None = None) -> None:
     sw.add_argument("--nur-pruefen", action="store_true",
                     help="nichts holen; Exit-Code 0, wenn die Datei nach --alter aktuell ist, sonst 3")
 
+    bi = unter.add_parser("bilder", help="Freie Fotos der Gegenden von Wikimedia Commons holen (Auswahl in bilder.json)")
+    bi.add_argument("--auswahl", default="bilder.json", help="die von Hand gewählten Dateien je Gegend")
+    bi.add_argument("--ausgabe", default="daten/bilder.json", help="Namensnennung je Foto; die Fotos daneben in bilder/")
+    bi.add_argument("--alter", type=int, default=0, help="nur holen, wenn die Datei älter ist oder die Auswahl neu")
+    bi.add_argument("--nur-pruefen", action="store_true",
+                    help="nichts holen; Exit-Code 0, wenn die Datei nach --alter aktuell ist, sonst 3")
+
     args = p.parse_args(argv)
 
     if args.befehl == "demo":
@@ -447,6 +460,17 @@ def main(argv: list[str] | None = None) -> None:
             print(f"{args.ausgabe} fehlt oder ist älter als {args.alter} Tage")
             sys.exit(3)
         print(f"{strand.holen(Path(args.ausgabe), heute=bali_heute())} Strandpunkte gespeichert in {args.ausgabe}")
+        return
+
+    if args.befehl == "bilder":
+        if args.alter and bilder.aktuell(Path(args.ausgabe), args.alter, bali_heute(), Path(args.auswahl)):
+            print(f"{args.ausgabe} ist aktuell")
+            return
+        if args.nur_pruefen:
+            print(f"{args.ausgabe} fehlt, ist älter als {args.alter} Tage oder die Auswahl ist neu")
+            sys.exit(3)
+        anzahl = bilder.holen(Path(args.auswahl), Path(args.ausgabe), heute=bali_heute())
+        print(f"{anzahl} Fotos gespeichert, Namensnennung in {args.ausgabe}")
         return
 
     if args.befehl == "sehenswert":

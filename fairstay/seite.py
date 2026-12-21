@@ -339,7 +339,7 @@ def bauen(ergebnisse: list[Ergebnis], stand: datetime, demo: bool, booking_aid: 
           strand_quelle: str = "", kueste: list | None = None, unterkuenfte: dict[str, Unterkunft] | None = None,
           paare: dict[str, str] | None = None, live_url: str = "", impressum: str = "",
           adresse: str = "", saison: list | None = None, sterne_quelle: str = "",
-          sehenswert: tuple[list, str] | None = None) -> str:
+          sehenswert: tuple[list, str] | None = None, bilder: tuple[dict, str] | None = None) -> str:
     """The page. `unterkuenfte` (all known properties, after the corrections of the run) widens the catalog
     for the live search; without it the catalog holds the properties of `ergebnisse`."""
     if unterkuenfte is None:
@@ -387,6 +387,10 @@ def bauen(ergebnisse: list[Ergebnis], stand: datetime, demo: bool, booking_aid: 
         # things to see (sehenswert.laden): [name, kind, lat, lon, points, wikipedia, area], and their credit line
         "sehenswert": [[*o[:6], gegend_aus_lage(o[2], o[3]) or ""] for o in (sehenswert or ([], ""))[0]],
         "sehenswert_quelle": (sehenswert or ([], ""))[1],
+        # free photos per area (bilder.laden): [stem, title, author, licence, licence url, source page]; the
+        # files are bilder/<stem>-500.jpg and -960.jpg next to the page
+        "bilder": (bilder or ({}, ""))[0],
+        "bilder_quelle": (bilder or ({}, ""))[1],
         "kueste": kueste or [],  # land rings [[lat, lon], ...] for the map
         "rahmen": list(KARTE),
         "alarm": adresse,  # base of alarm.xml and alarm/<area>.xml; empty: no feeds
