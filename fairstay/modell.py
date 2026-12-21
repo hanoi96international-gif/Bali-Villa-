@@ -52,6 +52,16 @@ BESTAETIGT_BAND = 0.15
 MAX_BILLIGER = 0.10
 AUSREISSER = 0.70  # a site's price below this share of the next cheapest is not taken as the offer's price
 HISTORIE_TAGE = 56
+# Season: how the price of a night moves with the arrival day (saison_aus), learned from stays with prices for
+# several arrivals. Without a market comparison (hotel class unknown, too few comparables) an offer is rated
+# against the earlier prices of the same stay with the season taken out (eigen_bewerten): never a deal, at most
+# a good price, because the stay could be dear for what it is.
+SAISON_MIN = 20  # stays with three or more arrivals that a day of the season needs
+SAISON_NAECHTE = 3  # the nights Xotelo is asked for
+SAISON_RAND = 3  # days before the first and after the last known day that still take their value
+EIGEN_GUT = 0.20  # this share below the own usual price (season out): a good price
+EIGEN_FAIR = 0.10  # within this share: a fair price; between: no verdict
+MIN_EIGEN_TAGE = 3  # earlier prices for at least this many arrival days
 KORREKTUR_GRENZE = 0.25  # corrections move the group median by at most 25 %
 
 STUFEN = {
@@ -252,6 +262,78 @@ def vergleichsgruppe(u: Unterkunft, kandidaten: list[tuple[Unterkunft, Angebot]]
             treffer.append((d, v, a.bester[1]))
     treffer.sort(key=lambda t: t[0])
     return [(v, p) for _, v, p in treffer[:MAX_VERGLEICHE]]
+
+
+def saison_aus(angebote: list[Angebot]) -> dict[date, float]:
+    """How the price of a night moves with the arrival day: for every stay with prices for three or more
+    arrivals (same nights; the latest per arrival should be given), each price against the stay's own median;
+    per day the median of these ratios, from SAISON_MIN stays on, scaled so that the middle day is 1."""
+    je_unterkunft: dict[str, dict[date, float]] = {}
+    for a in angebote:
+        if a.naechte != SAISON_NAECHTE or not a.preise:
+            continue
+        je_unterkunft.setdefault(a.unterkunft_id, {})[a.anreise] = a.bester[1]
+    verhaeltnisse: dict[date, list[float]] = {}
+    for preise in je_unterkunft.values():
+        if len(preise) < 3:
+            continue
+        mitte = statistics.median(preise.values())
+        for tag, preis in preise.items():
+            verhaeltnisse.setdefault(tag, []).append(preis / mitte)
+    index = {tag: statistics.median(r) for tag, r in verhaeltnisse.items() if len(r) >= SAISON_MIN}
+    if len(index) < 2:
+        return {}
+    mitte = statistics.median(index.values())
+    return {tag: f / mitte for tag, f in sorted(index.items())}
+
+
+def saison_wert(index: dict[date, float], tag: date) -> float | None:
+    """The season of a day: between two known days in a line, SAISON_RAND days beyond the ends their value."""
+    if len(index) < 2:
+        return None
+    tage = list(index)
+    if (tage[0] - tag).days > SAISON_RAND or (tag - tage[-1]).days > SAISON_RAND:
+        return None
+    if tag <= tage[0]:
+        return index[tage[0]]
+    for t0, t1 in zip(tage, tage[1:]):
+        if tag <= t1:
+            return index[t0] + (index[t1] - index[t0]) * (tag - t0).days / (t1 - t0).days
+    return index[tage[-1]]
+
+
+def eigen_bewerten(e: "Ergebnis", frueher: list[Angebot], saison: dict[date, float]) -> "Ergebnis":
+    """An offer without a market comparison (no fair price) against the earlier prices of the same stay and
+    nights, the season taken out: MIN_HISTORIE prices for MIN_EIGEN_TAGE arrival days at least. EIGEN_GUT below
+    the usual price is a good price, as far above it is dear, within EIGEN_FAIR it is fair; never a deal."""
+    b = e.bewertung
+    if b.stufe != "keine" or b.fair is not None:
+        return e
+    jetzt = saison_wert(saison, e.angebot.anreise)
+    if not jetzt:
+        return e
+    werte = []
+    for a in frueher:
+        s = saison_wert(saison, a.anreise)
+        if s and a.preise and a.naechte == e.angebot.naechte:
+            werte.append((a.anreise, a.bester[1] / s))
+    if len(werte) < MIN_HISTORIE or len({t for t, _ in werte}) < MIN_EIGEN_TAGE:
+        return e
+    normal = statistics.median(p for _, p in werte) * jetzt
+    eigen = 1 - b.preis / normal
+    if eigen >= EIGEN_GUT:
+        stufe = "gut"
+    elif eigen <= -EIGEN_GUT:
+        stufe = "teuer"
+    elif abs(eigen) <= EIGEN_FAIR:
+        stufe = "fair"
+    else:
+        return Ergebnis(e.unterkunft, e.angebot, Bewertung(b.stufe, b.plattform, b.preis, None, normal, None, eigen,
+                                                             b.hinweis), e.historie)
+    hinweis = (f"verglichen mit {len(werte)} früheren Preisen dieser Unterkunft, die Saison herausgerechnet. "
+               f"{b.hinweis or 'Ohne Vergleich mit anderen Unterkünften'}")
+    return Ergebnis(e.unterkunft, e.angebot, Bewertung(stufe, b.plattform, b.preis, None, normal, None, eigen, hinweis),
+                    e.historie)
 
 
 def ohne_vergleich(u: Unterkunft, a: Angebot) -> str | None:

@@ -24,7 +24,8 @@ from .gegenden import GEGENDEN, NACH_ID, REIHE
 from .strand import KARTE
 from .modell import (AUSREISSER, BESTAETIGT, BESTAETIGT_BAND, EIGENABSCHLAG_TOP, FAIR_BAND, GEGEND_NAMEN,
                      KORREKTUR_GRENZE, MAX_BILLIGER, MAX_VERGLEICHE, MIN_BEWERTUNGEN, MIN_HISTORIE, MIN_VERGLEICHE,
-                     NACHBARN, SCHWELLEN, SEGMENT_NAMEN, STUFEN, ZU_GUT, Angebot, Ergebnis, Unterkunft)
+                     NACHBARN, SCHWELLEN, SEGMENT_NAMEN, STUFEN, ZU_GUT, SAISON_MIN, Angebot, Ergebnis, Unterkunft,
+                     saison_aus)
 
 STEUER = 0.21  # Bali's hotel tax and service, often missing in TripAdvisor's rates
 # Photos of the properties (Google's and TripAdvisor's image servers): off. Their rights lie with hosts, guests and
@@ -121,42 +122,16 @@ def _leicht(eintrag: dict) -> dict:
     return {k: v for k, v in eintrag.items() if not (v is None or (isinstance(v, (str, list)) and not v))}
 
 
-SAISON_MIN = 20  # stays with prices for three or more arrivals that a day of the season index needs
-SAISON_NAECHTE = 3  # the nights Xotelo is asked for
-
-
 def _nachtpreis(a: Angebot) -> float | None:
     """The price of an offer as the rating takes it: the cheapest site, or the next one after an outlier."""
-    reihe = sorted(p for p in a.preise.values() if p and p > 0)
-    if not reihe:
-        return None
-    return reihe[1] if a.ausreisser and len(reihe) > 1 else reihe[0]
+    return a.bester[1] if a.preise else None
 
 
 def saison_index(angebote: list[Angebot]) -> list[list]:
-    """How the price of a night on Bali moves with the arrival day: for every stay with prices for three or
-    more arrivals (same source, 3 nights; the latest of each), each price against the stay's own median; per
-    day the median of these ratios, from SAISON_MIN stays on, then scaled so that the middle day is 1. The page
-    turns a price seen for other days into a guide for the visitor's days with it, and says that it is an
-    estimate. [[day, factor], ...] by day."""
-    je_unterkunft: dict[tuple[str, str], dict] = {}
-    for a in angebote:
-        preis = _nachtpreis(a)
-        if a.naechte != SAISON_NAECHTE or preis is None:
-            continue
-        je_unterkunft.setdefault((a.quelle, a.unterkunft_id), {})[a.anreise] = preis
-    verhaeltnisse: dict = {}
-    for preise in je_unterkunft.values():
-        if len(preise) < 3:
-            continue
-        mitte = statistics.median(preise.values())
-        for tag, preis in preise.items():
-            verhaeltnisse.setdefault(tag, []).append(preis / mitte)
-    index = {tag: statistics.median(r) for tag, r in verhaeltnisse.items() if len(r) >= SAISON_MIN}
-    if len(index) < 2:
-        return []
-    mitte = statistics.median(index.values())
-    return [[tag.isoformat(), round(f / mitte, 3)] for tag, f in sorted(index.items())]
+    """The season for the page (modell.saison_aus): [[day, factor], ...] by day. The page turns a price seen for
+    other days into a guide for the visitor's days with it, and says that it is an estimate. Stays of Google
+    and of TripAdvisor have their own ids, so each stay's prices come from one source."""
+    return [[tag.isoformat(), round(f, 3)] for tag, f in saison_aus(angebote).items()]
 
 
 def angebote_daten(ergebnisse: list[Ergebnis], k: Katalog) -> tuple[list[dict], list[str]]:

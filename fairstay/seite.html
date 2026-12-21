@@ -1456,8 +1456,17 @@ function badgeElement(info) {
   return null;
 }
 const vergleichWort = o => (o.art === 'villa' ? 'ähnliche Villen' : o.art === 'pension' ? 'ähnliche Pensionen' : o.art === 'hotel' ? 'ähnliche Hotels' : 'ähnliche Unterkünfte');
+// rated against the stay's own earlier prices (modell.eigen_bewerten): no fair price of comparables
+const nurEigen = (info, b) => bewertet(info) && b && !b.fair && b.eigen != null && b.normal && ['gut', 'fair', 'teuer'].includes(b.stufe);
 function urteilZeile(o, info) {
   const b = info.b;
+  if (nurEigen(info, b)) {
+    const z = el('div', 'k-urteil' + (b.eigen < -0.05 ? ' teurer' : b.eigen < 0.05 ? ' neutral' : ''));
+    if (b.eigen >= 0.05) z.append(icon('haken'), document.createTextNode(`${prozent(b.eigen)} unter ihrem üblichen Preis`));
+    else if (b.eigen <= -0.05) z.append(document.createTextNode(`${prozent(b.eigen)} über ihrem üblichen Preis`));
+    else z.append(document.createTextNode('Ihr üblicher Preis'));
+    return z;
+  }
   if (!bewertet(info) || !b.fair || b.markt == null) return null;
   const z = el('div', 'k-urteil' + (b.markt < -0.05 ? ' teurer' : b.markt < 0.05 ? ' neutral' : ''));
   if (b.markt >= 0.05) { z.append(icon('haken'), document.createTextNode(`${prozent(b.markt)} günstiger als ${vergleichWort(o)}`)); }
@@ -1632,6 +1641,14 @@ function detailZeigen(nr, ohneVerlauf) {
     if (b.markt >= 0.05 && diff >= 5) ub.append(el('p', null, `Für ${nachtWort(n)} sparst du ca. ${euro(diff)} gegenüber dem fairen Preis.`));
     else if (b.markt <= -0.05 && -diff >= 5) ub.append(el('p', null, `Für ${nachtWort(n)} zahlst du ca. ${euro(-diff)} mehr als bei einem fairen Preis.`));
     if (b.eigen != null && b.normal && b.eigen >= 0.05) ub.append(el('p', null, `Außerdem ${prozent(b.eigen)} unter dem üblichen Preis dieser Unterkunft (${euro(b.normal * f)} pro Nacht).`));
+  } else if (nurEigen(info, b)) {
+    ub.classList.add(b.stufe);
+    const kopf = el('div', 'urteil-kopf');
+    const badge = el('span', `badge ${b.stufe}`); badge.append(el('i'), document.createTextNode(STUFE_NAME[b.stufe]));
+    kopf.append(badge, el('span', 'stand', `Preis von ${zeitText(info.zeit)}`));
+    ub.append(kopf);
+    ub.append(el('p', 'urteil-satz', `${euro(b.preis * f)} pro Nacht: ${b.eigen >= 0.05 ? `${prozent(b.eigen)} unter dem üblichen Preis dieser Unterkunft` : b.eigen <= -0.05 ? `${prozent(b.eigen)} über dem üblichen Preis dieser Unterkunft` : 'der übliche Preis dieser Unterkunft'} (ca. ${euro(b.normal * f)} pro Nacht für diese Zeit).`));
+    if (b.hinweis) ub.append(el('p', null, `${b.hinweis.charAt(0).toUpperCase() + b.hinweis.slice(1)}.`));
   } else if (bewertet(info)) {
     ub.append(el('p', 'urteil-satz', 'Noch ohne Bewertung'));
     ub.append(el('p', null, `${b.hinweis ? b.hinweis.charAt(0).toUpperCase() + b.hinweis.slice(1) + '. ' : ''}Die Preise der Buchungsseiten siehst du unten.`));

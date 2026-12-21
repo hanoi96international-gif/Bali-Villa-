@@ -7,12 +7,13 @@ import json
 import os
 import sys
 from collections import Counter
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from . import demo, feed, flugdaten, fluege, kuratiert, seite, serpapi, strand, xotelo
-from .modell import STUFEN, ZU_GUT, Angebot, Ergebnis, Unterkunft, bewerte_markt, lage_plausibel, qualitaet_ok
+from .modell import (HISTORIE_TAGE, STUFEN, ZU_GUT, Angebot, Ergebnis, Unterkunft, bewerte_markt, eigen_bewerten,
+                     lage_plausibel, qualitaet_ok, saison_aus)
 
 # offers worth a detail search, best first
 PRUEFEN_STUFEN = ("top", "sehr_gut")  # then too good to believe, then "gut"
@@ -23,7 +24,6 @@ from .speicher import Speicher
 # tomorrow to two months ahead, FAIRSTAY_XOTELO_ANREISE), so the page has prices for each of them; Google Hotels
 # once a day. Of an offer seen more than once in that time (property, arrival, nights) the latest counts.
 FENSTER = timedelta(hours=38)
-SAISON_TAGE = timedelta(days=14)  # stored offers for the season index (seite.saison_index)
 
 
 @dataclass
@@ -33,6 +33,7 @@ class Markt:
     paare: dict[str, str]
     stand: datetime
     lauf_start: datetime
+    saison: dict = field(default_factory=dict)  # day -> factor (modell.saison_aus), for the page too
 
 
 def neueste(angebote: list[Angebot]) -> list[Angebot]:
@@ -87,7 +88,18 @@ def markt_bewerten(speicher: Speicher, von_hand: Path | None, straende: Path | N
         print(f"Strandminuten aus {len(punkte)} Strandpunkten von OpenStreetMap geschätzt"
               + (f", {treppen} Wege über Klippen" if klippen else ""))
     ergebnisse = bewerte_markt(unterkuenfte, angebote, speicher.historie(lauf_start))
-    return Markt(xotelo.doppelte_entfernen(ergebnisse, paare), unterkuenfte, paare, stand, lauf_start)
+    # without a market comparison (hotel class unknown, too few comparables): against the stay's own earlier
+    # prices, with the season taken out (learned from the stored offers of the same weeks)
+    gespeichert = speicher.angebote(lauf_start - timedelta(days=HISTORIE_TAGE))
+    saison = saison_aus(neueste(gespeichert))
+    frueher: dict[str, list[Angebot]] = {}
+    for a in gespeichert:
+        if a.abgefragt < lauf_start:
+            frueher.setdefault(a.unterkunft_id, []).append(a)
+    ergebnisse = [eigen_bewerten(e, frueher.get(e.unterkunft.id, []), saison) for e in ergebnisse]
+    eigen = sum(e.bewertung.fair is None and e.bewertung.stufe != "keine" for e in ergebnisse)
+    print(f"Eigener Normalpreis: {eigen} Angebote ohne Vergleichsgruppe bewertet")
+    return Markt(xotelo.doppelte_entfernen(ergebnisse, paare), unterkuenfte, paare, stand, lauf_start, saison)
 
 
 def zaehlen(ergebnisse: list[Ergebnis]) -> list[str]:
@@ -210,7 +222,7 @@ def _bewerten_und_bauen(speicher: Speicher, ausgabe: Path, demo_daten: bool, von
     # the page's public address (GitHub Pages): the price alarm feeds need absolute links
     adresse = seite.adresse_pruefen(os.environ.get("FAIRSTAY_ADRESSE", ""))
     flug_ergebnisse, flug_stand = _fluege_bewerten(speicher)
-    saison = seite.saison_index(neueste(speicher.angebote(m.stand - SAISON_TAGE)))
+    saison = [[t.isoformat(), round(f, 3)] for t, f in m.saison.items()]
     if saison:
         print(f"Saisonverlauf: {len(saison)} Tage von {saison[0][0]} bis {saison[-1][0]}, "
               f"{min(f for _, f in saison):.2f} bis {max(f for _, f in saison):.2f}")

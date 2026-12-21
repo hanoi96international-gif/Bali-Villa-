@@ -38,8 +38,10 @@ Konto wie Xotelo und OpenStreetMap).
 
 ### Bewertung für mehr Unterkünfte
 
-- [ ] 6. Bewertung ohne Hotelklasse über den **eigenen Normalpreis**: liegt ein Preis deutlich unter den früheren
-  Preisen derselben Unterkunft, ist das eine Aussage, die keine Klasse braucht.
+- [x] 6. Bewertung ohne Hotelklasse über den **eigenen Normalpreis**: liegt ein Preis deutlich unter den früheren
+  Preisen derselben Unterkunft, ist das eine Aussage, die keine Klasse braucht. *Erledigt:* `modell.eigen_bewerten`
+  (Saison herausgerechnet, ab 5 Preisen an 3 Anreisetagen; gut/fair/teuer, nie Deal), Karte und Detailansicht.
+  Wirkt erst nach einigen Läufen mit den neuen Anreisetagen.
 - [ ] 7. Einordnung für alle übrigen: „günstiger als 7 von 10 Pensionen in Ubud für diese Nächte“, getrennt vom
   fairen Preis und ohne „guter Preis“-Siegel.
 - [ ] 8. Hotelklassen sammeln: Googles Hotelsuchen dorthin lenken, wo die meisten Hotels ohne Klasse sind (im

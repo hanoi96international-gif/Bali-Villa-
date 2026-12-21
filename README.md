@@ -220,6 +220,13 @@ eigenem Kalender und Karte.
   dazwischen linear, höchstens ±45 %; außerhalb der bekannten Tage bleibt der Preis, wie er gesehen wurde). Karte
   und Detailansicht sagen „mit Saison umgerechnet“ und nennen den gesehenen Preis. Tripadvisor-Preise werden
   überall mit 21 % Steuern gerechnet.
+- **Eigener Normalpreis**: Fehlt der faire Preis (Hotelklasse oder Größe unbekannt, zu wenige Vergleiche),
+  vergleicht `modell.eigen_bewerten` das Angebot mit den früheren Preisen derselben Unterkunft für gleich viele
+  Nächte (mindestens 5 Preise an 3 Anreisetagen der letzten 14 Tage, jeder durch den Saisonverlauf seines
+  Tages geteilt; der Median mal die Saison der Anreise ist der übliche Preis). 20 % darunter heißt „guter
+  Preis“, 20 % darüber „teuer“, bis 10 % „fairer Preis“; nie „sehr guter Preis“ oder Top-Deal, also auch nie
+  im Preis-Alarm. Karte und Detailansicht sagen „unter ihrem üblichen Preis“ statt „unter dem fairen Preis“
+  und zeigen keine Skala.
 - **Flüge**: Knöpfe zu Google Flights, Skyscanner und Aviasales mit Strecke, Daten, Reisenden und Klasse (die
   Preise dort sind live; Aviasales übernimmt die Klasse nicht aus der Adresse), ein **Preiskalender** (günstig,
   mittel, teuer; Tippen setzt den Hinflug), eine **Tabelle Hinflug × Rückflug** (7 × 7 Tage um die gewählten

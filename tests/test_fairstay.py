@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -536,3 +537,40 @@ def test_seite_mit_karte_und_barometer():
     # a stay far outside its area loses its coordinates before the beach and the match
     from fairstay import modell as m
     assert not m.lage_plausibel(weit) and m.lage_plausibel(villa) and m.lage_plausibel(_villa(1))
+
+
+def test_eigen_bewerten_mit_eigenen_frueheren_preisen():
+    """Without a fair price, an offer is rated against its own earlier prices, the season taken out."""
+    hotel = Unterkunft(id="ta-1", name="Hotel ohne Sterne", gegend="ubud", art="hotel")
+    tage = [date(2027, 1, 5) + timedelta(days=7 * i) for i in range(4)]
+    saison = {tage[0]: 1.0, tage[1]: 1.2, tage[2]: 1.0, tage[3]: 0.8}
+    # 50 EUR usual price, seen at three arrivals and scaled by the season
+    frueher = [Angebot("ta-1", t, 3, {"Agoda": 50 * saison[t]}, JETZT - timedelta(days=d), quelle="xotelo")
+               for d in (1, 2) for t in tage[:3]]
+
+    def ergebnis(preis, tag=tage[3], **kw):
+        b = modell.Bewertung("keine", "Agoda", preis, None, None, None, None, "Hotelklasse noch unbekannt")
+        return modell.Ergebnis(hotel, Angebot("ta-1", tag, 3, {"Agoda": preis}, JETZT, quelle="xotelo", **kw), b, [])
+
+    # usual price at the last arrival: 50 x 0.8 = 40 EUR
+    gut = modell.eigen_bewerten(ergebnis(30), frueher, saison).bewertung
+    assert gut.stufe == "gut" and gut.normalpreis == pytest.approx(40) and gut.eigenabschlag == pytest.approx(0.25)
+    assert gut.fair is None and gut.marktabschlag is None and "6 früheren Preisen" in gut.hinweis
+    assert modell.eigen_bewerten(ergebnis(39), frueher, saison).bewertung.stufe == "fair"
+    assert modell.eigen_bewerten(ergebnis(50), frueher, saison).bewertung.stufe == "teuer"
+    # between fair and good: still unrated, but the usual price is kept
+    mitte = modell.eigen_bewerten(ergebnis(34), frueher, saison).bewertung
+    assert mitte.stufe == "keine" and mitte.eigenabschlag == pytest.approx(0.15)
+    # too little history: five prices, but at two arrival days only
+    zwei_tage = [a for a in frueher if a.anreise != tage[2]] + [replace(frueher[0], abgefragt=JETZT - timedelta(days=3))]
+    assert len(zwei_tage) == 5
+    assert modell.eigen_bewerten(ergebnis(30), zwei_tage, saison).bewertung.stufe == "keine"
+    assert modell.eigen_bewerten(ergebnis(30), frueher[:4], saison).bewertung.stufe == "keine"
+    # other nights do not count, and an arrival outside the season index is not rated
+    anders = [Angebot(a.unterkunft_id, a.anreise, 5, a.preise, a.abgefragt) for a in frueher]
+    assert modell.eigen_bewerten(ergebnis(30), anders, saison).bewertung.stufe == "keine"
+    assert modell.eigen_bewerten(ergebnis(30, tag=tage[3] + timedelta(days=10)), frueher, saison).bewertung.stufe == "keine"
+    # a rating against comparables stays as it is
+    e = ergebnis(30)
+    e.bewertung = modell.Bewertung("fair", "Agoda", 30, object(), 31, 0.03, None)
+    assert modell.eigen_bewerten(e, frueher, saison) is e
