@@ -109,7 +109,7 @@ def test_vergleichsgruppe_grenzen():
     assert {v.gegend for v, _ in gruppe} == {"pererenan"} and {v.schlafzimmer for v, _ in gruppe} == {2}
     assert modell.fairer_preis(villa, gruppe[:7]) is None  # fewer than 8 comparables
     b = modell.bewerten(villa, _angebot("v99", 105), None, normal=145)
-    assert b.stufe == "keine" and b.hinweis == "zu wenige Vergleiche"
+    assert b.stufe == "keine" and b.hinweis.startswith("zu wenige ähnliche Unterkünfte")
     # refundable and non-refundable offers are compared separately
     nicht_erstattbar = [(v, _angebot(v.id, a.bester[1], stornierbar=False)) for v, a in andere]
     assert modell.vergleichsgruppe(villa, nicht_erstattbar, stornierbar=True) == []

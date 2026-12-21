@@ -1388,6 +1388,7 @@ const genauRang = x => ({ live: 0, genau: 0, laedt: 1, richtwert: 2, fehler: 3, 
 const stufeRang = x => (x.info.b && x.info.art !== 'richtwert' ? RANG[x.info.b.stufe] ?? 6 : 7);
 const marktVon = x => (x.info.b && x.info.b.markt != null && x.info.art !== 'richtwert' ? x.info.b.markt : -9);
 const preisVon = x => (x.info.gesamt != null ? x.info.gesamt : Infinity);
+const rangAnteil = x => (x.info.rang && x.info.rang.von ? x.info.rang.teurer / x.info.rang.von : -1);
 
 function anzahlFilter() {
   return [filter.budget, filter.strand, filter.sz, filter.gute, filter.topNote, filter.fruehstueck, filter.pool].filter(Boolean).length;
@@ -1396,6 +1397,8 @@ function gefiltert() {
   let liste = kandidaten(false).map(x => ({ ...x, info: preisInfo(x.nr) }));
   const ausgebucht = liste.filter(x => x.info.art === 'ausgebucht').length;
   liste = liste.filter(x => x.info.art !== 'ausgebucht');
+  const gruppen = rangGruppen(liste);
+  for (const x of liste) x.info.rang = rangAus(gruppen, x.o, x.info);
   if (filter.budget) liste = liste.filter(x => x.info.gesamt != null && x.info.gesamt / naechte() / (x.info.zimmer || 1) <= filter.budget);
   if (filter.strand) liste = liste.filter(x => x.o.strand != null && x.o.strand <= filter.strand);
   if (filter.sz) liste = liste.filter(x => x.o.art === 'villa' && !x.o.unbek && (x.o.sz || 1) >= filter.sz);
@@ -1404,7 +1407,7 @@ function gefiltert() {
   if (filter.fruehstueck) liste = liste.filter(x => x.o.fr);
   if (filter.pool) liste = liste.filter(x => x.o.pool === 'eigener');
   const sorten = {
-    empfohlen: (a, b) => genauRang(a) - genauRang(b) || stufeRang(a) - stufeRang(b) || marktVon(b) - marktVon(a) || (b.o.note || 0) - (a.o.note || 0),
+    empfohlen: (a, b) => genauRang(a) - genauRang(b) || stufeRang(a) - stufeRang(b) || marktVon(b) - marktVon(a) || rangAnteil(b) - rangAnteil(a) || (b.o.note || 0) - (a.o.note || 0),
     preis: (a, b) => preisVon(a) - preisVon(b),
     ersparnis: (a, b) => marktVon(b) - marktVon(a) || preisVon(a) - preisVon(b),
     note: (a, b) => (b.o.nb >= 10 ? b.o.note || 0 : 0) - (a.o.nb >= 10 ? a.o.note || 0 : 0) || preisVon(a) - preisVon(b),
@@ -1456,6 +1459,56 @@ function badgeElement(info) {
   return null;
 }
 const vergleichWort = o => (o.art === 'villa' ? 'ähnliche Villen' : o.art === 'pension' ? 'ähnliche Pensionen' : o.art === 'hotel' ? 'ähnliche Hotels' : 'ähnliche Unterkünfte');
+// where a price stands among the same kind of stay in its area, for the visitor's dates and with the prices
+// the cards show (taxes in): for offers without a rating. A fact about the prices we know, never a seal.
+const RANG_MIN = 5;
+const MEHRZAHL = { hotel: 'Hotels', pension: 'Pensionen' };
+function rangGruppe(o) {
+  if (o.art === 'villa') return o.unbek ? null : `${o.gegend}|villa|${Math.min(o.sz || 1, 5)}`;
+  return MEHRZAHL[o.art] ? `${o.gegend}|${o.art}` : null;
+}
+const rangPreis = info => (['live', 'genau', 'richtwert'].includes(info.art) && info.gesamt != null ? info.gesamt / naechte() / (info.zimmer || 1) : null);
+function rangGruppen(liste) {
+  const gruppen = new Map();
+  for (const x of liste) {
+    const g = rangGruppe(x.o), p = rangPreis(x.info);
+    if (g == null || p == null) continue;
+    if (!gruppen.has(g)) gruppen.set(g, []);
+    gruppen.get(g).push(p);
+  }
+  return gruppen;
+}
+function rangAus(gruppen, o, info) {
+  const g = rangGruppe(o), p = rangPreis(info), preise = g != null && gruppen.get(g);
+  if (!preise || p == null || preise.length < RANG_MIN + 1) return null;
+  return { teurer: preise.filter(q => q > p * 1.02).length, billiger: preise.filter(q => q < p / 1.02).length, von: preise.length - 1 };
+}
+// the comparison for the detail view: the whole area, not only what the filters show
+function rangFuer(nr) {
+  const o = ORTE[nr];
+  if (rangGruppe(o) == null) return null;
+  const liste = kandidaten(true, o.gegend).map(x => ({ ...x, info: preisInfo(x.nr) }));
+  return rangAus(rangGruppen(liste), o, preisInfo(nr));
+}
+function rangWort(o) {
+  if (o.art !== 'villa') return MEHRZAHL[o.art];
+  return (o.sz || 1) >= 5 ? 'Villen ab 5 Schlafzimmern' : `Villen mit ${mehrzahl(o.sz || 1, 'Schlafzimmer', 'Schlafzimmern')}`;
+}
+function rangText(o, r) {
+  if (!r) return '';
+  const wo = `${rangWort(o)} in ${gegendName(o.gegend)}`;
+  if (r.teurer >= r.billiger) return `günstiger als ${r.teurer} von ${r.von} ${wo}`;
+  return `teurer als ${r.billiger} von ${r.von} ${wo}`;
+}
+// on a card only when it says something: cheaper than at least half of them
+function rangZeile(o, info) {
+  const r = info.rang;
+  if (!r || r.teurer * 2 < r.von || (bewertet(info) && info.b.stufe !== 'keine')) return null;
+  const z = el('div', 'k-urteil neutral k-rang');
+  z.append(icon('waage'), document.createTextNode(rangText(o, r).replace(/^g/, 'G')));
+  return z;
+}
+
 // rated against the stay's own earlier prices (modell.eigen_bewerten): no fair price of comparables
 const nurEigen = (info, b) => bewertet(info) && b && !b.fair && b.eigen != null && b.normal && ['gut', 'fair', 'teuer'].includes(b.stufe);
 function urteilZeile(o, info) {
@@ -1578,7 +1631,7 @@ function karte(x) {
   inhalt.append(oben, h);
   const mm = merkmale(o, false);
   if (mm.length) { const m = el('div', 'merkmale'); for (const [i, t] of mm) { const s = el('span'); s.append(icon(i), document.createTextNode(t)); m.append(s); } inhalt.append(m); }
-  const u = urteilZeile(o, info);
+  const u = urteilZeile(o, info) || rangZeile(o, info);
   if (u) inhalt.append(u);
   if (bewertet(info) && b.fair) {
     const f = steuerVon(info.q);
@@ -1649,8 +1702,12 @@ function detailZeigen(nr, ohneVerlauf) {
     ub.append(kopf);
     ub.append(el('p', 'urteil-satz', `${euro(b.preis * f)} pro Nacht: ${b.eigen >= 0.05 ? `${prozent(b.eigen)} unter dem üblichen Preis dieser Unterkunft` : b.eigen <= -0.05 ? `${prozent(b.eigen)} über dem üblichen Preis dieser Unterkunft` : 'der übliche Preis dieser Unterkunft'} (ca. ${euro(b.normal * f)} pro Nacht für diese Zeit).`));
     if (b.hinweis) ub.append(el('p', null, `${b.hinweis.charAt(0).toUpperCase() + b.hinweis.slice(1)}.`));
+    const rg = rangFuer(nr);
+    if (rg) ub.append(el('p', null, `Unter allen, die wir für deine Daten kennen: ${rangText(o, rg)}.`));
   } else if (bewertet(info)) {
-    ub.append(el('p', 'urteil-satz', 'Noch ohne Bewertung'));
+    const rg = rangFuer(nr);
+    ub.append(el('p', 'urteil-satz', rg ? `Noch ohne Bewertung, aber ${rangText(o, rg)}` : 'Noch ohne Bewertung'));
+    if (rg) ub.append(el('p', null, `Das zählt alle ${rangWort(o)} dort, die zu euch passen und für die wir einen Preis zu deinen Daten haben, mit Steuern. Ein Urteil über den Preis ist es nicht: Klasse und Ausstattung können verschieden sein.`));
     ub.append(el('p', null, `${b.hinweis ? b.hinweis.charAt(0).toUpperCase() + b.hinweis.slice(1) + '. ' : ''}Die Preise der Buchungsseiten siehst du unten.`));
   } else if (info.art === 'richtwert') {
     ub.append(el('p', 'urteil-satz', 'Richtwert'));
@@ -1659,6 +1716,8 @@ function detailZeigen(nr, ohneVerlauf) {
       ? ` An deinen Daten sind Nächte auf Bali nach unseren Preisen im Mittel ${prozent(Math.abs(info.faktor - 1))} ${info.faktor > 1 ? 'teurer' : 'günstiger'}: geschätzt ca. ${euro(info.nacht * f)} pro Nacht.`
       : '';
     ub.append(el('p', null, `Für deine Daten haben wir noch keinen Preis. Für ${mitTag(info.a.an)} (${nachtWort(info.a.n)}, 2 Personen) lag er ${vorText(info.zeit)} bei ca. ${euro(gesehen * f)} pro Nacht.${saison} Den genauen Preis zeigt der Anbieter.`));
+    const rg = rangFuer(nr);
+    if (rg) ub.append(el('p', null, `Mit diesen Richtwerten ist sie ${rangText(o, rg)} (alle, die zu euch passen, mit Steuern).`));
   } else if (info.art === 'laedt') {
     ub.append(el('p', 'urteil-satz', 'Wir fragen gerade die Buchungsseiten nach deinen Daten …'));
   } else {

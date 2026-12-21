@@ -227,6 +227,12 @@ eigenem Kalender und Karte.
   Preis“, 20 % darüber „teuer“, bis 10 % „fairer Preis“; nie „sehr guter Preis“ oder Top-Deal, also auch nie
   im Preis-Alarm. Karte und Detailansicht sagen „unter ihrem üblichen Preis“ statt „unter dem fairen Preis“
   und zeigen keine Skala.
+- **Einordnung in der Gegend**: Ohne Bewertung sagt die Karte, wo der Preis unter derselben Art in derselben
+  Gegend steht („Günstiger als 13 von 19 Villen mit 2 Schlafzimmern in Canggu“; Villen nach Schlafzimmern, ab 5
+  zusammen, Villen ohne bekannte Größe nicht). Gezählt werden alle, die zu den Gästen passen und für die die
+  Seite einen Preis zu den Daten des Besuchers hat (live, gespeichert oder Richtwert, mit Steuern), ab 5
+  anderen; die Karte zeigt es nur, wenn der Preis unter mindestens der Hälfte liegt, die Detailansicht immer.
+  Kein Siegel, sondern ein Satz; in „Empfohlen“ ordnet es die Unbewerteten.
 - **Flüge**: Knöpfe zu Google Flights, Skyscanner und Aviasales mit Strecke, Daten, Reisenden und Klasse (die
   Preise dort sind live; Aviasales übernimmt die Klasse nicht aus der Adresse), ein **Preiskalender** (günstig,
   mittel, teuer; Tippen setzt den Hinflug), eine **Tabelle Hinflug × Rückflug** (7 × 7 Tage um die gewählten

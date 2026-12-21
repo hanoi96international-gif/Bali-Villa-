@@ -422,7 +422,9 @@ def bewerten(u: Unterkunft, angebot: Angebot, fair: FairerPreis | None, normal: 
     plattform, preis = angebot.bester
     eigen = 1 - preis / normal if normal else None
     if fair is None:
-        return Bewertung("keine", plattform, preis, None, normal, None, eigen, "zu wenige Vergleiche")
+        return Bewertung("keine", plattform, preis, None, normal, None, eigen,
+                         "zu wenige ähnliche Unterkünfte (gleiche Art und Größe, ähnliche Lage und Note) "
+                         "für einen fairen Preis")
     markt = 1 - preis / fair.wert
     if markt >= ZU_GUT and not u.geprueft:
         seiten = angebot.seiten_beim_preis

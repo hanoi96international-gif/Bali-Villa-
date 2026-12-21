@@ -98,7 +98,7 @@ const FairBewertung = (() => {
       const b = bester(raten);
       const eigen = normal ? 1 - b.preis / normal : null;
       const r = { stufe: 'keine', plattform: b.plattform, preis: b.preis, fair, normal, markt: null, eigen, hinweis: '' };
-      if (!fair) return { ...r, hinweis: 'zu wenige Vergleiche' };
+      if (!fair) return { ...r, hinweis: 'zu wenige ähnliche Unterkünfte (gleiche Art und Größe, ähnliche Lage und Note) für einen fairen Preis' };
       const markt = 1 - b.preis / fair.wert;
       r.markt = markt;
       if (markt >= m.ZU_GUT && !u.gepr) {
