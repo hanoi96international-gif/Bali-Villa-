@@ -13,6 +13,7 @@ from __future__ import annotations
 import base64
 import html
 import json
+import statistics
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -23,7 +24,7 @@ from .gegenden import GEGENDEN, NACH_ID, REIHE
 from .strand import KARTE
 from .modell import (AUSREISSER, BESTAETIGT, BESTAETIGT_BAND, EIGENABSCHLAG_TOP, FAIR_BAND, GEGEND_NAMEN,
                      KORREKTUR_GRENZE, MAX_BILLIGER, MAX_VERGLEICHE, MIN_BEWERTUNGEN, MIN_HISTORIE, MIN_VERGLEICHE,
-                     NACHBARN, SCHWELLEN, SEGMENT_NAMEN, STUFEN, ZU_GUT, Ergebnis, Unterkunft)
+                     NACHBARN, SCHWELLEN, SEGMENT_NAMEN, STUFEN, ZU_GUT, Angebot, Ergebnis, Unterkunft)
 
 STEUER = 0.21  # Bali's hotel tax and service, often missing in TripAdvisor's rates
 # Photos of the properties (Google's and TripAdvisor's image servers): off. Their rights lie with hosts, guests and
@@ -118,6 +119,44 @@ def _leicht(eintrag: dict) -> dict:
     """Leave out fields without a value (None, "", []): the page fills them in when it reads the offers
     (`ANGEBOT_LEER`). False stays (a booked-out offer), so does 0."""
     return {k: v for k, v in eintrag.items() if not (v is None or (isinstance(v, (str, list)) and not v))}
+
+
+SAISON_MIN = 20  # stays with prices for three or more arrivals that a day of the season index needs
+SAISON_NAECHTE = 3  # the nights Xotelo is asked for
+
+
+def _nachtpreis(a: Angebot) -> float | None:
+    """The price of an offer as the rating takes it: the cheapest site, or the next one after an outlier."""
+    reihe = sorted(p for p in a.preise.values() if p and p > 0)
+    if not reihe:
+        return None
+    return reihe[1] if a.ausreisser and len(reihe) > 1 else reihe[0]
+
+
+def saison_index(angebote: list[Angebot]) -> list[list]:
+    """How the price of a night on Bali moves with the arrival day: for every stay with prices for three or
+    more arrivals (same source, 3 nights; the latest of each), each price against the stay's own median; per
+    day the median of these ratios, from SAISON_MIN stays on, then scaled so that the middle day is 1. The page
+    turns a price seen for other days into a guide for the visitor's days with it, and says that it is an
+    estimate. [[day, factor], ...] by day."""
+    je_unterkunft: dict[tuple[str, str], dict] = {}
+    for a in angebote:
+        preis = _nachtpreis(a)
+        if a.naechte != SAISON_NAECHTE or preis is None:
+            continue
+        je_unterkunft.setdefault((a.quelle, a.unterkunft_id), {})[a.anreise] = preis
+    verhaeltnisse: dict = {}
+    for preise in je_unterkunft.values():
+        if len(preise) < 3:
+            continue
+        mitte = statistics.median(preise.values())
+        for tag, preis in preise.items():
+            verhaeltnisse.setdefault(tag, []).append(preis / mitte)
+    index = {tag: statistics.median(r) for tag, r in verhaeltnisse.items() if len(r) >= SAISON_MIN}
+    if len(index) < 2:
+        return []
+    mitte = statistics.median(index.values())
+    return [[tag.isoformat(), round(f / mitte, 3)] for tag, f in sorted(index.items())]
 
 
 def angebote_daten(ergebnisse: list[Ergebnis], k: Katalog) -> tuple[list[dict], list[str]]:
@@ -307,7 +346,7 @@ def bauen(ergebnisse: list[Ergebnis], stand: datetime, demo: bool, booking_aid: 
           flug_ergebnisse: list | None = None, flug_marker: str | None = None, flug_stand: datetime | None = None,
           strand_quelle: str = "", kueste: list | None = None, unterkuenfte: dict[str, Unterkunft] | None = None,
           paare: dict[str, str] | None = None, live_url: str = "", impressum: str = "",
-          adresse: str = "") -> str:
+          adresse: str = "", saison: list | None = None) -> str:
     """The page. `unterkuenfte` (all known properties, after the corrections of the run) widens the catalog
     for the live search; without it the catalog holds the properties of `ergebnisse`."""
     if unterkuenfte is None:
@@ -339,6 +378,9 @@ def bauen(ergebnisse: list[Ergebnis], stand: datetime, demo: bool, booking_aid: 
         "orte": k.orte,
         "angebote": angebote,
         "hinweise": hinweise,
+        # [[day, factor], ...]: guide values for other days; from the stored offers of the last two weeks
+        # (__main__), else from the offers of the page
+        "saison": saison if saison is not None else saison_index([e.angebot for e in ergebnisse]),
         "modell": modell_konstanten(),
         "fluege": fluege,
         "flughaefen": [[c, n] for c, n in fl.FLUGHAEFEN.items() if c != fl.ZIEL],

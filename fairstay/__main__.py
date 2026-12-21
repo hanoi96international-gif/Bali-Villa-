@@ -23,6 +23,7 @@ from .speicher import Speicher
 # tomorrow to two months ahead, FAIRSTAY_XOTELO_ANREISE), so the page has prices for each of them; Google Hotels
 # once a day. Of an offer seen more than once in that time (property, arrival, nights) the latest counts.
 FENSTER = timedelta(hours=38)
+SAISON_TAGE = timedelta(days=14)  # stored offers for the season index (seite.saison_index)
 
 
 @dataclass
@@ -209,10 +210,14 @@ def _bewerten_und_bauen(speicher: Speicher, ausgabe: Path, demo_daten: bool, von
     # the page's public address (GitHub Pages): the price alarm feeds need absolute links
     adresse = seite.adresse_pruefen(os.environ.get("FAIRSTAY_ADRESSE", ""))
     flug_ergebnisse, flug_stand = _fluege_bewerten(speicher)
+    saison = seite.saison_index(neueste(speicher.angebote(m.stand - SAISON_TAGE)))
+    if saison:
+        print(f"Saisonverlauf: {len(saison)} Tage von {saison[0][0]} bis {saison[-1][0]}, "
+              f"{min(f for _, f in saison):.2f} bis {max(f for _, f in saison):.2f}")
     datei.write_text(seite.bauen(m.ergebnisse, m.stand, demo_daten, aid, flug_ergebnisse, marker, flug_stand,
                                  strand.namensnennung(straende), strand.kueste_laden(straende),
                                  unterkuenfte=m.unterkuenfte, paare=m.paare, live_url=live, impressum=impressum,
-                                 adresse=adresse),
+                                 adresse=adresse, saison=saison),
                      encoding="utf-8")
     print(f"Seite geschrieben: {datei} ({datei.stat().st_size // 1024} KB" + (", mit Live-Preisen" if live else "") + ")")
     if adresse and not demo_daten:

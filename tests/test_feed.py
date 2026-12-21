@@ -79,3 +79,22 @@ def test_seite_verlinkt_den_feed():
            'href="https://beispiel.github.io/a&quot;b/alarm.xml">' in mit
     ohne = seite.bauen([], STAND, False)
     assert daten(ohne)["alarm"] == "" and "application/atom+xml" not in ohne and "{{ALARM}}" not in ohne
+
+
+def test_saison_index():
+    """Per arrival day the median of each stay's price against its own median, from SAISON_MIN stays."""
+    angebote = []
+    tage = [date(2027, 1, 5), date(2027, 1, 12), date(2027, 1, 19)]
+    for i in range(seite.SAISON_MIN):
+        for tag, faktor in zip(tage, (1.0, 1.2, 0.9)):
+            preis = (40 + i) * faktor
+            angebote.append(Angebot(f"ta-{i}", tag, 3, {"Agoda": preis, "Trip.com": preis * 1.1}, STAND, quelle="xotelo"))
+    # a stay with two arrivals only, and one with other nights: not counted
+    angebote += [Angebot("ta-x", tage[0], 3, {"Agoda": 500}, STAND), Angebot("ta-x", tage[1], 3, {"Agoda": 900}, STAND),
+                 Angebot("ta-y", tage[0], 5, {"Agoda": 999}, STAND)]
+    index = dict(seite.saison_index(angebote))
+    assert index == {"2027-01-05": 1.0, "2027-01-12": 1.2, "2027-01-19": 0.9}
+    # an outlier site (far below all others) does not count, like in the rating
+    a = Angebot("ta-0", tage[0], 3, {"Vio": 10, "Agoda": 40, "Trip.com": 41}, STAND)
+    assert seite._nachtpreis(a) == 40
+    assert seite.saison_index(angebote[:5]) == []  # too few stays: no season, the page shows prices as seen

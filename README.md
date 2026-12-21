@@ -213,8 +213,13 @@ eigenem Kalender und Karte.
 - **Preise**: Mit dem Live-Vermittler (unten) fragt die Seite die Buchungsseiten in diesem Moment nach den
   Daten und Gästen des Besuchers und bewertet die Antworten im Browser mit demselben Modell (`bewertung.js`, ein
   Test prüft es gegen `modell.py`). Ohne Vermittler zeigt sie die gespeicherten Preise (Xotelo viermal am Tag)
-  und sagt, wie alt sie sind; für andere Daten steht „ca.“ und „Richtwert“ da. Tripadvisor-Preise werden überall
-  mit 21 % Steuern gerechnet.
+  und sagt, wie alt sie sind; für andere Daten steht „ca.“ und „Richtwert“ da. Ein Richtwert nimmt das Angebot
+  mit der nächsten Anreise und rechnet es mit dem **Saisonverlauf** auf die Nächte des Besuchers um
+  (`seite.saison_index`: aus den gespeicherten Angeboten der letzten 14 Tage, je Unterkunft mit mindestens drei
+  Anreisen jeder Preis gegen ihren eigenen Median, je Tag der Median dieser Verhältnisse ab 20 Unterkünften;
+  dazwischen linear, höchstens ±45 %; außerhalb der bekannten Tage bleibt der Preis, wie er gesehen wurde). Karte
+  und Detailansicht sagen „mit Saison umgerechnet“ und nennen den gesehenen Preis. Tripadvisor-Preise werden
+  überall mit 21 % Steuern gerechnet.
 - **Flüge**: Knöpfe zu Google Flights, Skyscanner und Aviasales mit Strecke, Daten, Reisenden und Klasse (die
   Preise dort sind live; Aviasales übernimmt die Klasse nicht aus der Adresse), ein **Preiskalender** (günstig,
   mittel, teuer; Tippen setzt den Hinflug), eine **Tabelle Hinflug × Rückflug** (7 × 7 Tage um die gewählten

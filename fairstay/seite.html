@@ -1245,7 +1245,33 @@ function preisInfo(nr) {
   return gespeichert(nr) || { art: 'keiner' };
 }
 
-// a stored offer: the same nights and a party the price was asked for (2 adults, 1 room) -> exact; else a guide
+// season: how the price of a night moves with the day (seite.saison_index), between the known days in a line;
+// null outside them (more than 3 days off): then a guide stays as it was seen
+const SAISON = (D.saison || []).map(([t, f]) => [tageZwischen('2000-01-01', t), f]);
+function saisonNacht(t) {
+  if (SAISON.length < 2 || t < SAISON[0][0] - 3 || t > SAISON[SAISON.length - 1][0] + 3) return null;
+  if (t <= SAISON[0][0]) return SAISON[0][1];
+  for (let i = 1; i < SAISON.length; i++) {
+    const [t1, f1] = SAISON[i];
+    if (t <= t1) { const [t0, f0] = SAISON[i - 1]; return f0 + (f1 - f0) * (t - t0) / (t1 - t0); }
+  }
+  return SAISON[SAISON.length - 1][1];
+}
+function saisonSpanne(an, n) {
+  const start = tageZwischen('2000-01-01', an);
+  let summe = 0;
+  for (let i = 0; i < n; i++) { const f = saisonNacht(start + i); if (f == null) return null; summe += f; }
+  return summe / n;
+}
+// the factor from the nights of an offer to the visitor's nights; 1 without a known season, at most ±45 %
+function saisonFaktor(a, an, n) {
+  const ziel = saisonSpanne(an, n), quelle = saisonSpanne(a.an, a.n);
+  if (!ziel || !quelle) return 1;
+  return Math.min(1.45, Math.max(0.55, ziel / quelle));
+}
+
+// a stored offer: the same nights and a party the price was asked for (2 adults, 1 room) -> exact; else a guide,
+// turned to the visitor's days with the season where it is known
 function gespeichert(nr) {
   const o = ORTE[nr], liste = (ANGEBOTE_VON.get(nr) || []).filter(a => a.an >= heute());
   if (!liste.length) return null;
@@ -1254,7 +1280,9 @@ function gespeichert(nr) {
   const genau = gleich && bettPersonen() <= 2 && suche.zimmer === 1;
   const a = gleich || liste.slice().sort((x, y) => Math.abs(tageZwischen(x.an, suche.an)) - Math.abs(tageZwischen(y.an, suche.an)))[0];
   if (a.v === false && gleich) return { art: 'ausgebucht', a };
-  return { art: genau ? 'genau' : 'richtwert', q: a.q, nacht: a.preis, zimmer: z, gesamt: a.preis * z * n * steuerVon(a.q), raten: a.p, a,
+  const faktor = gleich ? 1 : saisonFaktor(a, suche.an, n);
+  return { art: genau ? 'genau' : 'richtwert', q: a.q, nacht: a.preis * faktor, faktor, zimmer: z,
+    gesamt: a.preis * faktor * z * n * steuerVon(a.q), raten: a.p, a,
     b: { stufe: a.s, plattform: a.pl, preis: a.preis, fair: a.fair ? { wert: a.fair, basis: a.basis, korrekturen: a.korr } : null,
       markt: a.markt, eigen: a.eigen, normal: a.normal, hinweis: a.hinweis, billiger: a.billiger,
       vg: a.vg.map(v => v[1]), vgListe: a.vg }, zeit: a.t };
@@ -1509,7 +1537,7 @@ function betragElement(info, mitWo) {
   box.append(b);
   box.append(el('small', null, `${euro(info.gesamt / n / (info.zimmer || 1))} × ${nachtWort(n)}${info.zimmer > 1 ? ` × ${info.zimmer} Zimmer` : ''}`));
   if (mitWo) {
-    if (info.art === 'richtwert') box.append(el('small', null, 'Richtwert, für andere Daten gesehen'));
+    if (info.art === 'richtwert') box.append(el('small', null, info.faktor !== 1 ? 'Richtwert, mit Saison umgerechnet' : 'Richtwert, für andere Daten gesehen'));
     else if (info.b && info.b.plattform) box.append(el('small', 'wo', `bei ${seiteName(info.b.plattform)}`));
   }
   return box;
@@ -1609,7 +1637,11 @@ function detailZeigen(nr, ohneVerlauf) {
     ub.append(el('p', null, `${b.hinweis ? b.hinweis.charAt(0).toUpperCase() + b.hinweis.slice(1) + '. ' : ''}Die Preise der Buchungsseiten siehst du unten.`));
   } else if (info.art === 'richtwert') {
     ub.append(el('p', 'urteil-satz', 'Richtwert'));
-    ub.append(el('p', null, `Für deine Daten haben wir noch keinen Preis. Für ${mitTag(info.a.an)} (${nachtWort(info.a.n)}, 2 Personen) lag er ${vorText(info.zeit)} bei ca. ${euro(info.nacht * f)} pro Nacht. Den genauen Preis zeigt der Anbieter.`));
+    const gesehen = info.nacht / (info.faktor || 1);
+    const saison = info.faktor && info.faktor !== 1
+      ? ` An deinen Daten sind Nächte auf Bali nach unseren Preisen im Mittel ${prozent(Math.abs(info.faktor - 1))} ${info.faktor > 1 ? 'teurer' : 'günstiger'}: geschätzt ca. ${euro(info.nacht * f)} pro Nacht.`
+      : '';
+    ub.append(el('p', null, `Für deine Daten haben wir noch keinen Preis. Für ${mitTag(info.a.an)} (${nachtWort(info.a.n)}, 2 Personen) lag er ${vorText(info.zeit)} bei ca. ${euro(gesehen * f)} pro Nacht.${saison} Den genauen Preis zeigt der Anbieter.`));
   } else if (info.art === 'laedt') {
     ub.append(el('p', 'urteil-satz', 'Wir fragen gerade die Buchungsseiten nach deinen Daten …'));
   } else {
@@ -1626,14 +1658,16 @@ function detailZeigen(nr, ohneVerlauf) {
     const ab = el('div', 'd-abschnitt');
     ab.append(el('h3', null, 'Preise der Buchungsseiten'));
     const z = info.zimmer || 1;
-    ab.append(el('p', null, `${info.art === 'richtwert' ? `Gesehen für ${spanne(info.a.an, plusTage(info.a.an, info.a.n))}, hochgerechnet auf ${nachtWort(n)}` : `${spanne(suche.an, suche.ab)} · ${nachtWort(n)}`}${z > 1 ? ` · ${z} Zimmer` : ''} · inklusive Steuern`));
+    const umgerechnet = info.art === 'richtwert' && info.faktor && info.faktor !== 1;
+    ab.append(el('p', null, `${info.art === 'richtwert' ? `Gesehen für ${spanne(info.a.an, plusTage(info.a.an, info.a.n))}, hochgerechnet auf ${nachtWort(n)}${umgerechnet ? ' und mit Saison umgerechnet' : ''}` : `${spanne(suche.an, suche.ab)} · ${nachtWort(n)}`}${z > 1 ? ` · ${z} Zimmer` : ''} · inklusive Steuern`));
     const ul = el('ul', 'anbieter');
     raten.forEach(([site, preis, href], i) => {
       const li = el('li', i === 0 ? 'best' : null);
       const name = el('span', 'name', seiteName(site));
       if (i === 0) name.append(el('small', null, 'Günstigster Preis'));
       const pr = el('span', 'preis');
-      pr.append(el('b', null, `${info.art === 'richtwert' ? 'ca. ' : ''}${euro(preis * z * n * f)}`), el('small', null, `${euro(preis * f)} pro Nacht`));
+      const fs = info.art === 'richtwert' ? (info.faktor || 1) : 1;
+      pr.append(el('b', null, `${info.art === 'richtwert' ? 'ca. ' : ''}${euro(preis * fs * z * n * f)}`), el('small', null, `${euro(preis * fs * f)} pro Nacht`));
       li.append(name, pr);
       const h = href && info.art === 'genau' ? sicher(href) : '';
       if (h) { const a = link('', h, 'pfeil'); a.append(icon('raus')); a.setAttribute('aria-label', `Zu ${seiteName(site)}`); li.append(a); }
@@ -1693,7 +1727,7 @@ function detailZeigen(nr, ohneVerlauf) {
 function standText(info) {
   if (info.art === 'live') return `Live-Preis von ${mehrzahl(info.raten.length, 'Buchungsseite', 'Buchungsseiten')}, abgefragt ${vorText(info.zeit)}${info.q === 'xotelo' ? '; Steuern (21 %) dazugerechnet' : ''}.`;
   if (info.art === 'genau') return `Preis für deine Daten, abgefragt ${zeitText(info.zeit)} Bali-Zeit (${vorText(info.zeit)})${info.a && info.a.v ? ', da noch frei' : ''}${info.q === 'xotelo' ? '; Steuern (21 %) dazugerechnet' : ', mit Steuern'}. Preise auf Bali ändern sich schnell: maßgeblich ist der Preis beim Anbieter.`;
-  if (info.art === 'richtwert') return `Richtwert: für ${mitTag(info.a.an)} (${nachtWort(info.a.n)}, 2 Personen) gesehen ${vorText(info.zeit)}.`;
+  if (info.art === 'richtwert') return `Richtwert: für ${mitTag(info.a.an)} (${nachtWort(info.a.n)}, 2 Personen) gesehen ${vorText(info.zeit)}${info.faktor && info.faktor !== 1 ? ', mit dem Saisonverlauf auf deine Daten umgerechnet (eine Schätzung)' : ''}.`;
   if (info.art === 'laedt') return 'Wir fragen gerade die Buchungsseiten nach deinen Daten …';
   if (info.art === 'fehler') return 'Live-Preis gerade nicht abrufbar. Der Anbieter zeigt ihn dir mit deinen Daten.';
   return 'Noch kein Preis bei uns. Der Anbieter zeigt ihn dir mit deinen Daten.';
