@@ -371,10 +371,10 @@ letzten 14 Tage, ohne Schlüssel) und `seite/index.html` (die bewertete Seite).
      Größe der Gegenden verteilt (siehe „Alle Gegenden“), Anreise reihum (siehe oben)
      (am 20.12.2026 mit 4 Gegenden: 303 Preise in gut 17 Minuten, weil der Lauf den Gratis-Dienst schont;
      Variablen `FAIRSTAY_XOTELO_ANREISE`, Standard `1,3,7,14,30,60`, und `FAIRSTAY_XOTELO_ANZAHL`, Standard `500`).
-   - **SerpApi** (8 Suchen am Tag, rund 250 im Monat, passt ins Gratis-Paket; jeder Lauf von Hand zählt mit):
-     Hotels einer Sterneklasse dort, wo die meisten Klassen fehlen (siehe „Hotelsterne“), und Villen in Canggu mit je
-     2 Seiten (4 Suchen), die 2 besten Angebote einzeln prüfen (2 Suchen), Google-Flights-Preiskalender für
-     2 Abflughäfen, reihum (2 Suchen; Reisen zu 14 Tagen, jeder dritte Kalender zu 21 Tagen).
+   - **SerpApi** (8 Suchen am Tag, rund 250 im Monat, passt ins Gratis-Paket; jeder Lauf von Hand zählt mit,
+     siehe „SerpApi-Kontingent“): Hotels einer Sterneklasse dort, wo die meisten Klassen fehlen (siehe
+     „Hotelsterne“), und Villen in Canggu mit je 2 Seiten (4 Suchen), die 2 besten Angebote einzeln prüfen
+     (2 Suchen), Google-Flights-Preiskalender für 2 Abflughäfen (2 Suchen, siehe „Flugsuchen“).
    - **Travelpayouts** (nur mit `TRAVELPAYOUTS_TOKEN`, braucht ein Konto: nicht eingerichtet): Flüge von allen
      Abflughäfen, 3 Monate.
    - **OpenStreetMap**: Strände, wenn die Datei älter als 30 Tage ist.
@@ -392,9 +392,34 @@ letzten 14 Tage, ohne Schlüssel) und `seite/index.html` (die bewertete Seite).
 6. Am Ende prüft jeder Lauf, ob jede Quelle Preise gebracht hat (`python -m fairstay lauf`, die Zahlen stehen
    in der Zusammenfassung des Laufs). Fehlt Google Hotels oder Xotelo, wird der Lauf rot, nachdem Daten und
    Seite gespeichert sind, und GitHub schickt eine E-Mail (bei Läufen nach Zeitplan an den, der den Zeitplan
-   zuletzt geändert hat; *Settings → Notifications → Actions*). Das trifft vor allem ein aufgebrauchtes
-   SerpApi-Kontingent: dann antwortet jede Suche mit einem Fehler, ohne dass der Schritt scheitert. Fehlende
-   Flüge sind nur eine Warnung (ein Kalender kann einen Tag leer sein).
+   zuletzt geändert hat; *Settings → Notifications → Actions*). Lässt das SerpApi-Kontingent dem Tag keine Suche,
+   ist das nur eine Warnung (siehe „SerpApi-Kontingent“). Fehlende Flüge sind nur eine Warnung (ein Kalender
+   kann einen Tag leer sein).
+
+### SerpApi-Kontingent
+
+Vor jedem Schritt mit Suchen (Unterkünfte, Prüfung, Flüge) liest der Lauf über SerpApis Account-API, wie viele
+Suchen noch frei sind (`fairstay/kontingent.py`; kostenlos, zählt nicht als Suche). Aus der Antwort nimmt er nur
+die Zahlen; E-Mail und Schlüssel, die auch darin stehen, werden weder gedruckt noch gespeichert. Die Stände stehen
+in der Tabelle `kontostand`. Jeder Tag bekommt, was bei seiner ersten Abfrage frei war, geteilt durch die Tage
+bis zur Erneuerung; ein Lauf von Hand am selben Tag bekommt nur, was die Läufe des Tages übrig gelassen haben.
+Reicht der Anteil des Tages nicht für den Plan (Variable des Laufs `FAIRSTAY_SERPAPI_TAG`, im Modus klein
+4 + Prüfungen + Flugsuchen), bekommt jeder Schritt seinen Teil davon, und die Unterkunftssuche fragt nur die
+ersten Seiten. Den Tag der Erneuerung nennt SerpApi nicht: Der Lauf lernt ihn an dem Tag, an dem die freien
+Suchen wieder steigen. Bis dahin nimmt er den Tag im Monat der ersten gespeicherten Suche (Gratis-Konten erneuern
+sich monatlich ab der Anmeldung, die erste Suche liegt am selben Tag oder später, also eher zu sparsam). Lässt
+das Kontingent einem Tag nichts, ist eine fehlende Quelle von SerpApi beim „Lauf prüfen“ nur eine Warnung.
+Lässt sich das Kontingent nicht lesen, sucht der Lauf wie geplant: Über das Kontingent hinaus lehnt SerpApi
+selbst ab.
+
+### Flugsuchen
+
+Je Lauf 2 Preiskalender (`FAIRSTAY_FLUG_SUCHEN`), für die Abflughäfen, die am längsten nicht gefragt wurden
+(`flugdaten.planen`, Tabelle `flugsuche`; erst die nie gefragten, in der Reihenfolge von `FAIRSTAY_ABFLUG`).
+Ein Kalender gibt den Preis für jeden Abflugtag bei einer Reiselänge, also eine Diagonale der Tabelle Hinflug ×
+Rückflug. Je Flughafen wechseln die Längen in der Runde 14, 10, 21, 7, 14, 17 und 12 Nächte (`ZYKLUS`): 14 Nächte
+zweimal, und jede Länge hat eine Nachbarlänge zum Vergleich. Waren die letzten zwei Kalender eines Flughafens leer
+(München am 20.12.2026: „Fully empty“), pausiert er drei Wochen und wird dann wieder gefragt.
 
 Die Suchen haben bewusst **keine Obergrenze beim Preis**. Im ersten Lauf gab es vier Suchen mit sich
 überlappenden Preisbändern; die Luxus-Suche ab 250 € brachte 18 von 60 teuren Villen, die Villen-Suche 18 von

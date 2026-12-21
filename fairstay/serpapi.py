@@ -328,19 +328,24 @@ def sammeln(schluessel: str, speicher, jetzt: datetime | None = None, gegenden: 
             abruf: Abruf = http_abruf, protokoll: Callable[[str], None] = print,
             anreise_tage: tuple[int, ...] = ANREISE_TAGE, suchen: list[str] | None = None,
             roh: Path | None = None, seiten: int = SEITEN, hotel_gegenden: list[str] | None = None,
-            heute: date | None = None, ziel: tuple[str, str, str] | None = None) -> int:
+            heute: date | None = None, ziel: tuple[str, str, str] | None = None,
+            max_suchen: int | None = None) -> int:
     """One collection run; returns the number of stored offers. With `ziel` (hotel_ziel: area, class, order)
     the hotel search asks that and the store notes it; else with hotel_gegenden today's area of these
     (klassen_gegend) instead of each of `gegenden`; the villa search stays. Days count from `heute`, the date
-    on Bali (the daily run at 22:23 UTC is already the next morning there), else from `jetzt`."""
+    on Bali (the daily run at 22:23 UTC is already the next morning there), else from `jetzt`. With
+    `max_suchen` below the plan (kontingent) only first pages, and no more searches than that."""
     jetzt = jetzt or datetime.now()
     tag = heute or jetzt.date()
     klasse, sortierung = (ziel[1], ziel[2]) if ziel else (None, "")
-    gezaehlt = 0
-    for gebiet in gegenden or list(GEGENDEN):
+    gegenden, suchen = gegenden or list(GEGENDEN), suchen or list(SUCHEN)
+    if max_suchen is not None and max_suchen < bedarf(gegenden, anreise_tage, suchen, seiten):
+        seiten = 1
+    gesucht, gezaehlt = 0, 0
+    for gebiet in gegenden:
         for tage in anreise_tage:
             anreise = tag + timedelta(days=tage)
-            for suche in suchen or list(SUCHEN):
+            for suche in suchen:
                 if suche == "hotels" and ziel:
                     gegend = ziel[0]
                 elif suche == "hotels" and hotel_gegenden:
@@ -349,6 +354,9 @@ def sammeln(schluessel: str, speicher, jetzt: datetime | None = None, gegenden: 
                     gegend = gebiet
                 weiter = None
                 for seite in range(1, seiten + 1):
+                    if max_suchen is not None and gesucht >= max_suchen:
+                        break
+                    gesucht += 1
                     name = f"{gegend}-{anreise}-{suche}-{seite}"
                     try:
                         antwort = abruf(such_parameter(gegend, anreise, NAECHTE, suche, schluessel, weiter, tag,
@@ -382,6 +390,11 @@ def sammeln(schluessel: str, speicher, jetzt: datetime | None = None, gegenden: 
     if roh is not None:
         roh_aufraeumen(roh, jetzt.date())
     return gezaehlt
+
+
+def bedarf(gegenden, anreise_tage, suchen, seiten: int = SEITEN) -> int:
+    """The most searches a collection run makes (one per page)."""
+    return len(gegenden or GEGENDEN) * len(anreise_tage) * len(suchen or SUCHEN) * seiten
 
 
 ROH_NAME = re.compile(r"^(?:probe-)?([a-z]+)-(\d{4}-\d{2}-\d{2})-([a-z]+)(?:-\d+)?$")

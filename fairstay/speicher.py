@@ -51,6 +51,21 @@ CREATE TABLE IF NOT EXISTS hotelsuche (
     tag TEXT NOT NULL,
     PRIMARY KEY (gegend, klasse, sortierung)
 );
+CREATE TABLE IF NOT EXISTS kontostand (
+    zeit TEXT PRIMARY KEY,
+    tag TEXT NOT NULL,
+    uebrig INTEGER NOT NULL,
+    genutzt INTEGER,
+    monat INTEGER
+);
+CREATE TABLE IF NOT EXISTS flugsuche (
+    von TEXT NOT NULL,
+    nach TEXT NOT NULL,
+    tage INTEGER NOT NULL,
+    tag TEXT NOT NULL,
+    preise INTEGER NOT NULL,
+    PRIMARY KEY (von, nach, tage, tag)
+);
 """
 
 
@@ -68,6 +83,12 @@ class Speicher:
                             ("quelle", "TEXT NOT NULL DEFAULT 'google'")):
             if spalte not in spalten:
                 self.db.execute(f"ALTER TABLE angebot ADD COLUMN {spalte} {typ}")
+        # calendars stored before the table existed count as searches of their day
+        if self.db.execute("SELECT COUNT(*) FROM flugsuche").fetchone()[0] == 0:
+            self.db.execute(
+                "INSERT OR IGNORE INTO flugsuche SELECT von, nach, "
+                "CAST(julianday(zurueck) - julianday(hin) AS INTEGER), substr(abgefragt, 1, 10), COUNT(*) "
+                "FROM flug WHERE quelle = 'google' AND zurueck != '' GROUP BY 1, 2, 3, 4")
 
     def close(self) -> None:
         self.db.close()
@@ -163,6 +184,35 @@ class Speicher:
     def hotelsuchen(self) -> dict[tuple[str, str, str], date]:
         return {(g, k, s): date.fromisoformat(t)
                 for g, k, s, t in self.db.execute("SELECT gegend, klasse, sortierung, tag FROM hotelsuche")}
+
+    def kontostand_merken(self, zeit: datetime, tag: date, stand) -> None:
+        """SerpApi's quota at this time (kontingent.Stand), `tag` the date on Bali."""
+        self.db.execute("INSERT OR REPLACE INTO kontostand VALUES (?, ?, ?, ?, ?)",
+                        (zeit.isoformat(timespec="seconds"), tag.isoformat(), stand.uebrig, stand.genutzt,
+                         stand.monat))
+
+    def kontostaende(self, tage: int = 100) -> list[tuple[datetime, date, int]]:
+        """(time, day on Bali, searches left) of the last `tage` days, oldest first."""
+        rows = self.db.execute("SELECT zeit, tag, uebrig FROM kontostand ORDER BY zeit").fetchall()
+        staende = [(datetime.fromisoformat(z), date.fromisoformat(t), u) for z, t, u in rows]
+        return [s for s in staende if staende and (staende[-1][1] - s[1]).days <= tage]
+
+    def erste_serpapi_suche(self) -> date | None:
+        """The day of the first stored answer of SerpApi (Google Hotels or Google Flights)."""
+        werte = [r[0] for r in (
+            self.db.execute("SELECT MIN(abgefragt) FROM angebot WHERE quelle = 'google'").fetchone(),
+            self.db.execute("SELECT MIN(abgefragt) FROM flug WHERE quelle = 'google'").fetchone()) if r and r[0]]
+        return datetime.fromisoformat(min(werte)).date() if werte else None
+
+    def flugsuche_merken(self, von: str, nach: str, tage: int, tag: date, preise: int) -> None:
+        """One price calendar asked on this day (Bali), with the number of prices it had (0: empty)."""
+        self.db.execute("INSERT OR REPLACE INTO flugsuche VALUES (?, ?, ?, ?, ?)",
+                        (von, nach, tage, tag.isoformat(), max(0, int(preise))))
+
+    def flugsuchen(self) -> list[tuple[str, str, int, date, int]]:
+        """(from, to, trip length, day, prices) of every price calendar asked, oldest first."""
+        return [(v, n, t, date.fromisoformat(d), p) for v, n, t, d, p in
+                self.db.execute("SELECT von, nach, tage, tag, preise FROM flugsuche ORDER BY tag, von, tage")]
 
     def letzter_lauf(self) -> datetime | None:
         row = self.db.execute("SELECT MAX(abgefragt) FROM angebot").fetchone()

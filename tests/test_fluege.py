@@ -145,19 +145,54 @@ def test_fluege_sammeln_ohne_schluessel_in_daten(tmp_path):
     s = Speicher(str(tmp_path / "f.sqlite"))
     meldungen = []
     anzahl = flugdaten.sammeln(s, ["FRA", "MUC", "HAM"], "google", "geheim123", jetzt=JETZT, abruf=abruf,
-                               protokoll=meldungen.append, roh=tmp_path / "roh")
+                               protokoll=meldungen.append, roh=tmp_path / "roh", laengen={"FRA": 10})
     assert anzahl == 4 and len(gefragt) == 3
     assert any("MUC" in m and "***" in m for m in meldungen)
     assert any(m.startswith("flug-google-HAM-DPS") and "results" in m for m in meldungen)
     tage = {p["departure_id"]: p["round_trip_days"] for _, p in gefragt}
-    assert tage["FRA"] == flugdaten.reiselaenge("FRA", JETZT.date()) and set(tage.values()) <= {14, 21}
-    # each airport gets every length within three days, 14 days twice
-    assert sorted(flugdaten.reiselaenge("FRA", JETZT.date() + timedelta(days=i)) for i in range(3)) == [14, 14, 21]
+    assert tage == {"FRA": 10, "MUC": flugdaten.REISETAGE, "HAM": flugdaten.REISETAGE}
+    # the store notes each calendar that was answered, an empty one too; a failed request is no answer
+    assert [(v, t, p) for v, _, t, _, p in s.flugsuchen()] == [("FRA", 10, 4), ("HAM", 14, 0)]
     for datei in (tmp_path / "roh").rglob("*.json"):
         assert "geheim123" not in datei.read_text()
-    assert flugdaten.reihum(["A", "B", "C"], 2, date(2026, 12, 20)) != flugdaten.reihum(["A", "B", "C"], 2,
-                                                                                        date(2026, 12, 21))
-    assert len(set(flugdaten.reihum(list("ABCDEFG"), 2, date(2026, 12, 20)))) == 2
+
+
+def test_flugsuchen_planen():
+    heute = date(2026, 12, 24)
+    # never asked first (in the order given), then the airport asked longest ago; each with its next length
+    suchen = [("FRA", "DPS", 14, date(2026, 12, 20), 42), ("BER", "DPS", 14, date(2026, 12, 22), 40),
+              ("HAM", "DPS", 14, date(2026, 12, 21), 38), ("HAM", "DPS", 10, date(2026, 12, 23), 39)]
+    assert flugdaten.planen(["FRA", "BER", "HAM", "VIE"], 3, suchen, heute) == [("VIE", 14), ("FRA", 10), ("BER", 10)]
+    assert flugdaten.planen(["FRA", "BER", "HAM", "VIE"], 9, suchen, heute)[-1] == ("HAM", 21)
+    # every length of the round, 14 nights twice
+    verlauf, plan = [], []
+    for i in range(len(flugdaten.ZYKLUS)):
+        tag = heute + timedelta(days=i)
+        (von, tage), = flugdaten.planen(["FRA"], 1, verlauf, tag)
+        plan.append(tage)
+        verlauf.append((von, "DPS", tage, tag, 30))
+    assert plan == list(flugdaten.ZYKLUS) and plan.count(14) == 2 and set(plan) == {7, 10, 12, 14, 17, 21}
+    # not twice a day, and other destinations do not count
+    assert flugdaten.planen(["FRA"], 1, verlauf, tag) == []
+    assert flugdaten.planen(["FRA"], 1, [("FRA", "SIN", 14, heute, 9)], heute) == [("FRA", 14)]
+    # two empty calendars in a row: the airport rests three weeks, then it is asked again
+    leer = [("MUC", "DPS", 14, date(2026, 12, 20), 0), ("MUC", "DPS", 10, date(2026, 12, 23), 0)]
+    assert flugdaten.planen(["MUC", "FRA"], 2, leer, heute) == [("FRA", 14)]
+    assert flugdaten.planen(["MUC"], 1, leer, date(2027, 1, 13)) == [("MUC", 21)]
+    assert flugdaten.planen(["MUC"], 1, leer[:1], heute) == [("MUC", 10)]
+
+
+def test_alte_flugkalender_zaehlen_als_suchen(tmp_path):
+    """A store from before the table: its calendars count, so the plan goes on instead of starting again."""
+    s = Speicher(str(tmp_path / "f.sqlite"))
+    for i in range(3):
+        s.flug(_flug(i, 800 + i, quelle="google"))
+    s.flug(_flug(0, 700, quelle="aviasales"))
+    s.commit()
+    s.db.execute("DELETE FROM flugsuche")
+    s.close()
+    s = Speicher(str(tmp_path / "f.sqlite"))
+    assert s.flugsuchen() == [("FRA", "DPS", 14, JETZT.date(), 3)]
 
 
 def test_aviasales_sammeln_monate(tmp_path):
@@ -230,3 +265,4 @@ def test_befehl_fluege_wie_im_lauf(tmp_path, monkeypatch):
     main(["fluege", "--quelle", "google", "--db", str(tmp_path / "d.sqlite"), "--roh", str(tmp_path / "roh"),
           "--abflug", "FRA,MUC,BER", "--anzahl", "2"])
     assert gesehen["quelle"] == "google" and len(gesehen["abflug"]) == 2 and "runde" not in gesehen
+    assert gesehen["laengen"] == {"FRA": 14, "MUC": 14}

@@ -58,7 +58,8 @@ jobs:
       # small run at SerpApi: one area a day in turn, days until arrival (4 searches each: hotels of one class
       # and villas, 2 pages),
       # checks of the best offers (1 search each) and Google Flights price calendars (1 search each, the
-      # airports in turn): 4 + 2 + 2 = 8 a day, about the 250 of SerpApi's free plan in a month.
+      # airports asked longest ago): 4 + 2 + 2 = 8 a day, about the 250 of SerpApi's free plan in a month; each
+      # step first reads the quota left and keeps within its share (fairstay/kontingent.py)
       ANREISETAGE: ${{ vars.FAIRSTAY_ANREISETAGE || '3' }}
       PRUEFEN: ${{ inputs.anzahl || vars.FAIRSTAY_PRUEFEN || '2' }}
       FLUG_SUCHEN: ${{ vars.FAIRSTAY_FLUG_SUCHEN || '2' }}
@@ -89,8 +90,12 @@ jobs:
           python -m pytest -q tests
 
       - name: Beginn merken
-        # offers and fares are stored with the runner's time (UTC, minutes); the check at the end counts from here
-        run: echo "LAUF_START=$(date -u +%Y-%m-%dT%H:%M)" >> "$GITHUB_ENV"
+        # offers and fares are stored with the runner's time (UTC, minutes); the check at the end counts from here.
+        # The searches the daily run plans: when SerpApi's quota (read before each step, free) gives less, each
+        # step gets its part (fairstay/kontingent.py)
+        run: |
+          echo "LAUF_START=$(date -u +%Y-%m-%dT%H:%M)" >> "$GITHUB_ENV"
+          if [ "$MODUS" = klein ]; then echo "FAIRSTAY_SERPAPI_TAG=$((4 + PRUEFEN + FLUG_SUCHEN))" >> "$GITHUB_ENV"; fi
 
       - name: Gespeicherte Daten holen
         run: |

@@ -11,7 +11,7 @@ from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from . import demo, feed, flugdaten, fluege, kuratiert, seite, serpapi, sterne, strand, xotelo
+from . import demo, feed, flugdaten, fluege, kontingent, kuratiert, seite, serpapi, sterne, strand, xotelo
 from .modell import (HISTORIE_TAGE, STUFEN, ZU_GUT, Angebot, Ergebnis, Unterkunft, bewerte_markt, eigen_bewerten,
                      lage_klaeren, lage_plausibel, qualitaet_ok, saison_aus)
 
@@ -212,7 +212,16 @@ def lauf_pruefen(speicher: Speicher, seit: datetime, erwartet: list[str]) -> tup
     zeilen = [f"{name}: {zahl[q]} Preise" for q, name in QUELLEN_DES_LAUFS.items() if zahl[q]]
     if geprueft:
         zeilen.append(f"einzeln geprüft: {len(geprueft)}, davon {sum(bool(a.verfuegbar) for a in geprueft)} noch frei")
+    lage = kontingent.tageslage(speicher, bali_heute())
+    if lage is not None and any(z >= seit for z, _, _ in speicher.kontostaende(1)):
+        zeilen.append(f"SerpApi: {lage.uebrig} Suchen frei, {lage.text()}")
     return zeilen, [q for q in erwartet if not zahl[q]]
+
+
+def kontingent_leer(speicher: Speicher, seit: datetime) -> bool:
+    """Whether SerpApi's quota left this run's day nothing (a source of SerpApi missing is then no fault)."""
+    lage = kontingent.tageslage(speicher, bali_heute())
+    return lage is not None and lage.frei == 0 and any(z >= seit for z, _, _ in speicher.kontostaende(1))
 
 
 FLUG_FENSTER = timedelta(days=4)
@@ -316,7 +325,8 @@ def main(argv: list[str] | None = None) -> None:
                         "aviasales: kostenlos (TRAVELPAYOUTS_TOKEN)")
     f.add_argument("--abflug", default=",".join(fluege.ABFLUG), help="Abflughäfen, z. B. FRA,MUC")
     f.add_argument("--anzahl", type=int, default=0,
-                   help="nur so viele Flughäfen, reihum je Tag (0 = alle); für den Preiskalender jeder 1 Suche")
+                   help="nur so viele Flughäfen, die am längsten nicht gefragt wurden (0 = alle); für den "
+                        "Preiskalender jeder 1 Suche, im Rahmen des SerpApi-Kontingents")
     f.add_argument("--roh", help="Ordner für die Rohantworten")
 
     b = unter.add_parser("seite", help="Gespeicherte Preise bewerten und die Seite bauen")
@@ -402,7 +412,12 @@ def main(argv: list[str] | None = None) -> None:
         if unbekannt:
             sys.exit(f"Unbekannte Quelle: {', '.join(unbekannt)}")
         speicher = Speicher(args.db)
-        zeilen, fehlen = lauf_pruefen(speicher, datetime.fromisoformat(args.seit), erwartet + warnen)
+        seit = datetime.fromisoformat(args.seit)
+        zeilen, fehlen = lauf_pruefen(speicher, seit, erwartet + warnen)
+        if kontingent_leer(speicher, seit):
+            # spread to the renewal, the quota gives this day nothing: a warning, not a red run every day
+            erwartet = [q for q in erwartet if q not in ("google", "fluege-google")]
+            print("::warning::Das SerpApi-Kontingent gibt heute keine Suche mehr her (verteilt bis zur Erneuerung)")
         speicher.close()
         for z in zeilen:
             print(z)
@@ -451,12 +466,16 @@ def main(argv: list[str] | None = None) -> None:
         if not schluessel:
             sys.exit(f"{name} fehlt.")
         abflug = [x.strip().upper() for x in args.abflug.split(",") if x.strip()]
-        if args.anzahl:
-            abflug = flugdaten.reihum(abflug, args.anzahl, bali_heute())
         speicher = Speicher(args.db)
         jetzt = datetime.now(timezone.utc).replace(tzinfo=None)  # stored times are UTC, like the stays on GitHub
+        laengen = None
+        if args.quelle == "google":
+            plan = flugdaten.planen(abflug, args.anzahl or len(abflug), speicher.flugsuchen(), bali_heute())
+            plan = plan[:kontingent.erlaubt(speicher, schluessel, len(plan), bali_heute(), "für Flüge", jetzt)]
+            abflug, laengen = [von for von, _ in plan], dict(plan)
+            print("Preiskalender heute: " + (", ".join(f"{v} {t} Tage" for v, t in plan) or "keine"))
         anzahl = flugdaten.sammeln(speicher, abflug, args.quelle, schluessel, jetzt=jetzt,
-                                   roh=Path(args.roh) if args.roh else None, heute=bali_heute())
+                                   roh=Path(args.roh) if args.roh else None, heute=bali_heute(), laengen=laengen)
         print(f"{anzahl} Flugpreise von {', '.join(abflug)} gespeichert in {args.db}")
         speicher.close()
         return
@@ -470,6 +489,7 @@ def main(argv: list[str] | None = None) -> None:
         speicher = Speicher(args.db)
         ergebnisse, _, _ = _bewerten(speicher, Path(args.kuratiert))
         auswahl = auswahl_pruefen(ergebnisse, args.anzahl, bali_heute())
+        auswahl = auswahl[:kontingent.erlaubt(speicher, schluessel, len(auswahl), bali_heute(), "zum Prüfen")]
         geprueft = serpapi.pruefen(schluessel, speicher, auswahl, roh=Path(args.roh) if args.roh else None)
         print(f"{geprueft} von {len(auswahl)} Angeboten geprüft")
         speicher.close()
@@ -513,10 +533,12 @@ def main(argv: list[str] | None = None) -> None:
         meiste = ", ".join(f"{g} {n}" for g, n in sorted(offen.items(), key=lambda x: -x[1])[:5])
         print(f"Hotels ohne Klasse mit Preis: {sum(offen.values())} ({meiste or 'keine'}); Hotelsuche heute: "
               + (f"{ziel[0]}, Klasse {ziel[1]}, Sortierung {ziel[2] or 'Google'}" if ziel else "reihum"))
-    anzahl = serpapi.sammeln(schluessel, speicher, gegenden=gegenden,
-                             anreise_tage=tuple(int(t) for t in args.anreisetage.split(",") if t),
+    anreise_tage = tuple(int(t) for t in args.anreisetage.split(",") if t)
+    frei = kontingent.erlaubt(speicher, schluessel, serpapi.bedarf(gegenden, anreise_tage, suchen, args.seiten),
+                              bali_heute(), "für Unterkünfte")
+    anzahl = serpapi.sammeln(schluessel, speicher, gegenden=gegenden, anreise_tage=anreise_tage,
                              suchen=suchen, roh=roh, seiten=args.seiten,
-                             hotel_gegenden=hotel_gegenden or None, heute=bali_heute(), ziel=ziel)
+                             hotel_gegenden=hotel_gegenden or None, heute=bali_heute(), ziel=ziel, max_suchen=frei)
     print(f"{anzahl} Angebote gespeichert in {args.db}")
     speicher.close()
 

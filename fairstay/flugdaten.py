@@ -8,7 +8,8 @@
    one search per departure airport it was given, and the workflow rotates the airports. A real answer
    (FRA, 20.12.2026) had 42 days with price and `low_price` (Google's own "cheap day") on 19 of them; another
    (MUC, same day) was empty: `error` "hasn't returned any results", `search_information.flights_results_state`
-   "Fully empty". The trip length changes in turn (REISELAENGEN).
+   "Fully empty". Airports and trip lengths go in turn (planen): the airport asked longest ago, and per airport
+   the next length of ZYKLUS; an airport whose last two calendars were empty rests for three weeks.
 2. Aviasales data API of Travelpayouts (free for partners, no search limit, token from the partner account):
    `aviasales/v3/prices_for_dates` returns the cheapest fares that Aviasales users found in the last 48 hours.
    Its fields (price, airline, transfers, return_transfers, duration_to, departure_at, return_at, link) follow
@@ -32,12 +33,14 @@ from .serpapi import SerpApiFehler, entschaerfen, roh_aufraeumen, roh_speichern
 SERPAPI_URL = "https://serpapi.com/search.json"
 AVIASALES_URL = "https://api.travelpayouts.com/aviasales/v3/prices_for_dates"
 AVIASALES_SEITE = "https://www.aviasales.com"
-REISETAGE = 14  # length of the trips in the price calendar, unless rotated
-# Lengths in turn, per airport and day. A fare is only compared with trips of about the same length (and its
-# usual price with the same trip), so every length needs its own history: 14 days, the usual Bali holiday from
-# here, comes twice as often, which still gives a route about 10 calendars of 14 days in 8 weeks (a top deal
-# needs 5), and 3 weeks about 5.
-REISELAENGEN = (14, 21, 14)
+REISETAGE = 14  # length of the trips in the price calendar, unless planned
+# Trip lengths per airport, one after the other. One calendar gives one length (one diagonal of the table
+# outbound x return on the page); a fare is compared with trips of about the same length (14 nights with
+# 10 to 18, fluege._aehnlich), its usual price with the same trip (2 nights apart): 14 nights, the usual Bali
+# holiday from here, comes twice in a round, and every length has a neighbour to compare with.
+ZYKLUS = (14, 10, 21, 7, 14, 17, 12)
+LEER_IN_FOLGE = 2  # an airport whose last calendars were all empty ...
+LEER_PAUSE = 21  # ... is asked again only after this many days
 MONATE = 3  # Aviasales: departure months from this one on
 NAECHTE_MIN, NAECHTE_MAX = 5, 35  # other round trips are not holidays on Bali
 
@@ -77,9 +80,26 @@ def kalender_parameter(von: str, start: date, schluessel: str, nach: str = ZIEL,
     }
 
 
-def reiselaenge(von: str, heute: date) -> int:
-    """The trip length of today's calendar for this airport; airports of the same day differ."""
-    return REISELAENGEN[(heute.toordinal() + sum(map(ord, von))) % len(REISELAENGEN)]
+def planen(flughaefen: list[str], anzahl: int, suchen: list[tuple[str, str, int, date, int]], heute: date,
+           nach: str = ZIEL) -> list[tuple[str, int]]:
+    """Today's calendars as (airport, trip length): the airports asked longest ago (never asked first, then in
+    the order given), none twice a day, none that gave only empty calendars lately; each with its next length."""
+    je: dict[str, list[tuple[date, int]]] = {}
+    for von, ziel, _, tag, preise in suchen:
+        if ziel == nach:
+            je.setdefault(von, []).append((tag, preise))
+    kandidaten = []
+    for i, von in enumerate(dict.fromkeys(flughaefen)):
+        verlauf = sorted(je.get(von, []))
+        letzte = verlauf[-LEER_IN_FOLGE:]
+        if (len(letzte) == LEER_IN_FOLGE and not any(p for _, p in letzte)
+                and (heute - letzte[-1][0]).days < LEER_PAUSE):
+            continue
+        zuletzt = verlauf[-1][0] if verlauf else date.min
+        if zuletzt >= heute:
+            continue
+        kandidaten.append((zuletzt, i, von, ZYKLUS[len(verlauf) % len(ZYKLUS)]))
+    return [(von, tage) for _, _, von, tage in sorted(kandidaten)[:max(0, anzahl)]]
 
 
 def kalender_aus(antwort: dict, von: str, nach: str, jetzt: datetime) -> list[Flug]:
@@ -175,17 +195,18 @@ def _monate(heute: date, anzahl: int) -> list[str]:
 
 def sammeln(speicher, abflug: list[str], quelle: str, schluessel: str, jetzt: datetime | None = None,
             abruf: Abruf = http_abruf, protokoll: Callable[[str], None] = print, roh: Path | None = None,
-            nach: str = ZIEL, heute: date | None = None) -> int:
+            nach: str = ZIEL, heute: date | None = None, laengen: dict[str, int] | None = None) -> int:
     """One flight run for the given departure airports; returns the number of stored fares.
 
-    quelle "google": one price-calendar search per airport (counts at SerpApi), "aviasales": one request per
-    airport and departure month (free). Departures count from `heute`, the date on Bali, else from `jetzt`."""
+    quelle "google": one price-calendar search per airport (counts at SerpApi) with its trip length of
+    `laengen` (planen), else REISETAGE; the store notes each calendar. "aviasales": one request per airport and
+    departure month (free). Departures count from `heute`, the date on Bali, else from `jetzt`."""
     jetzt = jetzt or datetime.now()
     heute = heute or jetzt.date()
     gezaehlt = 0
     for von in abflug:
         if quelle == "google":
-            tage = reiselaenge(von, heute)
+            tage = (laengen or {}).get(von, REISETAGE)
             anfragen = [(f"flug-google-{von}-{nach}-{tage}t", SERPAPI_URL,
                          kalender_parameter(von, heute + timedelta(days=1), schluessel, nach, tage))]
         else:
@@ -200,10 +221,16 @@ def sammeln(speicher, abflug: list[str], quelle: str, schluessel: str, jetzt: da
             if roh is not None:
                 roh_speichern(roh, jetzt, name, antwort, schluessel)
             fehler = antwort.get("error") if isinstance(antwort, dict) else "keine JSON-Antwort"
+            fluege = [] if fehler else (kalender_aus(antwort, von, nach, jetzt) if quelle == "google"
+                                        else aviasales_aus(antwort, jetzt))
+            beantwortet = not fehler or (isinstance(antwort, dict) and (antwort.get("search_information") or {})
+                                         .get("flights_results_state") == "Fully empty")
+            if quelle == "google" and beantwortet:
+                # an empty calendar is an answer too: the planner lets such an airport rest
+                speicher.flugsuche_merken(von, nach, tage, heute, len(fluege))
             if fehler:
                 protokoll(f"{name}: {entschaerfen(str(fehler), schluessel)}")
                 continue
-            fluege = (kalender_aus(antwort, von, nach, jetzt) if quelle == "google" else aviasales_aus(antwort, jetzt))
             for f in fluege:
                 speicher.flug(f)
             gezaehlt += len(fluege)
@@ -213,11 +240,3 @@ def sammeln(speicher, abflug: list[str], quelle: str, schluessel: str, jetzt: da
         roh_aufraeumen(roh, jetzt.date())
     return gezaehlt
 
-
-def reihum(flughaefen: list[str], anzahl: int, heute: date) -> list[str]:
-    """`anzahl` airports for today, in turn, so that every airport gets a search every few days."""
-    if not flughaefen or anzahl <= 0:
-        return []
-    anzahl = min(anzahl, len(flughaefen))
-    start = (heute.toordinal() * anzahl) % len(flughaefen)
-    return [flughaefen[(start + i) % len(flughaefen)] for i in range(anzahl)]

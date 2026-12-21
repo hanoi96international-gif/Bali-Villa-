@@ -22,7 +22,8 @@
   (Overpass, einmal im Monat, `daten/sterne.json`). `fairstay/gegenden.py`: alle 37 Gegenden (Name, Inselteil,
   Text, Mitte, Tripadvisor-Orte, Nachbarn, Radius); modell, xotelo, serpapi und seite lesen nur von dort.
 - `fairstay/fluege.py`: Bewertung von Flügen. `fairstay/flugdaten.py`: Sammler (Google Flights über SerpApi,
-  Aviasales über Travelpayouts).
+  Aviasales über Travelpayouts) und Plan der Flugsuchen (`planen`). `fairstay/kontingent.py`: SerpApi-Kontingent
+  vor jedem Schritt mit Suchen lesen und bis zur Erneuerung verteilen.
 - `fairstay/seite.py`: die Website (eine statische Seite, Daten als JSON, Text nur per textContent; „<“ im JSON
   als \u003c). Vorlage `fairstay/seite.html`; `fairstay/bewertung.js` (modell.py in JS, für Live-Preise) und
   `fairstay/links.js` (Links mit Daten und Gästen) werden eingefügt und dürfen kein „</“ enthalten.

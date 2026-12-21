@@ -70,9 +70,13 @@ Konto wie Xotelo und OpenStreetMap).
 
 ### Flüge
 
-- [ ] 13. Flugsuchen im SerpApi-Budget neu planen: Reiselängen reihum (7–21 Nächte), damit sich die Tabelle
+- [x] 13. Flugsuchen im SerpApi-Budget neu planen: Reiselängen reihum (7–21 Nächte), damit sich die Tabelle
   Hinflug × Rückflug füllt; München (leer) klären; das Restkontingent bei SerpApi im Lauf abfragen und nie
-  überziehen.
+  überziehen. *Erledigt:* `fairstay/kontingent.py` liest vor jedem Schritt mit Suchen die freien Suchen
+  (kostenlos, nur Zahlen gespeichert) und verteilt sie bis zur Erneuerung; reicht es nicht, bekommt jeder Schritt
+  seinen Teil, und „Lauf prüfen“ warnt nur. Flugsuchen: die am längsten nicht gefragten Flughäfen, je Flughafen
+  die Längen 14, 10, 21, 7, 14, 17, 12; zwei leere Kalender in Folge (München) → drei Wochen Pause.
+  **[Daten]** Nach dem ersten Lauf ansehen: Zeile „SerpApi: … Suchen frei“ im Protokoll, Tag der Erneuerung.
 - [ ] 14. Flug-Reiter ehrlich: eigener Stand der Flugpreise statt „Preise von heute“, leere Zellen der Tabelle
   führen direkt zum Anbieter mit genau diesen Daten.
 
