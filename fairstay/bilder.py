@@ -30,7 +30,7 @@ from . import strand
 from .gegenden import NACH_ID
 
 API = "https://en.wikipedia.org/w/api.php"
-VERSION = 1
+VERSION = 2
 BREITE = 960  # one of Wikimedia's standard thumbnail widths
 MIN_BREITE = 800
 MAX_BYTES = 900_000
@@ -118,6 +118,16 @@ def lizenz_ok(name: str) -> bool:
     return bool(LIZENZ.fullmatch(name.strip()))
 
 
+def vorschau(original: str) -> str:
+    """The thumbnail address of a file on upload.wikimedia.org at BREITE pixels (the scheme MediaWiki uses for
+    its thumbnails), for an answer without thumburl; '' for anything else."""
+    teile = urllib.parse.urlsplit(original)
+    pfad = teile.path.split("/")  # ['', 'wikipedia', 'commons', 'a', 'ab', 'Name.jpg']
+    if teile.scheme != "https" or teile.hostname not in HOSTS or len(pfad) != 6 or pfad[1] != "wikipedia":
+        return ""
+    return f"https://{teile.hostname}/wikipedia/{pfad[2]}/thumb/{pfad[3]}/{pfad[4]}/{pfad[5]}/{BREITE}px-{pfad[5]}"
+
+
 def kandidat(titel: str, api: Callable[[dict], dict], protokoll: Callable[[str], None]) -> dict | None:
     """The free lead photo of one article with its credit, or None (with the reason in the log)."""
     seite = _seite(api({"action": "query", "prop": "pageimages", "piprop": "name", "pilicense": "free",
@@ -136,7 +146,7 @@ def kandidat(titel: str, api: Callable[[dict], dict], protokoll: Callable[[str],
     wert = lambda k: (meta.get(k) or {}).get("value") or ""
     lizenz = text(wert("LicenseShortName"))
     autor = text(wert("Artist")) or text(wert("Credit"))
-    daumen = str(ii.get("thumburl") or "")
+    daumen = str(ii.get("thumburl") or "") or vorschau(str(ii.get("url") or ""))
     if ii.get("mime") != "image/jpeg" or int(ii.get("width") or 0) < MIN_BREITE:
         protokoll(f"  {titel}: {name} zu klein oder kein JPEG")
         return None
@@ -147,7 +157,7 @@ def kandidat(titel: str, api: Callable[[dict], dict], protokoll: Callable[[str],
         protokoll(f"  {titel}: {name} ohne Urheber")
         return None
     if urllib.parse.urlsplit(daumen).hostname not in HOSTS or urllib.parse.urlsplit(daumen).scheme != "https":
-        protokoll(f"  {titel}: {name} ohne Vorschaubild")
+        protokoll(f"  {titel}: {name} ohne Vorschaubild ({daumen[:90] or 'leer'}, {ii.get('thumberror') or ''})")
         return None
     quelle = str(ii.get("descriptionurl") or "")
     if not quelle.startswith("https://"):
@@ -156,7 +166,8 @@ def kandidat(titel: str, api: Callable[[dict], dict], protokoll: Callable[[str],
     return {"titel": text(wert("ObjectName")) or name.rsplit(".", 1)[0].replace("_", " "), "autor": autor or "unbekannt",
             "lizenz": lizenz, "lizenz_url": lizenz_url if lizenz_url.startswith("https://") else "",
             "quelle": quelle, "artikel": titel, "url": daumen,
-            "breite": int(ii.get("thumbwidth") or 0), "hoehe": int(ii.get("thumbheight") or 0)}
+            "breite": int(ii.get("thumbwidth") or BREITE),
+            "hoehe": int(ii.get("thumbheight") or round(int(ii.get("height") or 0) * BREITE / int(ii["width"])))}
 
 
 def holen(ordner: Path, heute: date | None = None, api: Callable[[dict], dict] | None = None,

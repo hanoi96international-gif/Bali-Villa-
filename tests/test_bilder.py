@@ -110,3 +110,19 @@ def test_seite_bekommt_nachweise():
     html = seite.bauen([], None, demo=False, bilder={"ubud": b, "</script>": b})
     teil = html.split('<script id="daten" type="application/json">', 1)[1].split("</script>", 1)[0]
     assert json.loads(teil)["bilder"] == {"ubud": b}
+
+
+def test_vorschau_aus_dem_original():
+    assert bilder.vorschau("https://upload.wikimedia.org/wikipedia/commons/a/ab/Ubud_Palace.jpg") == \
+        "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Ubud_Palace.jpg/960px-Ubud_Palace.jpg"
+    for falsch in ("http://upload.wikimedia.org/wikipedia/commons/a/ab/x.jpg", "https://example.com/wikipedia/commons/a/ab/x.jpg",
+                   "https://upload.wikimedia.org/x.jpg", ""):
+        assert bilder.vorschau(falsch) == ""
+    # an answer without thumburl takes the thumbnail built from the original
+    info = _info("Ubud_Palace.jpg")
+    ii = info["query"]["pages"][0]["imageinfo"][0]
+    del ii["thumburl"], ii["thumbwidth"], ii["thumbheight"]
+    ii["url"] = "https://upload.wikimedia.org/wikipedia/commons/a/ab/Ubud_Palace.jpg"
+    api, _ = _api({"Ubud": "Ubud_Palace.jpg", "File:Ubud_Palace.jpg": info})
+    k = bilder.kandidat("Ubud", api, lambda _: None)
+    assert k["url"].endswith("/thumb/a/ab/Ubud_Palace.jpg/960px-Ubud_Palace.jpg") and (k["breite"], k["hoehe"]) == (960, 640)
