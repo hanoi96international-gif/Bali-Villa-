@@ -81,6 +81,11 @@ Konto wie Xotelo und OpenStreetMap).
   führen direkt zum Anbieter mit genau diesen Daten. *Erledigt:* Stand je Abflughafen (Zeile oben, Kalender,
   Tabelle, Termine), ab 2 Tagen mit Hinweis; Zellen ohne Preis sind Links zu Google Flights mit genau diesen
   Daten und Reisenden und wählen das Paar zugleich aus.
+- [x] 14b. Flüge ohne Zwischenschritt (Wunsch des Nutzers, 22.12.2026, mit Bildschirmfotos): nach „Flüge
+  vergleichen“ sofort die günstigsten Flüge als Liste, mit Sortierung und Filtern (Flughafen, Reiselänge,
+  Höchstpreis); Anbieter-Knöpfe ans Ende. Amsterdam, Stuttgart, Köln und Genf neu in `ABFLUG` (11 Flughäfen
+  reihum, jeder etwa alle 5–6 Tage). Gespeichert sind nur Preise von Google Flights: weitere Quellen nur mit
+  Konto (unten).
 - [x] 14a. Abflug aus einem ganzen Land (Wunsch des Nutzers, 22.12.2026: „ein Land eingeben … die günstigsten
   Flüge aus allen Städten“). *Erledigt:* `fluege.LAENDER` und `LAND`, Genf neu; die Auswahl beginnt mit
   „Deutschland: alle 7 Flughäfen“ und „Schweiz“, Standard ist das Land des Flughafens mit den meisten Preisen.

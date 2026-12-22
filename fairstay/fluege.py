@@ -23,7 +23,7 @@ LAENDER = {"DE": "Deutschland", "AT": "Österreich", "CH": "Schweiz", "NL": "Nie
 LAND = {"FRA": "DE", "MUC": "DE", "BER": "DE", "DUS": "DE", "HAM": "DE", "STR": "DE", "CGN": "DE",
         "VIE": "AT", "ZRH": "CH", "GVA": "CH", "AMS": "NL"}
 # departure airports of a run unless set otherwise (FAIRSTAY_ABFLUG)
-ABFLUG = ("FRA", "MUC", "BER", "DUS", "HAM", "VIE", "ZRH")
+ABFLUG = ("FRA", "MUC", "BER", "DUS", "HAM", "STR", "CGN", "VIE", "ZRH", "GVA", "AMS")
 
 MARKTABSCHLAG = 0.20  # "very good price": at least this share below the fair price
 EURO_ABSCHLAG = 80  # and at least this many euros per person

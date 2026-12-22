@@ -590,6 +590,17 @@ details[open].rechnung-auf summary::after { content: "–"; }
 .anbieter-knoepfe .knopf { justify-content: space-between; min-height: 54px; font-size: 16px; padding: 12px 18px; }
 .anbieter-knoepfe .knopf span { display: flex; align-items: center; gap: 10px; }
 .anbieter-knoepfe .knopf i { width: 10px; height: 10px; border-radius: 50%; }
+.anbieter-box.klein { margin-top: 22px; }
+.anbieter-box.klein .knopf { min-height: 46px; font-size: 15px; }
+.liste-titel { margin: 0; font-size: 18px; }
+#f-liste-kopf { margin-bottom: 10px; }
+#f-liste-kopf p { font-size: 14px; }
+#f-liste { margin-bottom: 14px; }
+.f-werkzeuge { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 12px; scrollbar-width: none; }
+.f-werkzeuge::-webkit-scrollbar { display: none; }
+.f-werkzeuge select.chip { font: inherit; font-size: 14px; font-weight: 650; padding: 8px 34px 8px 14px; color: var(--tinte); }
+.f-werkzeuge select.chip.an { background-color: var(--tinte); border-color: var(--tinte); color: #fff; }
+.f-mehr { display: flex; margin: 0 auto 22px; }
 .kalender-box { background: var(--flaeche); border-radius: var(--r); box-shadow: var(--s1); padding: 18px; margin-bottom: 18px; }
 .kalender-box h3 { margin: 0 0 2px; font-size: 18px; }
 .kalender-box > p { margin: 0 0 14px; font-size: 14px; color: var(--leise); }
@@ -623,6 +634,7 @@ details[open].rechnung-auf summary::after { content: "–"; }
 .fk-linie { position: relative; height: 2px; background: repeating-linear-gradient(90deg, #b9c4cf 0 6px, transparent 6px 11px); }
 .fk-linie svg.i { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(45deg); background: #fff; padding: 0 4px; box-sizing: content-box; color: var(--primaer); width: 18px; height: 18px; }
 .fk-linie span { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); font-size: 12px; color: var(--leise); white-space: nowrap; }
+.fk-knoepfe { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .fk-info { font-size: 13.5px; color: var(--leise); }
 details.flug-rechnung summary { cursor: pointer; font-size: 14px; color: var(--primaer); font-weight: 650; position: relative; z-index: 2; }
 
@@ -994,11 +1006,16 @@ footer button { border: 0; background: none; color: #fff; text-decoration: under
 
   <section class="abschnitt" id="fluege" aria-labelledby="fluege-titel" hidden>
     <div class="kopfzeile"><div><h2 id="fluege-titel">Flüge nach Bali</h2><p id="f-zusammenfassung"></p></div></div>
-    <div class="anbieter-box">
-      <div><h3>Live-Preise für genau deine Reise</h3><p id="f-anbieter-text"></p></div>
-      <div class="anbieter-knoepfe" id="f-anbieter"></div>
-    </div>
     <div class="status" id="f-modus" role="status" hidden></div>
+    <div class="kopfzeile" id="f-liste-kopf"><div><h3 id="f-liste-titel" class="liste-titel">Die günstigsten Flüge</h3><p id="f-liste-text"></p></div></div>
+    <div class="f-werkzeuge" id="f-werkzeuge">
+      <select class="chip" id="f-sort" aria-label="Sortierung der Flüge"><option value="preis">Günstigste zuerst</option><option value="datum">Früheste zuerst</option><option value="kurz">Kürzeste Reise</option><option value="lang">Längste Reise</option></select>
+      <select class="chip" id="f-flughafen" aria-label="Abflughafen"></select>
+      <select class="chip" id="f-laenge" aria-label="Reiselänge"><option value="">Jede Reiselänge</option><option value="0-10">bis 10 Nächte</option><option value="11-17">11–17 Nächte</option><option value="18-99">ab 18 Nächte</option></select>
+      <select class="chip" id="f-max" aria-label="Höchstpreis pro Person"><option value="0">Jeder Preis</option><option value="700">bis 700 € p. P.</option><option value="800">bis 800 € p. P.</option><option value="900">bis 900 € p. P.</option><option value="1000">bis 1.000 € p. P.</option><option value="1200">bis 1.200 € p. P.</option></select>
+    </div>
+    <div class="liste flugliste" id="f-liste"></div>
+    <button type="button" class="knopf zweit f-mehr" id="f-mehr" hidden>Mehr Flüge zeigen</button>
     <div class="matrix-box" id="f-matrix-box">
       <h3>Hin- und Rückflug kombinieren</h3>
       <p id="f-matrix-text"></p>
@@ -1016,8 +1033,10 @@ footer button { border: 0; background: none; color: #fff; text-decoration: under
       <div class="monate" id="f-kalender"></div>
       <div class="legende"><span><i style="background:#dcf3e5"></i>günstig</span><span><i style="background:#eef1f4"></i>mittel</span><span><i style="background:#fde6d9"></i>teuer</span><span>Tippen wählt den Hinflug</span></div>
     </div>
-    <div class="kopfzeile" id="f-liste-kopf"><div><h2 id="f-liste-titel" style="font-size:22px">Reisen um deine Daten</h2><p id="f-liste-text"></p></div></div>
-    <div class="liste flugliste" id="f-liste"></div>
+    <div class="anbieter-box klein">
+      <div><h3>Selbst bei den Anbietern suchen</h3><p id="f-anbieter-text"></p></div>
+      <div class="anbieter-knoepfe" id="f-anbieter"></div>
+    </div>
   </section>
 
   <section class="abschnitt" id="reise" aria-labelledby="reise-titel" hidden>
@@ -2842,6 +2861,9 @@ const fsuche = { von: '', hin: '', rueck: '', einfach: false, erwachsene: 2, kin
 const flive = { schluessel: '', tarife: null, laeuft: false, fehler: '', kalender: new Map(), bereit: null, paare: new Map() };
 // centre of the date grid: set by a search, kept while the visitor picks cells in the grid
 const fmitte = { hin: '', rueck: '' };
+// sorting and filters of the flight list (not kept in the address: they are a view of the same search)
+const FLUG_SEITE = 8;
+const ffilter = { sort: 'preis', flughafen: '', laenge: '', max: 0, zeigen: FLUG_SEITE };
 const FLUEGE = D.fluege.filter(f => f.hin >= heute());
 const flugNaechte = () => (fsuche.einfach || !istTag(fsuche.rueck) ? 0 : tageZwischen(fsuche.hin, fsuche.rueck));
 const reisendeZahl = () => fsuche.erwachsene + fsuche.kinder.length;
@@ -2941,11 +2963,11 @@ function anbieterKnoepfe() {
   const f = flugObjekt(), box = $('f-anbieter');
   box.replaceChildren();
   const k = (text, href, farbe, zweit) => { const a = link('', href, 'knopf' + (zweit ? ' zweit' : '')); const s = el('span'); const i = el('i'); i.style.background = farbe; s.append(i, document.createTextNode(text)); a.append(s, icon('raus')); box.append(a); };
-  k('Google Flights', L.googleFlights(f), '#8ab4f8');
+  k('Google Flights', L.googleFlights(f), '#8ab4f8', true);
   k('Skyscanner', L.skyscanner(f), '#0770e3', true);
   k('Aviasales' + (D.partner.tp ? ' (Partner)' : ''), L.aviasales(f, D.partner.tp), '#ff6d00', true);
   const bester = istLand() ? paarPreis(fsuche.hin, fsuche.einfach ? '' : fsuche.rueck) : null;
-  $('f-anbieter-text').textContent = (istLand() ? `${vonLang()}: Google Flights vergleicht alle Flughäfen, Skyscanner das ganze Land, Aviasales sucht ab ${flughafen(Array.isArray(f.von) ? f.von[0] : f.von)}${bester ? ' (dort am günstigsten gesehen)' : ''}. ` : '')
+  $('f-anbieter-text').textContent = 'Die Preise oben haben wir gespeichert; die Anbieter suchen live, mit deinen Daten und Reisenden. ' + (istLand() ? `${vonLang()}: Google Flights vergleicht alle Flughäfen, Skyscanner das ganze Land, Aviasales sucht ab ${flughafen(Array.isArray(f.von) ? f.von[0] : f.von)}${bester ? ' (dort am günstigsten gesehen)' : ''}. ` : '')
     + `${vonName()} → Bali, ${tagText(fsuche.hin, true)}${fsuche.einfach ? ' (nur Hinflug)' : ` bis ${tagText(fsuche.rueck, true)}`}, ${reisendeText()}, ${KLASSE[fsuche.klasse]}. Deine Daten sind bei jedem Anbieter schon eingetragen.`
     + (fsuche.klasse !== 1 ? ' Nur bei Aviasales die Klasse dort noch umstellen.' : '');
 }
@@ -2953,7 +2975,7 @@ function anbieterKnoepfe() {
 // price of the party: adults and children pay a seat each; babies on the lap mostly only taxes
 const partyPreis = proPerson => proPerson * reisendeZahl();
 
-function flugkarte(f, liveTarif) {
+function flugkarte(f, liveTarif, datenUebernehmen) {
   const c = el('article', 'karte flug');
   const inhalt = el('div', 'k-inhalt');
   const hin = f.hin.slice(0, 10), rueck = (f.zurueck || '').slice(0, 10);
@@ -2996,13 +3018,24 @@ function flugkarte(f, liveTarif) {
     haupt.append(document.createTextNode('Aviasales'), icon('pfeil'));
   } else {
     haupt = link('', L.googleFlights(reiseF), 'knopf');
-    haupt.append(document.createTextNode('Google Flights'), icon('pfeil'));
+    haupt.append(document.createTextNode('Buchen'), el('span', 'sr', ' bei Google Flights (neues Fenster)'), icon('pfeil'));
   }
-  p.append(haupt);
+  if (datenUebernehmen && rueck !== undefined) {
+    const w = el('button', 'knopf zweit', 'Diese Daten');
+    w.type = 'button';
+    w.addEventListener('click', () => {
+      fsuche.hin = hin; if (rueck) { fsuche.rueck = rueck; fsuche.einfach = false; }
+      if (!vonPasst(f)) fsuche.von = f.von;
+      fmitte.hin = hin; fmitte.rueck = rueck || fmitte.rueck;
+      flugFormularSetzen(); adresseSchreiben(); flugZeichnen(); flugLive();
+      $('f-liste-kopf').scrollIntoView({ block: 'start', behavior: 'smooth' });
+    });
+    const knoepfe = el('div', 'fk-knoepfe'); knoepfe.append(w, haupt); p.append(knoepfe);
+  } else p.append(haupt);
   inhalt.append(p);
   const s = el('div', 'stand' + (liveTarif ? ' frisch' : ''));
-  s.append(el('i'), el('span', null, liveTarif ? `Bei Aviasales in den letzten 48 Stunden gesehen, abgefragt ${vorText(f.t)}`
-    : `Gesehen ${zeitText(f.t)} bei ${f.quelle}, für 1 Erwachsenen in Economy`));
+  s.append(el('i'), liveTarif ? el('span', null, `Bei Aviasales in den letzten 48 Stunden gesehen, abgefragt ${vorText(f.t)}`)
+    : seit(f.t, 'Gesehen ', ` (${zeitText(f.t)}) bei ${f.quelle}, für 1 Erwachsenen in Economy`));
   inhalt.append(s);
   if (!liveTarif && f.fair && f.vg.length) {
     const d = el('details', 'flug-rechnung');
@@ -3025,31 +3058,85 @@ function flugkarte(f, liveTarif) {
   return c;
 }
 
+// the cheapest fares first, right under the search: for the chosen days (±3, about as long), else the cheapest
+// we know from there at all, else (an airport without prices yet) the cheapest from every airport
 function flugListe() {
   const box = $('f-liste');
   box.replaceChildren();
   const n = flugNaechte();
-  // the price history is Economy only: for other classes only the providers' live search counts
-  const nahe = fsuche.klasse !== 1 ? [] : FLUEGE.filter(f => vonPasst(f) && Math.abs(tageZwischen(f.hin, fsuche.hin)) <= 3
-    && (fsuche.einfach ? !f.zurueck : f.zurueck && Math.abs((f.naechte || 0) - n) <= 4))
-    // from one airport the nearest days first; from a country the cheapest, whichever airport
-    .sort((a, b) => (istLand() ? a.preis - b.preis : 0) || Math.abs(tageZwischen(a.hin, fsuche.hin)) - Math.abs(tageZwischen(b.hin, fsuche.hin)) || a.preis - b.preis)
-    .slice(0, istLand() ? 8 : 6);
+  const passt = f => (fsuche.einfach ? !f.zurueck : f.zurueck && Math.abs((f.naechte || 0) - n) <= 4);
+  const nahe = f => Math.abs(tageZwischen(f.hin, fsuche.hin)) <= 3;
+  // the filters of the list: airport, trip length, highest price per person
+  const [lMin, lMax] = ffilter.laenge ? ffilter.laenge.split('-').map(Number) : [0, 999];
+  const gefiltert = f => (!ffilter.flughafen || f.von === ffilter.flughafen) && (!ffilter.max || f.preis <= ffilter.max)
+    && (!f.zurueck || ((f.naechte || tageZwischen(f.hin, f.zurueck)) >= lMin && (f.naechte || tageZwischen(f.hin, f.zurueck)) <= lMax));
+  const ordnung = {
+    preis: (a, b) => a.preis - b.preis || (a.hin < b.hin ? -1 : 1),
+    datum: (a, b) => (a.hin < b.hin ? -1 : a.hin > b.hin ? 1 : a.preis - b.preis),
+    kurz: (a, b) => (a.naechte || 0) - (b.naechte || 0) || a.preis - b.preis,
+    lang: (a, b) => (b.naechte || 0) - (a.naechte || 0) || a.preis - b.preis,
+  }[ffilter.sort] || ((a, b) => a.preis - b.preis);
+  let gesamt = 0;
+  const billigste = (liste, k) => {
+    // one card per departure day, return day and airport, the cheapest; then the chosen order
+    const je = new Map();
+    for (const f of liste.filter(gefiltert)) { const s = `${f.von}|${f.hin}|${f.zurueck}`; if (!je.has(s) || f.preis < je.get(s).preis) je.set(s, f); }
+    gesamt = je.size;
+    return [...je.values()].sort(ordnung).slice(0, k);
+  };
   const liveListe = flive.schluessel === flugSchluessel() && flive.tarife ? flive.tarife.slice(0, 6) : [];
-  $('f-liste-titel').textContent = liveListe.length ? 'Gefunden für genau deine Daten' : 'Reisen um deine Daten, bewertet';
-  $('f-liste-text').textContent = `Abflug bis 3 Tage früher oder später, ähnlich lange${istLand() ? `, von allen Flughäfen in ${vonName()}, der günstigste zuerst` : ''}. Die Knöpfe öffnen die Reise mit deinen Reisenden.`;
+  // the fallbacks take any trip length (a 29-night trip still finds the 14-night fares around it)
+  const irgendwie = f => f.hin >= heute() && (fsuche.einfach ? !f.zurueck : !!f.zurueck);
+  const vonHier = FLUEGE.filter(f => vonPasst(f) && irgendwie(f));
+  let karten = billigste(vonHier.filter(f => passt(f) && nahe(f)), ffilter.zeigen), art = 'nahe';
+  if (!karten.length && vonHier.length) { karten = billigste(vonHier.filter(nahe), ffilter.zeigen); if (!karten.length) karten = billigste(vonHier, ffilter.zeigen); art = 'zeitraum'; }
+  if (!karten.length && !liveListe.length) {
+    const alle = FLUEGE.filter(irgendwie);
+    karten = billigste(alle.filter(nahe), ffilter.zeigen); art = 'andere';
+    if (!karten.length) karten = billigste(alle, ffilter.zeigen);
+  }
+  const titel = $('f-liste-titel'), text = $('f-liste-text');
+  if (liveListe.length) { titel.textContent = 'Gefunden für genau deine Daten'; text.textContent = 'Live bei Aviasales, darunter die gespeicherten Preise um deine Daten.'; }
+  else if (art === 'nahe') {
+    titel.textContent = `Die günstigsten Flüge ab ${vonName()}`;
+    text.textContent = `Abflug ±3 Tage${fsuche.einfach ? '' : ', ähnlich lange Reise'}${istLand() ? ', alle Flughäfen' : ''} · günstigste zuerst`;
+  } else if (art === 'zeitraum') {
+    titel.textContent = `Die günstigsten Flüge ab ${vonName()}`;
+    text.textContent = 'Für genau deine Reise noch kein Preis: die günstigsten um deine Daten. „Diese Daten“ übernimmt sie.';
+  } else {
+    titel.textContent = karten.length ? 'Die günstigsten Flüge ab anderen Flughäfen' : 'Noch keine Flugpreise';
+    text.textContent = karten.length ? `Ab ${vonName()} noch keine Preise (wir fragen die Flughäfen reihum ab): die günstigsten ab anderen Flughäfen.` : 'Die Anbieter unten suchen live für deine Daten.';
+  }
   for (const t of liveListe) box.append(flugkarte({ von: vonFlughaefen()[0], hin: t.hin, zurueck: t.zurueck, airline: (D.airlines || {})[t.airline] || t.airline,
     umstiege: Math.max(t.umstiege ?? 0, t.rueck_umstiege ?? 0), dauer: t.dauer_hin, preis: t.preis, quelle: 'Aviasales',
     link: t.link ? L.mitMarker(t.link, D.partner.tp) : '', t: flive.zeit }, true));
-  for (const f of nahe) box.append(flugkarte(f, false));
-  if (!nahe.length && !liveListe.length) {
-    box.append(el('p', 'leer', fsuche.klasse !== 1
-      ? `Unsere Preisgeschichte gibt es bisher nur für Economy. Die Anbieter oben suchen ${KLASSE[fsuche.klasse]} live für deine Daten und Reisenden.`
-      : FLUEGE.some(f => vonPasst(f))
-        ? 'Für genau diese Daten haben wir keinen gespeicherten Preis. Die Anbieter oben zeigen dir die Live-Preise; im Kalender siehst du günstige Tage.'
-        : `Für ${vonName()} haben wir noch keine gespeicherten Preise. Die Anbieter oben zeigen dir die Live-Preise.`));
-  }
+  for (const f of karten) box.append(flugkarte(f, false, art !== 'nahe'));
+  if (!karten.length && !liveListe.length && (ffilter.flughafen || ffilter.laenge || ffilter.max))
+    box.append(el('p', 'leer', 'Mit diesen Filtern finden wir keinen Flug. Lockere einen Filter oben.'));
+  const mehr = $('f-mehr');
+  mehr.hidden = gesamt <= karten.length;
+  mehr.textContent = `Mehr Flüge zeigen (${gesamt - karten.length} weitere)`;
+  flugWerkzeuge(vonHier.length ? vonHier : FLUEGE.filter(irgendwie));
+  if (fsuche.klasse !== 1) box.prepend(el('p', 'hinweis', `Unsere Preise gelten für Economy. ${KLASSE[fsuche.klasse]} sucht „Buchen“ beim Anbieter für deine Daten.`));
 }
+
+// the airport choice offers the airports with fares in the list; a chosen filter is drawn dark
+function flugWerkzeuge(fluege) {
+  const s = $('f-flughafen');
+  const codes = [...new Set(fluege.map(f => f.von))].sort((a, b) => flughafen(a).localeCompare(flughafen(b), 'de'));
+  if (ffilter.flughafen && !codes.includes(ffilter.flughafen)) ffilter.flughafen = '';
+  s.replaceChildren();
+  const o0 = el('option', null, 'Alle Flughäfen'); o0.value = ''; s.append(o0);
+  for (const c of codes) { const o = el('option', null, `ab ${flughafen(c)}`); o.value = c; s.append(o); }
+  s.hidden = codes.length < 2;
+  s.value = ffilter.flughafen;
+  $('f-sort').value = ffilter.sort; $('f-laenge').value = ffilter.laenge; $('f-max').value = String(ffilter.max);
+  $('f-laenge').hidden = fsuche.einfach;
+  for (const [id, an] of [['f-flughafen', !!ffilter.flughafen], ['f-laenge', !!ffilter.laenge], ['f-max', !!ffilter.max], ['f-sort', ffilter.sort !== 'preis']]) $(id).classList.toggle('an', an);
+}
+for (const [id, feld, zahl] of [['f-sort', 'sort'], ['f-flughafen', 'flughafen'], ['f-laenge', 'laenge'], ['f-max', 'max', true]])
+  $(id).addEventListener('change', e => { ffilter[feld] = zahl ? Number(e.target.value) || 0 : e.target.value; ffilter.zeigen = FLUG_SEITE; flugListe(); });
+$('f-mehr').addEventListener('click', () => { ffilter.zeigen += FLUG_SEITE; flugListe(); });
 
 function flugKalender() {
   const box = $('f-kalender');
@@ -3255,12 +3342,12 @@ function flugZeichnen() {
   heldZeile();
   const n = flugNaechte();
   $('f-zusammenfassung').textContent = `${vonName()} → Bali · ${fsuche.einfach ? `${mitTag(fsuche.hin)} · nur Hinflug` : `${spanne(fsuche.hin, fsuche.rueck)} (${nachtWort(n)})`} · ${reisendeText()} · ${KLASSE[fsuche.klasse]}`;
-  anbieterKnoepfe();
   flugModus();
+  flugListe();
   flugMatrix();
   flugTermine();
-  flugListe();
   flugKalender();
+  anbieterKnoepfe();
   leisteSetzen();
 }
 
@@ -3269,6 +3356,7 @@ function flugSuchen(ohneScroll) {
   if (!istTag(fsuche.hin) || fsuche.hin < heute()) fsuche.hin = plusTage(heute(), 1);
   if (!fsuche.einfach && (!istTag(fsuche.rueck) || fsuche.rueck <= fsuche.hin)) fsuche.rueck = plusTage(fsuche.hin, 14);
   fmitte.hin = fsuche.hin; fmitte.rueck = fsuche.rueck;
+  ffilter.zeigen = FLUG_SEITE;
   flugFormularSetzen();
   adresseSchreiben();
   flugZeichnen();

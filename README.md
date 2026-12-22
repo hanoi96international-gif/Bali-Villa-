@@ -290,6 +290,13 @@ eigenem Kalender und Karte.
   `fluege.LAENDER`, `LAND`), dann die Flughäfen nach Land. Mit einem Land nehmen Kalender, Tabelle, Termine und
   Karten je Tag den günstigsten Flughafen und nennen ihn; Google Flights bekommt alle Flughäfen (Feld 13 und 14 je
   Flughafen), Skyscanner das Land, Aviasales den am günstigsten gesehenen Flughafen.
+- **Flugliste zuerst** (Wunsch des Nutzers, 22.12.2026: kein Zwischenschritt): Nach „Flüge vergleichen“ stehen
+  direkt die günstigsten gespeicherten Flüge da (Abflug ±3 Tage, ähnlich lange Reise, aus allen Flughäfen des
+  Landes; je Tag, Rückflug und Flughafen der günstigste), jede Karte mit „Buchen“ (Google Flights mit genau dieser
+  Reise). Gibt es für die Reise keinen Preis, die günstigsten um die Daten oder in den nächsten Wochen mit „Diese
+  Daten“; ab einem Flughafen ohne Preise die ab anderen Flughäfen. Sortierung (günstigste, früheste, kürzeste,
+  längste Reise), Filter Abflughafen, Reiselänge und Höchstpreis pro Person, „Mehr Flüge zeigen“ (je 8). Die
+  Anbieter-Knöpfe stehen klein am Ende („Selbst bei den Anbietern suchen“).
 - **Flüge**: Knöpfe zu Google Flights, Skyscanner und Aviasales mit Strecke, Daten, Reisenden und Klasse (die
   Preise dort sind live; Aviasales übernimmt die Klasse nicht aus der Adresse), ein **Preiskalender** (günstig,
   mittel, teuer; Tippen setzt den Hinflug), eine **Tabelle Hinflug × Rückflug** (7 × 7 Tage um die gewählten
@@ -469,7 +476,7 @@ letzten 14 Tage, ohne Schlüssel) und `seite/index.html` (die bewertete Seite).
 
    Variablen (*Settings → Secrets and variables → Actions → Variables*): `FAIRSTAY_ANREISETAGE` (z. B. `1,3`;
    jeder Tag kostet 4 Suchen und verdoppelt die Zeit bei Xotelo), `FAIRSTAY_PRUEFEN`, `FAIRSTAY_FLUG_SUCHEN`,
-   `FAIRSTAY_ABFLUG` (Standard `FRA,MUC,BER,DUS,HAM,VIE,ZRH`), `FAIRSTAY_XOTELO_GEGENDEN` (Standard `alle`),
+   `FAIRSTAY_ABFLUG` (Standard `FRA,MUC,BER,DUS,HAM,STR,CGN,VIE,ZRH,GVA,AMS`), `FAIRSTAY_XOTELO_GEGENDEN` (Standard `alle`),
    `FAIRSTAY_XOTELO_ANZAHL`, `FAIRSTAY_HOTEL_GEGENDEN` (Gegenden, unter denen die Google-Hotelsuche für die
    Sterne wählt; Standard `alle`).
 4. Mit einem bezahlten Paket die Variable `FAIRSTAY_MODUS` auf `voll` setzen

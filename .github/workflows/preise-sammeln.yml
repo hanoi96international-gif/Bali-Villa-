@@ -106,7 +106,7 @@ jobs:
       ANREISETAGE: ${{ vars.FAIRSTAY_ANREISETAGE || '3' }}
       PRUEFEN: ${{ inputs.anzahl || vars.FAIRSTAY_PRUEFEN || '2' }}
       FLUG_SUCHEN: ${{ vars.FAIRSTAY_FLUG_SUCHEN || '2' }}
-      ABFLUG: ${{ vars.FAIRSTAY_ABFLUG || 'FRA,MUC,BER,DUS,HAM,VIE,ZRH' }}
+      ABFLUG: ${{ vars.FAIRSTAY_ABFLUG || 'FRA,MUC,BER,DUS,HAM,STR,CGN,VIE,ZRH,GVA,AMS' }}
       # Xotelo (free): properties per area, by TripAdvisor's "best value"; about 4 seconds each. One arrival
       # a day, in turn: tomorrow, in 3 days, in a week (each would cost the whole run time again)
       XOTELO_GEGENDEN: ${{ vars.FAIRSTAY_XOTELO_GEGENDEN || 'alle' }}
