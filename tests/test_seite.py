@@ -299,3 +299,30 @@ def test_familien_und_fruehstueck_aus_beiden_quellen():
     o = seite.katalog({ta.id: ta, g.id: g}, [], {ta.id: g.id}).orte
     eintrag = next(x for x in o if x["id"] == ta.id)
     assert eintrag["fr"] is True and eintrag["kf"] is True
+
+
+@braucht_node
+def test_flugsuche_ab_einem_land(tmp_path):
+    """From a whole country: Google Flights gets every airport on both legs, Skyscanner the country, Aviasales the
+    first airport (the cheapest one seen); the page data carry the countries with their airports."""
+    land = {**_flug(), "von": ["MUC", "FRA", "BER"], "land": "de"}
+    links = _node(f"""
+const L = FairLinks;
+console.log(JSON.stringify({{ gf: L.googleFlights({json.dumps(land)}), sky: L.skyscanner({json.dumps(land)}),
+  avia: L.aviasales({json.dumps(land)}, '') }}));
+""", tmp_path)
+    import base64
+    tfs = parse_qs(urlsplit(links["gf"]).query)["tfs"][0]
+    roh = base64.urlsafe_b64decode(tfs + "=" * (-len(tfs) % 4))
+    for code in (b"MUC", b"FRA", b"BER"):
+        assert roh.count(code) == 2  # once from, once back to
+    assert roh.count(b"DPS") == 2
+    assert urlsplit(links["sky"]).path.startswith("/transport/fluge/de/dps/")
+    assert urlsplit(links["avia"]).path.startswith("/search/MUC")
+    from fairstay.__main__ import main
+    main(["demo", "--db", str(tmp_path / "d.sqlite"), "--ausgabe", str(tmp_path / "seite")])
+    text = (tmp_path / "seite" / "index.html").read_text()
+    daten = json.loads(text.split('<script id="daten" type="application/json">')[1].split("</script>")[0])
+    laender = {l: (n, c) for l, n, c in daten["laender"]}
+    assert laender["DE"][0] == "Deutschland" and laender["DE"][1][:2] == ["FRA", "MUC"] and "GVA" in laender["CH"][1]
+    assert all(len(f) == 3 and f[2] in laender for f in daten["flughaefen"])

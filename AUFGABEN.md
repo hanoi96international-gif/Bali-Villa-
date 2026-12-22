@@ -81,6 +81,13 @@ Konto wie Xotelo und OpenStreetMap).
   führen direkt zum Anbieter mit genau diesen Daten. *Erledigt:* Stand je Abflughafen (Zeile oben, Kalender,
   Tabelle, Termine), ab 2 Tagen mit Hinweis; Zellen ohne Preis sind Links zu Google Flights mit genau diesen
   Daten und Reisenden und wählen das Paar zugleich aus.
+- [x] 14a. Abflug aus einem ganzen Land (Wunsch des Nutzers, 22.12.2026: „ein Land eingeben … die günstigsten
+  Flüge aus allen Städten“). *Erledigt:* `fluege.LAENDER` und `LAND`, Genf neu; die Auswahl beginnt mit
+  „Deutschland: alle 7 Flughäfen“ und „Schweiz“, Standard ist das Land des Flughafens mit den meisten Preisen.
+  Kalender, Tabelle, günstigste Termine und Karten nehmen je Tag den günstigsten Flughafen und nennen ihn („ab
+  München“, Kürzel in der Tabelle); Google Flights bekommt alle Flughäfen des Landes, Skyscanner das Land („de“),
+  Aviasales den am günstigsten gesehenen. Gesammelt werden weiter die Flughäfen in `ABFLUG` reihum (heute Preise ab
+  Frankfurt, München, Berlin). **[Nutzer]** Am Handy prüfen, ob Google Flights alle Flughäfen übernimmt.
 
 ### Urlaub von A bis Z
 

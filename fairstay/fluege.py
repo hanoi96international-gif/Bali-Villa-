@@ -15,9 +15,13 @@ from datetime import date, datetime
 ZIEL = "DPS"
 FLUGHAEFEN = {
     "FRA": "Frankfurt", "MUC": "München", "BER": "Berlin", "DUS": "Düsseldorf", "HAM": "Hamburg",
-    "STR": "Stuttgart", "CGN": "Köln/Bonn", "VIE": "Wien", "ZRH": "Zürich", "AMS": "Amsterdam",
+    "STR": "Stuttgart", "CGN": "Köln/Bonn", "VIE": "Wien", "ZRH": "Zürich", "GVA": "Genf", "AMS": "Amsterdam",
     "DPS": "Bali (Denpasar)",
 }
+# the country of each departure airport: the page can search a whole country (the cheapest of all its airports)
+LAENDER = {"DE": "Deutschland", "AT": "Österreich", "CH": "Schweiz", "NL": "Niederlande"}
+LAND = {"FRA": "DE", "MUC": "DE", "BER": "DE", "DUS": "DE", "HAM": "DE", "STR": "DE", "CGN": "DE",
+        "VIE": "AT", "ZRH": "CH", "GVA": "CH", "AMS": "NL"}
 # departure airports of a run unless set otherwise (FAIRSTAY_ABFLUG)
 ABFLUG = ("FRA", "MUC", "BER", "DUS", "HAM", "VIE", "ZRH")
 

@@ -111,9 +111,11 @@ const FairLinks = (() => {
     for (const b of bytes) s += String.fromCharCode(b);
     return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
+  // f.von: one airport or a list (a whole country): Google Flights takes several airports per leg
+  const flughaefen = von => (Array.isArray(von) ? von : [von]);
   function googleFlights(f, mitDaten = true) {
-    const strecke = (tag, von, nach) => [...(mitDaten && tag ? pb(2, tag) : []),
-      ...pb(13, [...pb(1, 1), ...pb(2, von)]), ...pb(14, [...pb(1, 1), ...pb(2, nach)])];
+    const ort = (feld, codes) => flughaefen(codes).flatMap(c => pb(feld, [...pb(1, 1), ...pb(2, c)]));
+    const strecke = (tag, von, nach) => [...(mitDaten && tag ? pb(2, tag) : []), ...ort(13, von), ...ort(14, nach)];
     let tfs = [...pb(1, 28), ...pb(2, 1), ...pb(3, strecke(f.hin, f.von, f.nach))];
     if (f.zurueck) tfs.push(...pb(3, strecke(f.zurueck, f.nach, f.von)));
     // passengers: 1 adult, 2 child, 4 infant on lap; one field per person
@@ -131,14 +133,15 @@ const FairLinks = (() => {
       rtn: f.zurueck ? '1' : '0', preferdirects: 'false' });
     const kinder = [...(f.kinder || []), ...Array(f.babys || 0).fill(1)];
     if (kinder.length) p.set('childrenv2', kinder.join('|'));
-    const pfad = [f.von.toLowerCase(), f.nach.toLowerCase(), yymmdd(f.hin)].concat(f.zurueck ? [yymmdd(f.zurueck)] : []);
+    // a country (f.land, e.g. "de") is a place of its own at Skyscanner: all its airports
+    const pfad = [(f.land || flughaefen(f.von)[0]).toLowerCase(), f.nach.toLowerCase(), yymmdd(f.hin)].concat(f.zurueck ? [yymmdd(f.zurueck)] : []);
     return `https://www.skyscanner.de/transport/fluge/${pfad.join('/')}/?` + p;
   }
 
   // Aviasales: /search/<FROM><ddmm><TO>[<ddmm>]<adults>[<children><infants>], the format of its partner links
   function aviasales(f, marker) {
     const kinder = (f.kinder || []).length, babys = f.babys || 0;
-    let pfad = `${f.von}${ddmm(f.hin)}${f.nach}${f.zurueck ? ddmm(f.zurueck) : ''}${f.erwachsene}`;
+    let pfad = `${flughaefen(f.von)[0]}${ddmm(f.hin)}${f.nach}${f.zurueck ? ddmm(f.zurueck) : ''}${f.erwachsene}`;
     if (kinder || babys) pfad += `${kinder}${babys}`;
     return `https://www.aviasales.com/search/${pfad}` + (marker ? '?' + new URLSearchParams({ marker }) : '');
   }

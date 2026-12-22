@@ -384,7 +384,10 @@ def bauen(ergebnisse: list[Ergebnis], stand: datetime, demo: bool, booking_aid: 
         "saison": saison if saison is not None else saison_index([e.angebot for e in ergebnisse]),
         "modell": modell_konstanten(),
         "fluege": fluege,
-        "flughaefen": [[c, n] for c, n in fl.FLUGHAEFEN.items() if c != fl.ZIEL],
+        # [code, name, country]; and the countries with their airports, for a search from a whole country
+        "flughaefen": [[c, n, fl.LAND.get(c, "")] for c, n in fl.FLUGHAEFEN.items() if c != fl.ZIEL],
+        "laender": [[l, name, [c for c in fl.FLUGHAEFEN if fl.LAND.get(c) == l]]
+                    for l, name in fl.LAENDER.items() if any(fl.LAND.get(c) == l for c in fl.FLUGHAEFEN)],
         "airlines": AIRLINES,
         "flug_stand": flug_stand.isoformat(timespec="minutes") if flug_stand and fluege else "",
         "flug_regeln": {"MARKTABSCHLAG": fl.MARKTABSCHLAG, "EURO_ABSCHLAG": fl.EURO_ABSCHLAG,

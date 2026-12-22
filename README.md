@@ -286,6 +286,10 @@ eigenem Kalender und Karte.
   Seite einen Preis zu den Daten des Besuchers hat (live, gespeichert oder Richtwert, mit Steuern), ab 5
   anderen; die Karte zeigt es nur, wenn der Preis unter mindestens der Hälfte liegt, die Detailansicht immer.
   Kein Siegel, sondern ein Satz; in „Empfohlen“ ordnet es die Unbewerteten.
+- **Abflug aus einem Land**: Die Auswahl bietet erst ganze Länder („Deutschland: alle 7 Flughäfen“, Schweiz;
+  `fluege.LAENDER`, `LAND`), dann die Flughäfen nach Land. Mit einem Land nehmen Kalender, Tabelle, Termine und
+  Karten je Tag den günstigsten Flughafen und nennen ihn; Google Flights bekommt alle Flughäfen (Feld 13 und 14 je
+  Flughafen), Skyscanner das Land, Aviasales den am günstigsten gesehenen Flughafen.
 - **Flüge**: Knöpfe zu Google Flights, Skyscanner und Aviasales mit Strecke, Daten, Reisenden und Klasse (die
   Preise dort sind live; Aviasales übernimmt die Klasse nicht aus der Adresse), ein **Preiskalender** (günstig,
   mittel, teuer; Tippen setzt den Hinflug), eine **Tabelle Hinflug × Rückflug** (7 × 7 Tage um die gewählten
