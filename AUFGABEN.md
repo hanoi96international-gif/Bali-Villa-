@@ -139,7 +139,11 @@ Konto wie Xotelo und OpenStreetMap).
   und beliebige Daten ginge nur mit einer Abfrage aus dem Browser (siehe unten „Unter der Vorgabe nicht möglich“).
   **[Daten]** Nach einem Tag: Laufzeit je Auffrischung, wie viele ausfallen, Alter der Top-Deals.
 
-- [ ] 22. Englische Fassung.
+- [ ] 22. Englische Fassung. *Plan:* `fairstay/englisch.py` mit Paaren Deutsch → Englisch für die Vorlage (längste
+  zuerst, kurze Wörter mit Anführungszeichen als Kontext) und für Daten (Texte der Gegenden, Inselteile, Ratgeber,
+  Hinweise von `modell.ohne_vergleich`, Korrekturen, Flughäfen, Quellen); `de-DE` → `en-GB`, in `links.js` `hl=en`
+  und `en-gb`; Bau nach `ausgabe/en/` mit eigener `daten.json`, Fotos aus `../bilder/`; Sprachwahl im Kopf, die
+  die Suche behält, `hreflang`; Test: im Ergebnis bleibt kein deutsches Wort.
 - [ ] 23. Xotelos Preis-Kalender (`/heatmap`) prüfen: günstige und teure Tage je Unterkunft.
 - [ ] 24. Betrieb: Größe von `daten`, Laufzeiten, Doku (README, `ZIEL.md`, `CLAUDE.md`) aktuell halten.
 

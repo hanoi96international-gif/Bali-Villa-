@@ -41,7 +41,29 @@
   Zeitpläne: 22:23 UTC `klein`, 03:53/09:53/15:53 UTC `xotelo`, alle 30 Minuten (:07, :37) `frisch` (MODUS und
   `run-name` hängen an `github.event.schedule`; Job `vorab` hält `frisch` und die anderen auseinander).
 
-## Übergabe (20.12.2026 nachts, achter Stand): hier anfangen
+## Übergabe (22.12.2026 abends, neunter Stand): hier anfangen
+
+**Arbeitsliste:** `AUFGABEN.md` (vom Nutzer am 21.12. verlangt, der Reihe nach; 1–21 erledigt, 22 Englisch offen,
+23 `/heatmap`, 24 Betrieb). Jeder Punkt: Tests, Prüfung in Chromium, Push auf den Arbeits- und den Standard-Branch
+(veröffentlicht). Der Nutzer schrieb zuletzt „Du hast alle Freigaben die du brauchst“ (nicht mehr nachfragen); die
+Vorgabe „kostenlos, ohne andere Konten, nichts Verbotenes“ gilt weiter.
+
+**Wünsche des Nutzers am 22.12. und Stand:**
+- „Ein Land eingeben … günstigste Flüge aus allen Städten“: erledigt (AUFGABEN 14a, `fluege.LAENDER`/`LAND`).
+- „Preise auf die Minute genau“: Modus `frisch` alle 30 Minuten (AUFGABEN 21a; erster Lauf 51104370682: 90
+  gefragt, 89 neu, 7 Minuten). Karten zeigen „gesehen vor n Min.“ (`seit()`, zählt weiter).
+- „Zwischenschritt muss wegfallen … direkt alle Preise“ (Bildschirmfotos vom Handy, Flug-Reiter): erledigt
+  (14b): Flugliste zuerst, Sortierung und Filter, Anbieter-Knöpfe ans Ende.
+- „Alle Quellen parallel … nicht weiterleiten … allerbesten Preise“ und „wirklich alle Preise, Google Flights ist
+  nicht immer am günstigsten“: Unterkünfte vergleichen schon alle Buchungsseiten von Xotelo (Agoda, Booking.com,
+  Expedia, Trip.com …) und Google. Bei Flügen gibt es ohne Konto nur Google Flights (SerpApi). Eine zweite
+  Flugquelle ginge nur mit dem kostenlosen Travelpayouts-Konto (Code fertig, Secret `TRAVELPAYOUTS_TOKEN`), Live-
+  Preise für beliebige Daten nur mit einem Vermittler (Cloudflare-Konto, `live/worker.js`). Beides dem Nutzer als
+  seine Entscheidung genannt. Gebucht wird immer beim Anbieter (sonst wäre die Seite ein Reisebüro).
+- **Offen:** prüfen, ob die Zeitpläne `7,37 * * * *` wirklich starten (`gh api …/runs`, Name „Preise auffrischen“);
+  am Handy die Flugliste ansehen lassen; dann AUFGABEN 22 (Englisch, Plan im Abschnitt dort) und 23, 24.
+
+## Übergabe (20.12.2026 nachts, achter Stand)
 
 **Letzte Nachricht des Nutzers:** „Nix verbotenes / Und es muss alles kostenlos ohne andere Accounts gehen“ (Antwort
 auf die Frage nach bezahlten Airbnb-Daten über Apify: nein). Umgesetzt:
