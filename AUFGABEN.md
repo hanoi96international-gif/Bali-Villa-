@@ -100,8 +100,11 @@ Konto wie Xotelo und OpenStreetMap).
 
 ### Aussehen und Bedienung
 
-- [ ] 18. Freie Fotos je Gegend (Wikimedia Commons, mit Lizenz und Namensnennung, auf der eigenen Seite
-  gespeichert, keine fremden Server) statt überall derselben Zeichnung.
+- [x] 18. Freie Fotos je Gegend (Wikimedia Commons, mit Lizenz und Namensnennung, auf der eigenen Seite
+  gespeichert, keine fremden Server) statt überall derselben Zeichnung. *Erledigt:* `fairstay/bilder.py`, einmal
+  im Monat; Kacheln und Ratgeber mit Foto und Nachweis, „Bildnachweise“ im Fuß.
+  **[Daten]** Nach dem ersten Lauf die gewählten Bilder im Protokoll ansehen („Bild <gegend>: …“) und
+  unpassende über `bilder.TITEL` ersetzen.
 - [ ] 19. Ladezeit: Katalog als eigene Datei nachladen; Lighthouse am Handy messen.
 - [ ] 20. Barrierefreiheit: Prüfung mit axe/Lighthouse, Tastatur, Kontraste, Texte für Screenreader.
 - [ ] 21. Filter und Sortierung: Art, Bewertung ab, Frühstück, für Familien, nach Strandnähe; die Standarddaten

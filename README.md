@@ -22,6 +22,7 @@ ist da, bleibt aber ohne Konto still (nichts zu tun).
 | SerpApi (Google Flights) | Preiskalender: 1 Suche = Preis für jeden Abflugtag bis Ende nächsten Monats | aus denselben 250 Suchen, 2 am Tag | Secret `SERPAPI_KEY` (da) |
 | Travelpayouts (Aviasales) | Flüge: günstigste Preise der letzten 48 Stunden, mit Airline, Umstiegen, Reisezeit | kostenlos, aber nur mit Partnerkonto | **nicht genutzt** (braucht ein Konto, siehe unten) |
 | OpenStreetMap (über [Overture Maps](https://overturemaps.org), sonst Overpass oder ohsome) | Gehminuten zum Strand für jede Unterkunft, Hotelsterne, Sehenswertes |
+| [Wikimedia Commons](https://commons.wikimedia.org) (über die Wikipedia-API) | Fotos der Gegenden | kostenlos, freie Lizenzen mit Namensnennung, einmal im Monat | nichts |
 | [Europäische Zentralbank](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.de.html) | Referenzkurs Euro–Rupiah für die Kosten im Reiseplan | kostenlos, einmal am Tag (`fairstay/kurs.py`, `daten/kurs.json`), Quelle genannt | nichts | kostenlos, einmal im Monat, © OpenStreetMap-Mitwirkende (ODbL) | nichts (im Lauf wird dafür `pyarrow` installiert) |
 
 **Geprüft am 20.12.2026:** Xotelo live (Canggu: 1.237 Unterkünfte, Preise für 38 von 40 gefragten;
@@ -223,7 +224,14 @@ eigenem Kalender und Karte.
 - **Karte** (am Rechner neben der Liste, am Handy statt der Liste): für ganz Bali eine Blase je Gegend mit dem
   günstigsten Preis (antippen wählt die Gegend), in einer Gegend Preisschilder für die besten Angebote und
   Punkte für die übrigen; antippen zeigt eine Vorschau. Küste aus `straende.json`, keine fremden Kacheln.
-- **Bilder**: gezeichnete Bilder je Gegend (Strand, Klippe, Reisfelder), keine Fotos der Unterkünfte. Fotos von
+- **Bilder**: Fotos der **Gegenden** von Wikimedia Commons (`fairstay/bilder.py`, Befehl `python -m fairstay
+  bilder`, einmal im Monat): je Gegend das freie Hauptbild eines passenden Wikipedia-Artikels (`bilder.TITEL`,
+  etwa „Pura Ulun Danu Bratan“ für Bedugul, „Mount Batur“ für Kintamani), nur JPEG-Fotos ab 800 Pixel Breite
+  unter CC0, gemeinfrei, CC BY oder CC BY-SA (nichts mit NC oder ND, keine Karten und Wappen). Der Lauf speichert
+  eine Kopie 960 Pixel breit in `daten/bilder/`, die Seite liefert sie von ihrer eigenen Adresse aus: der Browser
+  fragt Wikimedia nicht. Urheber, Lizenz (mit Link) und Quelle stehen unter dem Foto im Ratgeber, unter den
+  Kacheln und vollständig unter „Bildnachweise“ im Fuß. Ohne Foto bleibt die Zeichnung. Für die
+  Unterkünfte gibt es weiter gezeichnete Bilder je Gegend (Strand, Klippe, Reisfelder), keine Fotos. Fotos von
   Google und Tripadvisor einzubinden ist eingebaut (nur nach Zustimmung des Besuchers, ohne Referrer, nur
   `lh3.googleusercontent.com` und `dynamic-media-cdn.tripadvisor.com`, `modell.bild_link`), aber abgeschaltet
   (`seite.FREMDE_FOTOS = False`): Die Bedingungen der Anbieter und die Rechte der Gastgeber erlauben es nicht

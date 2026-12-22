@@ -142,6 +142,17 @@ jobs:
           python -m fairstay sehenswert --ausgabe daten/sehenswert.json
           echo "neu=true" >> "$GITHUB_OUTPUT"
 
+      - name: Fotos der Gegenden holen
+        # free photos (CC0, public domain, CC BY, CC BY-SA) of Wikipedia's articles, once a month; the page serves
+        # the copies in daten/bilder/ from its own address and names author and licence
+        id: bilder
+        if: env.MODUS != 'probe'
+        continue-on-error: true
+        run: |
+          if python -m fairstay bilder --ordner daten/bilder --alter 30 --nur-pruefen; then exit 0; fi
+          python -m fairstay bilder --ordner daten/bilder
+          echo "neu=true" >> "$GITHUB_OUTPUT"
+
       - name: Wechselkurs holen
         # the ECB's euro reference rate for the rupiah, once a day (free, no account); the page reads daten/kurs.json
         id: kurs
@@ -261,7 +272,7 @@ jobs:
         run: echo "seite=${{ steps.seite.outcome == 'success' }}" >> "$GITHUB_OUTPUT"
 
       - name: Daten speichern
-        if: env.MODUS != 'seite' || steps.straende.outputs.neu == 'true' || steps.sterne.outputs.neu == 'true' || steps.sehenswert.outputs.neu == 'true' || steps.kurs.outputs.neu == 'true' || steps.live.outputs.neu == 'true'
+        if: env.MODUS != 'seite' || steps.straende.outputs.neu == 'true' || steps.sterne.outputs.neu == 'true' || steps.sehenswert.outputs.neu == 'true' || steps.kurs.outputs.neu == 'true' || steps.bilder.outputs.neu == 'true' || steps.live.outputs.neu == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -290,6 +301,7 @@ jobs:
           STERNE: ${{ steps.sterne.outcome }}
           SEHENSWERT: ${{ steps.sehenswert.outcome }}
           KURS: ${{ steps.kurs.outcome }}
+          BILDER: ${{ steps.bilder.outcome }}
           SEITE: ${{ steps.seite.outcome }}
           XOTELO: ${{ steps.xotelo.outcome }}
           FLUEGE: ${{ steps.fluege.outcome }}
@@ -298,6 +310,7 @@ jobs:
           if [ "$STERNE" = failure ]; then echo "::warning::Hotelsterne von OpenStreetMap nicht geholt, es gilt die alte Datei"; fi
           if [ "$SEHENSWERT" = failure ]; then echo "::warning::Sehenswertes von OpenStreetMap nicht geholt, es gilt die alte Datei"; fi
           if [ "$KURS" = failure ]; then echo "::warning::Wechselkurs der EZB nicht geholt, es gilt der letzte"; fi
+          if [ "$BILDER" = failure ]; then echo "::warning::Fotos der Gegenden nicht geholt, es gelten die alten"; fi
           # an empty answer of a source does not fail its step, a crash does: that is a fault in the code
           # (21.12.2026: the flight step broke for a day and still looked green)
           if [ "$XOTELO" = failure ]; then echo "::error::Der Schritt Xotelo ist abgebrochen (Protokoll des Schritts)"; fehler=1; fi

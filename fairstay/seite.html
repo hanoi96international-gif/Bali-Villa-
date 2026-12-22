@@ -196,7 +196,15 @@ h3 { letter-spacing: -.01em; }
 .gegend-text .weg { font-weight: 550; opacity: .85; margin-top: 0; font-size: 12.5px; }
 .gegend-text .treffer { justify-self: start; background: rgba(255, 255, 255, .94); color: var(--tinte); border-radius: 999px; padding: 2px 9px; margin: 3px 0 1px; font-size: 12.5px; font-weight: 700; opacity: 1; }
 #ratgeber { padding-bottom: 0; }
-.rg-karte { background: var(--flaeche); border: 1px solid var(--linie-2); border-radius: var(--r); padding: 18px 18px 16px; display: grid; gap: 12px; min-width: 0; }
+.rg-karte { background: var(--flaeche); border: 1px solid var(--linie-2); border-radius: var(--r); padding: 18px 18px 16px; display: grid; gap: 12px; min-width: 0; overflow: hidden; }
+.rg-foto { margin: -18px -18px 2px; }
+.rg-foto img { display: block; width: 100%; aspect-ratio: 16 / 7; object-fit: cover; background: var(--bg); }
+@media (max-width: 759px) { .rg-foto img { aspect-ratio: 16 / 9; } }
+.rg-foto figcaption, .foto-nachweis { font-size: 11.5px; color: var(--leise); padding: 5px 18px 0; line-height: 1.4; overflow-wrap: anywhere; }
+.foto-nachweis { padding: 4px 0 0; margin: 0; }
+.rg-foto a, .foto-nachweis a, .foto-nachweis button { color: inherit; }
+.foto-nachweis button { background: none; border: 0; padding: 0; font: inherit; text-decoration: underline; cursor: pointer; }
+.gegend .bild img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .rg-kopf small { color: var(--leise); font-size: 13px; font-weight: 650; }
 .rg-kopf h2 { margin: 2px 0 0; }
 .rg-tags { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -916,10 +924,12 @@ footer button { border: 0; background: none; color: #fff; text-decoration: under
       <div class="interessen" id="interessen-box" hidden><span class="frage" id="interessen-frage">Was ist dir wichtig?</span><div class="teile" id="interessen" role="group" aria-labelledby="interessen-frage"></div></div>
       <div class="teile" id="gegend-teile" role="group" aria-label="Teil der Insel"></div>
       <div class="gegenden" id="gegenden"></div>
+      <p class="foto-nachweis" id="gegend-fotos" hidden></p>
     </section>
 
     <section class="abschnitt" id="ratgeber" aria-labelledby="rg-titel" hidden>
       <div class="rg-karte">
+        <figure class="rg-foto" id="rg-foto" hidden><img id="rg-bild" alt="" decoding="async"><figcaption id="rg-nachweis"></figcaption></figure>
         <div class="rg-kopf"><small id="rg-teil"></small><h2 id="rg-titel"></h2></div>
         <div class="rg-tags" id="rg-tags"></div>
         <p class="rg-text" id="rg-text"></p>
@@ -1050,7 +1060,7 @@ footer button { border: 0; background: none; color: #fff; text-decoration: under
     <p id="fuss-quellen"></p>
     <p id="fuss-stand"></p>
     <p><button type="button" id="fuss-fotos"></button></p>
-    <p class="fuss-recht"><button type="button" id="fuss-impressum">Impressum</button> · <button type="button" id="fuss-datenschutz">Datenschutz</button></p>
+    <p class="fuss-recht"><button type="button" id="fuss-impressum">Impressum</button> · <button type="button" id="fuss-datenschutz">Datenschutz</button><span id="fuss-bilder-teil" hidden> · <button type="button" id="fuss-bilder">Bildnachweise</button></span></p>
   </div>
 </div></footer>
 
@@ -2254,6 +2264,8 @@ function gegendenZeigen() {
     const k = el('button', 'gegend' + (xs.length ? '' : ' leer-gegend')); k.type = 'button';
     k.setAttribute('aria-pressed', String(suche.gegend === id));
     const bild = el('div', 'bild'); bild.append(szene(id, hash(id) + 1));
+    const foto = fotoElement(id, true);
+    if (foto) bild.append(foto);
     const t = el('div', 'gegend-text');
     const treffer = wahl.length && RATGEBER[id] ? RATGEBER[id].passt.filter(i => wahl.includes(i)) : [];
     t.append(el('b', null, name), treffer.length ? el('span', 'treffer', `Passt zu: ${treffer.map(i => INTERESSE[i]).join(', ')}`) : el('span', null, text),
@@ -2265,6 +2277,13 @@ function gegendenZeigen() {
     k.append(bild, t);
     k.addEventListener('click', () => gegendWaehlen(suche.gegend === id ? '' : id, false));
     box.append(k);
+  }
+  const nachweis = $('gegend-fotos'), mitFoto = liste.filter(([id]) => FOTOS[id]);
+  nachweis.hidden = !mitFoto.length;
+  if (mitFoto.length) {
+    const b = el('button', null, 'Bildnachweise'); b.type = 'button';
+    b.addEventListener('click', () => rechtZeigen('recht-bilder'));
+    nachweis.replaceChildren(document.createTextNode(`Fotos: ${undListe([...new Set(mitFoto.map(([id]) => FOTOS[id].autor))].slice(0, 3))}${new Set(mitFoto.map(([id]) => FOTOS[id].autor)).size > 3 ? ' u. a.' : ''}, Wikimedia Commons (freie Lizenzen). `), b);
   }
   $('gegenden-text').textContent = !wahl.length
     ? `${D.gegenden.length} Gegenden, von Canggu bis Amed und Nusa Penida. Wähle, was dir wichtig ist, oder einen Teil der Insel, dann tippe eine Gegend an.`
@@ -2284,6 +2303,22 @@ const INTERESSE = { surfen: 'Surfen', baden: 'Baden', tauchen: 'Tauchen & Schnor
 const RATGEBER = Object.fromEntries(Object.entries(D.ratgeber || {}).filter(([id]) => GEGEND[id]).map(([id, [passt, monate, wann, text]]) =>
   [id, { passt: passt.filter(i => INTERESSE[i]), monate: new Set(monate.filter(m => m >= 1 && m <= 12).map(m => m - 1)), wann, text }]));
 const interessen = new Set();
+// free photos of the areas (bilder.py): copies on our own address, with author and licence
+const FOTOS = Object.fromEntries(Object.entries(D.bilder || {}).filter(([id, b]) => GEGEND[id] && /^[a-z]+$/.test(id) && b && b.autor && b.lizenz));
+function fotoElement(id, klein) {
+  if (!FOTOS[id]) return null;
+  const img = el('img');
+  img.src = `bilder/${id}.jpg`; img.alt = klein ? '' : `${FOTOS[id].titel} (${gegendName(id)})`;
+  img.loading = 'lazy'; img.decoding = 'async';
+  img.addEventListener('error', () => img.remove());
+  return img;
+}
+// "Foto: title · author · licence (link) · Wikimedia Commons (link)"
+function fotoNachweis(id, box) {
+  const b = FOTOS[id];
+  box.replaceChildren(document.createTextNode(`Foto: ${b.titel ? `${b.titel} · ` : ''}${b.autor} · `));
+  box.append(b.lizenz_url ? link(b.lizenz, b.lizenz_url) : document.createTextNode(b.lizenz), document.createTextNode(' · '), link('Wikimedia Commons', b.quelle));
+}
 const undListe = w => (w.length < 2 ? w.join('') : `${w.slice(0, -1).join(', ')} und ${w[w.length - 1]}`);
 // the areas for some interests: most matches first, then where they are strongest, else in the order of the island
 function gegendenFuer(wahl) {
@@ -2344,6 +2379,15 @@ function ratgeberZeigen() {
   const box = $('ratgeber');
   box.hidden = !g || !r;
   if (box.hidden) return;
+  const fig = $('rg-foto');
+  fig.hidden = !FOTOS[id];
+  if (FOTOS[id]) {
+    const img = $('rg-bild');
+    img.onerror = () => { fig.hidden = true; };
+    img.src = `bilder/${id}.jpg`; img.alt = `${FOTOS[id].titel} (${gegendName(id)})`;
+    if (FOTOS[id].b && FOTOS[id].h) { img.width = FOTOS[id].b; img.height = FOTOS[id].h; }
+    fotoNachweis(id, $('rg-nachweis'));
+  }
   $('rg-teil').textContent = `Ratgeber · ${g.teil}`;
   $('rg-titel').textContent = gegendName(id);
   $('rg-tags').replaceChildren(...r.passt.map(i => el('span', null, INTERESSE[i])));
@@ -3971,10 +4015,14 @@ function texteSetzen() {
     + 'Tippst du auf einen Link zu einem Anbieter, gelten dort dessen Regeln. Mehr unter „Datenschutz“ unten auf der Seite.';
   $('frage-fotos').textContent = mitFotos
     ? 'Fotos zeigen wir nur, wenn du zustimmst: Sie kommen von Tripadvisor und Google Hotels, dein Browser lädt sie direkt dort. Ohne Zustimmung zeigen wir gezeichnete Bilder der Gegend.'
-    : 'Die Rechte an den Fotos liegen bei den Gastgebern, Gästen und Buchungsseiten, nicht bei uns. Deshalb zeigen wir gezeichnete Bilder der Gegend; die Fotos siehst du mit einem Tipp beim Anbieter.';
+    : 'Die Rechte an den Fotos liegen bei den Gastgebern, Gästen und Buchungsseiten, nicht bei uns. Deshalb zeigen wir gezeichnete Bilder; die Fotos siehst du mit einem Tipp beim Anbieter.'
+      + (Object.keys(FOTOS).length ? ' Die Fotos der Gegenden stehen unter freien Lizenzen (Wikimedia Commons), Urheber und Lizenz unter „Bildnachweise“.' : '');
   $('fuss-quellen').textContent = 'Unterkünfte: Preisvergleich von Tripadvisor (über den Dienst Xotelo; Agoda, Booking.com, Expedia, Trip.com und weitere, meist ohne Steuern, wir rechnen 21 % dazu) und Google Hotels (mit Steuern). '
     + 'Flüge: Google Flights und Aviasales. ' + (D.strand_quelle ? `Strände und Karte: ${D.strand_quelle}. ` : '')
     + (D.sterne_quelle ? `Einige Hotelklassen: ${D.sterne_quelle}. ` : '')
+    + (D.sehenswert_quelle ? `Sehenswertes: ${D.sehenswert_quelle}. ` : '')
+    + (Object.keys(FOTOS).length ? 'Fotos der Gegenden: Wikimedia Commons (Bildnachweise). ' : '')
+    + (KURS ? 'Wechselkurs: Europäische Zentralbank. ' : '')
     + (D.partner.booking || D.partner.tp ? 'Partnerlinks sind gekennzeichnet; der Preis bleibt gleich.' : 'Ohne Partnerlinks: FairStay verdient an keinem Link.');
   $('fuss-stand').textContent = D.demo ? 'Beispieldaten, keine echten Preise.' : D.stand ? `Gespeicherte Preise von ${zeitText(D.stand)} (Bali-Zeit).` : '';
   $('demo-band').hidden = !D.demo;
@@ -4033,6 +4081,16 @@ function rechtZeigen(ziel) {
   if (ORTE.some(o => o.bild)) { h('Fotos'); p('Nur nach deiner Zustimmung lädt dein Browser Fotos direkt von Google und Tripadvisor; die erhalten dabei deine IP-Adresse.'); }
   h('Links zu Anbietern');
   p('Tippst du auf einen Link zu einer Buchungsseite, Airbnb, Google Maps oder einem anderen Anbieter, verlässt du FairStay. Dort gelten die Regeln des Anbieters.');
+  if (Object.keys(FOTOS).length) {
+    h('Bildnachweise', 'recht-bilder');
+    p('Die Fotos der Gegenden stammen von Wikimedia Commons und stehen unter freien Lizenzen. Sie liegen als verkleinerte Kopie auf dieser Seite; dein Browser lädt nichts von Wikimedia.');
+    const ul = el('ul', 'nachweise');
+    for (const id of Object.keys(FOTOS).sort((a, b) => gegendName(a).localeCompare(gegendName(b), 'de'))) {
+      const li = el('li'); li.append(el('b', null, `${gegendName(id)}: `));
+      const s = el('span'); fotoNachweis(id, s); li.append(s); ul.append(li);
+    }
+    box.append(ul);
+  }
   h('Deine Rechte');
   liste(['Auskunft, Berichtigung und Löschung deiner Daten', 'Einschränkung der Verarbeitung und Widerspruch', 'Beschwerde bei einer Datenschutz-Aufsichtsbehörde']);
   oeffnen($('dlg-recht'));
@@ -4041,6 +4099,8 @@ function rechtZeigen(ziel) {
 }
 $('fuss-impressum').addEventListener('click', () => rechtZeigen('recht-impressum'));
 $('fuss-datenschutz').addEventListener('click', () => rechtZeigen('recht-datenschutz'));
+$('fuss-bilder-teil').hidden = !Object.keys(FOTOS).length;
+$('fuss-bilder').addEventListener('click', () => rechtZeigen('recht-bilder'));
 
 // ---------- wiring ----------
 $('form-hotels').addEventListener('submit', e => { e.preventDefault(); suchen(); });

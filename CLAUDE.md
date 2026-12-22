@@ -8,7 +8,8 @@
   „Geschäftskonzept: Last-Minute-Unterkünfte auf Bali“ des Nutzers.
 - **Vorgabe des Nutzers (20.12.2026), gilt für alles:** „Nix verbotenes / Und es muss alles kostenlos ohne andere
   Accounts gehen“. Erlaubt sind nur GitHub (Repo, Actions, Pages) und der vorhandene Gratiszugang bei SerpApi,
-  dazu Quellen ohne Konto, deren Bedingungen das Abfragen nicht verbieten (Xotelo, OpenStreetMap/Overture).
+  dazu Quellen ohne Konto, deren Bedingungen das Abfragen nicht verbieten (Xotelo, OpenStreetMap/Overture, der
+  Referenzkurs der EZB, Fotos mit freier Lizenz von Wikimedia Commons, auf der eigenen Seite gespeichert).
   Nicht vorschlagen: neue Konten (Cloudflare, Travelpayouts, Partnerprogramme, Apify u. a.), bezahlte Dienste,
   Auslesen fremder Seiten (Airbnb, Booking.com, Google), fremde Fotos ohne geklärte Rechte.
 
@@ -26,7 +27,8 @@
 - `fairstay/fluege.py`: Bewertung von Flügen. `fairstay/flugdaten.py`: Sammler (Google Flights über SerpApi,
   Aviasales über Travelpayouts) und Plan der Flugsuchen (`planen`). `fairstay/kontingent.py`: SerpApi-Kontingent
   vor jedem Schritt mit Suchen lesen und bis zur Erneuerung verteilen. `fairstay/kurs.py`: Referenzkurs
-  Euro–Rupiah der EZB (einmal am Tag, `daten/kurs.json`).
+  Euro–Rupiah der EZB (einmal am Tag, `daten/kurs.json`). `fairstay/bilder.py`: freie Fotos der Gegenden
+  (Wikipedia-Hauptbild, Lizenz geprüft, einmal im Monat, `daten/bilder/` und `daten/bilder.json`).
 - `fairstay/seite.py`: die Website (eine statische Seite, Daten als JSON, Text nur per textContent; „<“ im JSON
   als \u003c). Vorlage `fairstay/seite.html`; `fairstay/bewertung.js` (modell.py in JS, für Live-Preise) und
   `fairstay/links.js` (Links mit Daten und Gästen) werden eingefügt und dürfen kein „</“ enthalten.

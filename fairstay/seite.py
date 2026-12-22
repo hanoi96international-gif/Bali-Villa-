@@ -339,7 +339,8 @@ def bauen(ergebnisse: list[Ergebnis], stand: datetime, demo: bool, booking_aid: 
           strand_quelle: str = "", kueste: list | None = None, unterkuenfte: dict[str, Unterkunft] | None = None,
           paare: dict[str, str] | None = None, live_url: str = "", impressum: str = "",
           adresse: str = "", saison: list | None = None, sterne_quelle: str = "",
-          sehenswert: tuple[list, str] | None = None, kurs: dict | None = None) -> str:
+          sehenswert: tuple[list, str] | None = None, kurs: dict | None = None,
+          bilder: dict[str, dict] | None = None) -> str:
     """The page. `unterkuenfte` (all known properties, after the corrections of the run) widens the catalog
     for the live search; without it the catalog holds the properties of `ergebnisse`."""
     if unterkuenfte is None:
@@ -393,6 +394,8 @@ def bauen(ergebnisse: list[Ergebnis], stand: datetime, demo: bool, booking_aid: 
         "sehenswert_quelle": (sehenswert or ([], ""))[1],
         # rupiah per euro (kurs.laden), for the costs of the trip plan; None: euros only
         "kurs": kurs,
+        # free photos of the areas in the folder bilder/ next to the page, with their credit (bilder.laden)
+        "bilder": {g: b for g, b in (bilder or {}).items() if g in gegenden},
         "kueste": kueste or [],  # land rings [[lat, lon], ...] for the map
         "rahmen": list(KARTE),
         "alarm": adresse,  # base of alarm.xml and alarm/<area>.xml; empty: no feeds
