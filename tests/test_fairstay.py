@@ -357,6 +357,12 @@ def test_webseite_daten_und_sicherheit():
     gg = {g[0]: g for g in daten["gegenden"]}
     assert len(gg) >= 35 and all(len(g) == 5 and g[3] and len(g[4]) == 2 for g in gg.values())
     assert gg["ubud"][4] == [-8.507, 115.263]
+    # the guide for every area: interests from the fixed list, best months, a hint and a text
+    assert daten["interessen"][0] == "surfen" and set(daten["ratgeber"]) == set(gg)
+    for passt, monate, wann, text in daten["ratgeber"].values():
+        assert passt and set(passt) <= set(daten["interessen"]) and len(set(passt)) == len(passt)
+        assert monate and all(1 <= m <= 12 for m in monate) and len(wann) > 30 and len(text) > 60
+    assert daten["ratgeber"]["kintamani"][1] == [5, 6, 7, 8, 9] and "surfen" in daten["ratgeber"]["uluwatu"][0]
     ort = next(o for o in daten["orte"] if o["id"] == "v99")
     assert ort["name"] == villa.name and ort["sz"] == 2 and ort["pool"] == "eigener" and ort["seg"] == "villa"
     a = _seiten_angebote(daten)["v99"]
@@ -601,3 +607,16 @@ def test_lage_klaeren():
     assert modell.lage_klaeren(u("Kumbara Oasis Lombok", "kuta", -7.0, 110.0)) is None
     # a stay without a point stays
     assert modell.lage_klaeren(u("Gili Villa", "canggu", None, None)).gegend == "canggu"
+
+
+def test_ratgeber_fuer_jede_gegend():
+    from fairstay import gegenden
+    assert set(gegenden.RATGEBER) == set(gegenden.NACH_ID)
+    for id, r in gegenden.RATGEBER.items():
+        assert r.passt and set(r.passt) <= set(gegenden.INTERESSEN), id
+        assert r.monate == tuple(sorted(set(r.monate))) and all(1 <= m <= 12 for m in r.monate), id
+        # plain text for textContent, short enough for a card
+        for s in (r.wann, r.text):
+            assert "<" not in s and "\n" not in s and len(s) <= 320, id
+    # every interest leads somewhere
+    assert {i for r in gegenden.RATGEBER.values() for i in r.passt} == set(gegenden.INTERESSEN)

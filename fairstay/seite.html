@@ -190,6 +190,34 @@ h3 { letter-spacing: -.01em; }
 .teile button[aria-pressed="true"] { background: var(--marke); border-color: var(--marke); color: #fff; }
 .teile button small { font-weight: 500; opacity: .75; margin-left: 4px; }
 @media (min-width: 760px) { .teile { margin: 0 0 14px; padding: 2px 0; flex-wrap: wrap; } }
+.interessen { margin: 0 0 6px; }
+.interessen .frage { display: block; font-size: 13px; font-weight: 700; color: var(--leise); margin: 0 0 6px; }
+.interessen .teile button[aria-pressed="true"] { background: var(--tinte); border-color: var(--tinte); }
+.gegend-text .weg { font-weight: 550; opacity: .85; margin-top: 0; font-size: 12.5px; }
+.gegend-text .treffer { justify-self: start; background: rgba(255, 255, 255, .94); color: var(--tinte); border-radius: 999px; padding: 2px 9px; margin: 3px 0 1px; font-size: 12.5px; font-weight: 700; opacity: 1; }
+#ratgeber { padding-bottom: 0; }
+.rg-karte { background: var(--flaeche); border: 1px solid var(--linie-2); border-radius: var(--r); padding: 18px 18px 16px; display: grid; gap: 12px; min-width: 0; }
+.rg-kopf small { color: var(--leise); font-size: 13px; font-weight: 650; }
+.rg-kopf h2 { margin: 2px 0 0; }
+.rg-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.rg-tags span { background: var(--bg); border-radius: 999px; padding: 5px 11px; font-size: 13.5px; font-weight: 650; }
+.rg-text { margin: 0; font-size: 15px; line-height: 1.5; }
+.rg-fakten { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 10px 18px; }
+.rg-fakt { display: flex; gap: 10px; align-items: flex-start; min-width: 0; }
+.rg-fakt > .i { flex: none; width: 20px; height: 20px; margin-top: 2px; color: var(--primaer); }
+.rg-fakt div { display: grid; gap: 2px; min-width: 0; }
+.rg-fakt b { font-size: 14px; }
+.rg-fakt span { font-size: 14px; color: var(--leise); line-height: 1.4; overflow-wrap: anywhere; }
+.rg-fakt.warn > .i { color: #b4690e; }
+.rg-monate { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; }
+.rg-monate span { text-align: center; font-size: 11.5px; padding: 6px 0; border-radius: 6px; background: var(--bg); color: var(--leise); min-width: 0; overflow: hidden; }
+.rg-monate span.gut { background: #dff2e4; color: #1d5b33; font-weight: 700; }
+.rg-monate span.drin { outline: 2px solid var(--marke); outline-offset: -2px; }
+.rg-links { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 14px; }
+.rg-links a, .rg-links button { display: inline-flex; align-items: center; gap: 5px; background: none; border: 0; padding: 0; font: inherit; color: var(--primaer); font-weight: 650; text-decoration: none; cursor: pointer; }
+.rg-links svg.i { width: 14px; height: 14px; }
+.s-zeit { display: flex; gap: 6px; align-items: flex-start; color: #8a5208; font-size: 13px; margin-top: 6px; }
+.s-zeit .i { flex: none; width: 16px; height: 16px; margin-top: 1px; }
 .gegend.leer-gegend::after { background: linear-gradient(180deg, rgba(0, 0, 0, .1) 0%, rgba(4, 18, 28, .8) 100%); }
 
 /* ---------- results ---------- */
@@ -858,8 +886,20 @@ footer button { border: 0; background: none; color: #fff; text-decoration: under
 
     <section class="abschnitt" id="gegenden-abschnitt" aria-labelledby="gegenden-titel">
       <div class="kopfzeile"><div><h2 id="gegenden-titel">Wohin auf Bali?</h2><p id="gegenden-text">Jede Gegend ist anders. Tippe an, um nur dort zu suchen.</p></div></div>
+      <div class="interessen" id="interessen-box" hidden><span class="frage" id="interessen-frage">Was ist dir wichtig?</span><div class="teile" id="interessen" role="group" aria-labelledby="interessen-frage"></div></div>
       <div class="teile" id="gegend-teile" role="group" aria-label="Teil der Insel"></div>
       <div class="gegenden" id="gegenden"></div>
+    </section>
+
+    <section class="abschnitt" id="ratgeber" aria-labelledby="rg-titel" hidden>
+      <div class="rg-karte">
+        <div class="rg-kopf"><small id="rg-teil"></small><h2 id="rg-titel"></h2></div>
+        <div class="rg-tags" id="rg-tags"></div>
+        <p class="rg-text" id="rg-text"></p>
+        <div class="rg-fakten" id="rg-fakten"></div>
+        <div class="rg-monate" id="rg-monate"></div>
+        <div class="rg-links" id="rg-links"></div>
+      </div>
     </section>
 
     <section class="abschnitt" id="ergebnisse" aria-labelledby="erg-titel">
@@ -2166,16 +2206,19 @@ function gegendenZeigen() {
   const zahl = new Map();
   for (const o of ORTE) zahl.set(o.gegend, (zahl.get(o.gegend) || 0) + 1);
   if (!teilGewaehlt || !TEILE.includes(teilGewaehlt)) teilGewaehlt = suche.gegend && GEGEND[suche.gegend] ? GEGEND[suche.gegend].teil : TEILE[0];
+  const wahl = [...interessen];
+  interessenZeigen();
   for (const teil of TEILE) {
     const b = el('button', null, teil); b.type = 'button';
     const anzahl = D.gegenden.filter(g => (g[3] || 'Weitere') === teil).reduce((s, g) => s + (zahl.get(g[0]) || 0), 0);
     if (anzahl) b.append(el('small', null, anzahl.toLocaleString('de-DE')));
-    b.setAttribute('aria-pressed', String(teil === teilGewaehlt));
-    b.addEventListener('click', () => { teilGewaehlt = teil; gegendenZeigen(); });
+    b.setAttribute('aria-pressed', String(!wahl.length && teil === teilGewaehlt));
+    b.addEventListener('click', () => { teilGewaehlt = teil; interessen.clear(); gegendenZeigen(); });
     teile.append(b);
   }
-  for (const [id, name, text, teil] of D.gegenden) {
-    if ((teil || 'Weitere') !== teilGewaehlt) continue;
+  let liste = D.gegenden.filter(g => (g[3] || 'Weitere') === teilGewaehlt);
+  if (wahl.length) liste = gegendenFuer(wahl);
+  for (const [id, name, text] of liste) {
     const xs = kandidaten(true, id);
     const preise = [];
     for (const x of xs) { const i = gespeichert(x.nr); if (i && i.gesamt != null && i.art !== 'ausgebucht') preise.push(i.gesamt / n / (i.zimmer || 1)); }
@@ -2183,21 +2226,136 @@ function gegendenZeigen() {
     k.setAttribute('aria-pressed', String(suche.gegend === id));
     const bild = el('div', 'bild'); bild.append(szene(id, hash(id) + 1));
     const t = el('div', 'gegend-text');
-    t.append(el('b', null, name), el('span', null, text), el('small', null, xs.length
-      ? `${mehrzahl(xs.length, 'Unterkunft', 'Unterkünfte')}${preise.length ? ` · ab ${euro(Math.min(...preise))} pro Nacht` : ''}`
-      : 'Unterkünfte folgen mit der nächsten Abfrage'));
+    const treffer = wahl.length && RATGEBER[id] ? RATGEBER[id].passt.filter(i => wahl.includes(i)) : [];
+    t.append(el('b', null, name), treffer.length ? el('span', 'treffer', `Passt zu: ${treffer.map(i => INTERESSE[i]).join(', ')}`) : el('span', null, text),
+      el('small', null, xs.length
+        ? `${mehrzahl(xs.length, 'Unterkunft', 'Unterkünfte')}${preise.length ? ` · ab ${euro(Math.min(...preise))} pro Nacht` : ''}`
+        : 'Unterkünfte folgen mit der nächsten Abfrage'));
+    const weg = vomFlughafen(id, true);
+    if (weg) t.append(el('small', 'weg', weg));
     k.append(bild, t);
     k.addEventListener('click', () => gegendWaehlen(suche.gegend === id ? '' : id, false));
     box.append(k);
   }
-  $('gegenden-text').textContent = `${D.gegenden.length} Gegenden, von Canggu bis Amed und Nusa Penida. Wähle einen Teil der Insel, dann tippe eine Gegend an.`;
+  $('gegenden-text').textContent = !wahl.length
+    ? `${D.gegenden.length} Gegenden, von Canggu bis Amed und Nusa Penida. Wähle, was dir wichtig ist, oder einen Teil der Insel, dann tippe eine Gegend an.`
+    : ganzText(wahl, liste);
 }
 function gegendWaehlen(id, ohneScroll) {
   suche.gegend = id;
   $('h-gegend').value = id;
   filter.gewaehlt = -1;
   suchen(true);
-  if (!ohneScroll) $('ergebnisse').scrollIntoView({ block: 'start' });
+  if (!ohneScroll) ($('ratgeber').hidden ? $('ergebnisse') : $('ratgeber')).scrollIntoView({ block: 'start' });
+}
+
+// ---------- the guide per area: who it suits, when to go, how far from the airport ----------
+const INTERESSE = { surfen: 'Surfen', baden: 'Baden', tauchen: 'Tauchen & Schnorcheln', familie: 'Familien', ruhe: 'Ruhe',
+  nachtleben: 'Nachtleben', essen: 'Cafés & Restaurants', kultur: 'Kultur', natur: 'Natur & Wandern' };
+const RATGEBER = Object.fromEntries(Object.entries(D.ratgeber || {}).filter(([id]) => GEGEND[id]).map(([id, [passt, monate, wann, text]]) =>
+  [id, { passt: passt.filter(i => INTERESSE[i]), monate: new Set(monate.filter(m => m >= 1 && m <= 12).map(m => m - 1)), wann, text }]));
+const interessen = new Set();
+const undListe = w => (w.length < 2 ? w.join('') : `${w.slice(0, -1).join(', ')} und ${w[w.length - 1]}`);
+// the areas for some interests: most matches first, then where they are strongest, else in the order of the island
+function gegendenFuer(wahl) {
+  const treffer = id => (RATGEBER[id] ? wahl.filter(i => RATGEBER[id].passt.includes(i)).length : 0);
+  const staerke = id => wahl.reduce((s, i) => { const k = RATGEBER[id].passt.indexOf(i); return s + (k < 0 ? 0 : 3 - Math.min(k, 2)); }, 0);
+  return D.gegenden.filter(g => treffer(g[0])).sort((a, b) => treffer(b[0]) - treffer(a[0]) || staerke(b[0]) - staerke(a[0]));
+}
+// how many areas suit every interest chosen, and how many some of them
+function ganzText(wahl, liste) {
+  const alle = liste.filter(([id]) => wahl.every(i => RATGEBER[id].passt.includes(i))).length;
+  const worte = undListe(wahl.map(i => INTERESSE[i]));
+  if (wahl.length === 1) return `${mehrzahl(alle, 'Gegend passt', 'Gegenden passen')} zu ${worte}, die passendsten zuerst.`;
+  if (!alle) return `Keine Gegend passt zu ${worte} zugleich; hier ${mehrzahl(liste.length, 'Gegend', 'Gegenden')} mit einem Teil davon, die meisten Treffer zuerst.`;
+  return `${mehrzahl(alle, 'Gegend passt', 'Gegenden passen')} zu ${worte} zugleich${liste.length > alle ? `, danach ${liste.length - alle} mit einem Teil davon` : ''}.`;
+}
+function interessenZeigen() {
+  const box = $('interessen');
+  $('interessen-box').hidden = !Object.keys(RATGEBER).length;
+  box.replaceChildren();
+  for (const [i, wort] of Object.entries(INTERESSE)) {
+    const b = el('button', null, wort); b.type = 'button';
+    b.setAttribute('aria-pressed', String(interessen.has(i)));
+    b.addEventListener('click', () => { if (interessen.has(i)) interessen.delete(i); else interessen.add(i); gegendenZeigen(); });
+    box.append(b);
+  }
+}
+// months as words, runs as a span ("April bis Oktober"), also across the new year
+function monateText(set) {
+  if (set.size === 12) return 'das ganze Jahr';
+  const teile = [];
+  for (let m = 0; m < 12; m++) {
+    if (!set.has(m) || set.has((m + 11) % 12)) continue;
+    let e = m;
+    while (set.has((e + 1) % 12)) e = (e + 1) % 12;
+    teile.push(e === m ? MONAT_LANG[m] : `${MONAT_LANG[m]} bis ${MONAT_LANG[e]}`);
+  }
+  return undListe(teile);
+}
+// the months the nights fall in
+function nachtMonate(an, ab) {
+  const s = new Set();
+  if (istTag(an) && istTag(ab)) for (let d = an, i = 0; d < ab && i < 400; d = plusTage(d, 1), i++) s.add(datum(d).getUTCMonth());
+  return s;
+}
+// the way from the airport: minutes by car, for the islands the car to Sanur and the boat
+function vomFlughafen(id, kurz) {
+  const g = GEGEND[id];
+  if (!g || !g.mitte) return '';
+  if (aufInsel(id)) {
+    const hafen = dauerText(autoFahrt(FLUGHAFEN, HAFEN_SANUR).min);
+    return kurz ? `Boot ab Sanur (${hafen} zum Hafen)` : `Mit Fahrer ca. ${hafen} zum Hafen Sanur, dann Schnellboot (ca. 30 bis 45 Minuten)`;
+  }
+  const min = dauerText(autoFahrt(FLUGHAFEN, g.mitte).min);
+  return kurz ? `ca. ${min} vom Flughafen` : `Mit Fahrer ca. ${min}, je nach Verkehr`;
+}
+function ratgeberZeigen() {
+  const id = suche.gegend, g = GEGEND[id], r = RATGEBER[id];
+  const box = $('ratgeber');
+  box.hidden = !g || !r;
+  if (box.hidden) return;
+  $('rg-teil').textContent = `Ratgeber · ${g.teil}`;
+  $('rg-titel').textContent = gegendName(id);
+  $('rg-tags').replaceChildren(...r.passt.map(i => el('span', null, INTERESSE[i])));
+  $('rg-text').textContent = r.text;
+  const fakten = $('rg-fakten');
+  fakten.replaceChildren();
+  const fakt = (sym, titel, text, cls) => { const d = el('div', 'rg-fakt' + (cls ? ` ${cls}` : '')); const t = el('div'); t.append(el('b', null, titel), el('span', null, text)); d.append(icon(sym), t); fakten.append(d); };
+  const weg = vomFlughafen(id, false);
+  if (weg) fakt(aufInsel(id) ? 'boot' : 'auto', 'Vom Flughafen', `${weg} (Richtwert)`);
+  fakt('kal', `Beste Reisezeit: ${monateText(r.monate)}`, r.wann);
+  const reise = nachtMonate(suche.an, suche.ab), draussen = [...reise].filter(m => !r.monate.has(m));
+  if (reise.size) {
+    if (!draussen.length) fakt('check', 'Deine Reisedaten', `${spanne(suche.an, suche.ab)} liegt in der besten Zeit.`);
+    else fakt('warn', 'Deine Reisedaten', `${undListe(draussen.map(m => MONAT_LANG[m]))} ${draussen.length > 1 ? 'liegen' : 'liegt'} außerhalb der besten Zeit. ${MONATE_BALI[draussen[0]][1]}`, 'warn');
+  }
+  const n = naechte(), xs = kandidaten(true, id), preise = [];
+  for (const x of xs) { const i = gespeichert(x.nr); if (i && i.gesamt != null && i.art !== 'ausgebucht') preise.push(i.gesamt / n / (i.zimmer || 1)); }
+  if (xs.length) {
+    preise.sort((a, b) => a - b);
+    const mitte = preise.length >= 5 ? preise[Math.floor(preise.length / 2)] : null;
+    fakt('bett', `${mehrzahl(xs.length, 'Unterkunft', 'Unterkünfte')} für deine Gäste`,
+      mitte ? `Die Hälfte kostet weniger als ${euro(mitte)} pro Nacht und Zimmer (gesehene Preise mit Steuern), die günstigste ${euro(preise[0])}.` : 'Preise stehen in der Liste darunter.');
+    const amStrand = xs.filter(x => x.o.strand != null && x.o.strand <= 10).length;
+    if (xs.some(x => x.o.strand != null)) fakt('strand', 'Strand', amStrand ? `${amStrand} von ${xs.length} bis etwa 10 Minuten zu Fuß zum Strand.` : 'Keine der Unterkünfte liegt zu Fuß am Strand.');
+  }
+  const monate = $('rg-monate');
+  monate.replaceChildren();
+  monate.setAttribute('role', 'img');
+  monate.setAttribute('aria-label', `Beste Reisezeit: ${monateText(r.monate)}`);
+  for (let m = 0; m < 12; m++) monate.append(el('span', [r.monate.has(m) ? 'gut' : '', reise.has(m) ? 'drin' : ''].filter(Boolean).join(' '), MONAT_K[m].replace('.', '').slice(0, 3)));
+  const links = $('rg-links'), ort = `${ortKurz(id)}, Bali`;
+  links.replaceChildren();
+  const raus = (text, href) => { const a = link('', href); a.append(document.createTextNode(text), icon('raus')); links.append(a); };
+  if (SEHENSWERT.length) {
+    const b = el('button', null, 'Sehenswertes in der Nähe'); b.type = 'button';
+    b.addEventListener('click', () => $('sehenswert').scrollIntoView({ block: 'start' }));
+    links.append(b);
+  }
+  raus('Route vom Flughafen', L.mapsRoute(FLUGHAFEN, aufInsel(id) ? HAFEN_SANUR : g.mitte));
+  raus('Restaurants', L.mapsSuche(`Restaurants ${ort}`));
+  raus('Touren und Ausflüge', L.touren(ort));
 }
 
 function vertrauenZeigen() {
@@ -2232,6 +2390,7 @@ function zeichnen() {
   const n = naechte();
   $('erg-titel').textContent = suche.gegend ? `Unterkünfte in ${gegendName(suche.gegend)}` : 'Alle Unterkünfte';
   alarmZeigen();
+  ratgeberZeigen();
   sehenswertZeigen();
   $('h-zusammenfassung').textContent = `${mehrzahl(liste.length, 'Unterkunft', 'Unterkünfte')} · ${spanne(suche.an, suche.ab)} (${nachtWort(n)}) · ${gaesteKurz()}`
     + (ausgebucht ? ` · ${ausgebucht} ausgebucht` : '');
@@ -3147,11 +3306,15 @@ function dauerText(min) {
 }
 // road about 1.4 times the straight line at about 30 km/h with traffic; a private driver about 8 € + 0.45 € per km,
 // a bigger car from 5 people; fast boats from Sanur about 12 € per person
+function autoFahrt(p, q, faktor = 1) {
+  const km = luftKm(p, q) * 1.4;
+  return { min: 13 + km * 1.9, preis: (8 + 0.45 * km) * faktor };
+}
 function fahrt(von, nach, leute) {
   const a = ortPunkt(von), b = ortPunkt(nach);
   if (!a || !b || von === nach) return null;
   const faktor = leute <= 4 ? 1 : leute <= 9 ? 1.6 : Math.ceil(leute / 9) * 1.6;
-  const auto = (p, q) => { const km = luftKm(p, q) * 1.4; return { min: 13 + km * 1.9, preis: (8 + 0.45 * km) * faktor }; };
+  const auto = (p, q) => autoFahrt(p, q, faktor);
   if (aufInsel(von) && aufInsel(nach)) {
     if ([von, nach].includes('lembongan') && [von, nach].includes('ceningan'))
       return { art: 'auto', preis: 0, text: 'Über die Brücke zwischen Lembongan und Ceningan, mit Roller oder zu Fuß', karte: '' };
@@ -3277,6 +3440,10 @@ function schrittElement(x) {
     kopf(`${spanne(a.an, a.ab)} · ${nachtWort(tageZwischen(a.an, a.ab))}`);
     titel(a.name);
     text(`${a.gegend ? gegendName(a.gegend) : 'Bali'}${a.art ? ` · ${ART[a.art]}` : ''} · ${gastText(a)}`);
+    const rg = RATGEBER[a.gegend];
+    if (rg && [...nachtMonate(a.an, a.ab)].some(m => !rg.monate.has(m))) {
+      const z = el('div', 's-zeit'); z.append(icon('warn'), el('span', null, `Außerhalb der besten Zeit (${monateText(rg.monate)}). ${rg.wann}`)); k.append(z);
+    }
     const p = el('div', 's-preis');
     if (a.preis) p.append(document.createTextNode(`${a.ca ? 'ca. ' : ''}${euro(a.preis)} `), el('small', null, `${a.wo ? `bei ${seiteName(a.wo)}, ` : ''}${a.ca ? 'Richtwert' : 'zuletzt gesehen'}, mit Steuern`));
     else p.append(el('small', null, 'Den Preis zeigt der Anbieter.'));

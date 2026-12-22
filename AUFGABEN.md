@@ -89,8 +89,10 @@ Konto wie Xotelo und OpenStreetMap).
   OpenStreetMap (einmal im Monat), Liste der Insel und je Gegend mit Knöpfen je Art, „In der Nähe“ in der
   Detailansicht (Route von der Unterkunft, Punkte auf der kleinen Karte) und im Reiseplan; Wikipedia und Touren
   verlinkt. Strände stehen schon an jeder Unterkunft (Gehminuten).
-- [ ] 16. Ratgeber je Gegend: für wen sie passt (Surfen, Familie, Ruhe, Nachtleben), Fahrzeit vom Flughafen,
-  beste Monate.
+- [x] 16. Ratgeber je Gegend: für wen sie passt (Surfen, Familie, Ruhe, Nachtleben), Fahrzeit vom Flughafen,
+  beste Monate. *Erledigt:* alle 37 Gegenden mit neun Interessen, besten Monaten und Hinweisen; Finder „Was ist
+  dir wichtig?“, Fahrzeit auf jeder Kachel, Ratgeber-Karte über den Unterkünften (mit mittlerem Preis und
+  Strandnähe aus den eigenen Daten), Hinweis im Reiseplan.
 - [ ] 17. Reiseplan drucken oder als PDF speichern, Packliste, Kosten vor Ort auch in Rupiah (Referenzkurs der EZB,
   frei).
 

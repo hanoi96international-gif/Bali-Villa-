@@ -20,7 +20,7 @@ from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from . import fluege as fl
-from .gegenden import GEGENDEN, NACH_ID, REIHE
+from .gegenden import GEGENDEN, INTERESSEN, NACH_ID, RATGEBER, REIHE
 from .strand import KARTE
 from .modell import (AUSREISSER, BESTAETIGT, BESTAETIGT_BAND, EIGENABSCHLAG_TOP, FAIR_BAND, GEGEND_NAMEN,
                      KORREKTUR_GRENZE, MAX_BILLIGER, MAX_VERGLEICHE, MIN_BEWERTUNGEN, MIN_HISTORIE, MIN_VERGLEICHE,
@@ -368,6 +368,10 @@ def bauen(ergebnisse: list[Ergebnis], stand: datetime, demo: bool, booking_aid: 
         "gegenden": [[g, GEGEND_NAMEN.get(g, g.title()), GEGEND_TEXT.get(g, ""), GEGEND_TEIL.get(g, ""),
                       [round(x, 3) for x in NACH_ID[g].mitte] if g in NACH_ID else None]
                      for g in gegenden],
+        # the guide per area (gegenden.RATGEBER): interests, best months, when to go, what to know
+        "interessen": list(INTERESSEN),
+        "ratgeber": {g: [list(RATGEBER[g].passt), list(RATGEBER[g].monate), RATGEBER[g].wann, RATGEBER[g].text]
+                     for g in gegenden if g in RATGEBER},
         "orte": k.orte,
         "angebote": angebote,
         "hinweise": hinweise,

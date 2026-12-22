@@ -263,6 +263,20 @@ eigenem Kalender und Karte.
   der Reiter den Stand des gewählten Flughafens (Zeile über der Überschrift, Kalender, Tabelle, Termine: „Gesehen
   …“), ab 2 Tagen mit dem Hinweis, dass sich die Preise seitdem geändert haben können.
 
+- **Ratgeber je Gegend** (`gegenden.RATGEBER`, von Hand geschrieben): für jede der 37 Gegenden, wem sie passt
+  (aus neun Interessen: Surfen, Baden, Tauchen & Schnorcheln, Familien, Ruhe, Nachtleben, Cafés & Restaurants,
+  Kultur, Natur & Wandern), die besten Monate mit einem Satz dazu (Wellen an der Westküste in der Trockenzeit,
+  Riffwellen vor Sanur eher in der Regenzeit, Berge mit klarer Sicht Mai bis September, Mola Mola vor Nusa Penida
+  meist Juli bis Oktober …) und zwei Sätze, was man wissen sollte (Treppen in Uluwatu, Verkehr in Canggu,
+  schlechte Straßen auf Nusa Penida). Über den Gegenden fragt die Seite „Was ist dir wichtig?“ (mehrere
+  Knöpfe): dann stehen die Gegenden aus allen Teilen der Insel da, die zu allem passen zuerst, und jede Kachel
+  sagt, wozu sie passt. Jede Kachel nennt die Fahrzeit vom Flughafen (derselbe Richtwert wie im Reiseplan; für
+  die Inseln Fahrer bis Sanur und Boot). Ist eine Gegend gewählt, steht über den Unterkünften eine Karte mit
+  den Interessen, dem Text, der Fahrzeit, der besten Reisezeit (zwölf Monate, die Monate der Reise umrandet,
+  mit Hinweis, wenn die Reise außerhalb liegt), der Zahl der passenden Unterkünfte mit dem mittleren Preis
+  (aus den gesehenen Preisen für die Gäste und Daten) und wie viele bis 10 Minuten zum Strand haben, dazu
+  Links zu Sehenswertem, Route, Restaurants und Touren. Im Reiseplan bekommt ein Aufenthalt außerhalb der besten
+  Monate seiner Gegend einen Hinweis.
 - **Sehenswertes** (`fairstay/sehenswert.py`, unter den Ergebnissen): Tempel, Wasserfälle, Aussichtspunkte,
   Museen, Märkte, Freizeitparks, Natur und Geschichte aus **OpenStreetMap** (Overpass, einmal im Monat, Befehl
   `python -m fairstay sehenswert`, `daten/sehenswert.json`; © OpenStreetMap-Mitwirkende, ODbL, unter der Liste
