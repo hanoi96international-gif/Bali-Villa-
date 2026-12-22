@@ -311,6 +311,13 @@ jobs:
           # the page's public address on GitHub Pages, for the absolute links of the price alarm feeds
           # (the repository variable FAIRSTAY_ADRESSE may name another one, e.g. an own domain)
           export FAIRSTAY_ADRESSE="${FAIRSTAY_ADRESSE:-https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/}"
+          # a run that started before a change of the code builds the page with the newest code: else its
+          # page would replace the newer one of the push (22.12.2026, 16:11: the refresh put the old page back)
+          if [ "$GITHUB_EVENT_NAME" != push ] && git fetch -q --depth 1 origin "$GITHUB_REF_NAME" \
+             && ! git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- fairstay kuratiert.json; then
+            echo "Neuer Code seit dem Start des Laufs: die Seite wird mit ihm gebaut"
+            git checkout FETCH_HEAD -- fairstay kuratiert.json
+          fi
           python -m fairstay seite --db daten/fairstay.sqlite --ausgabe daten/seite --straende daten/straende.json --getrennt
 
       - name: Seite für GitHub Pages bereitstellen
