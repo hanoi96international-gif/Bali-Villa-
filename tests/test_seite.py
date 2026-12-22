@@ -283,3 +283,19 @@ def test_seite_mit_eigener_datendatei(tmp_path):
     _bewerten_und_bauen(s, tmp_path / "pages", demo_daten=True)
     s.close()
     assert not (tmp_path / "pages" / "daten.json").exists()
+
+
+def test_familien_und_fruehstueck_aus_beiden_quellen():
+    from fairstay import serpapi
+    daten = json.loads((WURZEL / "tests" / "fixtures" / "serpapi-villa-canggu.json").read_text())
+    props = daten["properties"]
+    kinder = [p for p in props if "Kid-friendly" in (p.get("amenities") or [])]
+    assert kinder and all(serpapi.unterkunft_aus(p, "canggu").kinderfreundlich for p in kinder)
+    assert not any(serpapi.unterkunft_aus(p, "canggu").kinderfreundlich for p in props if p not in kinder)
+    # a TripAdvisor entry stands for its Google pair and takes over what only Google says
+    ta = Unterkunft(id="ta-g1-d2", name="Villa Sari", gegend="canggu", art="villa", schlafzimmer=2, quelle="g1-d2")
+    g = Unterkunft(id="g-villa-sari", name="Villa Sari", gegend="canggu", art="villa", schlafzimmer=2,
+                   fruehstueck=True, kinderfreundlich=True)
+    o = seite.katalog({ta.id: ta, g.id: g}, [], {ta.id: g.id}).orte
+    eintrag = next(x for x in o if x["id"] == ta.id)
+    assert eintrag["fr"] is True and eintrag["kf"] is True

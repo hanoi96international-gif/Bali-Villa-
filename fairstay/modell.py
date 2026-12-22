@@ -173,6 +173,7 @@ class Unterkunft:
     bewertung: float | None = None  # guest rating 0-10
     anzahl_bewertungen: int = 0
     fruehstueck: bool = False
+    kinderfreundlich: bool = False  # "Kid-friendly" at Google Hotels (TripAdvisor's list has no such label)
     personal: bool = False  # staff, chef or butler
     blick: bool = False  # sea, rice field or jungle view
     luxus: bool = False  # design or resort level: 5-star hotels, villas only after a check (kuratiert.json)

@@ -111,8 +111,12 @@ Konto wie Xotelo und OpenStreetMap).
 - [x] 20. Barrierefreiheit: Prüfung mit axe/Lighthouse, Tastatur, Kontraste, Texte für Screenreader. *Erledigt:*
   axe (WCAG 2.1 AA und Best Practice) ohne Befund auf Start, Gegend, Detail, Kalender, Gäste, Filter, Flüge und
   Reise; Lighthouse Barrierefreiheit 96 → 100 (README „Website“).
-- [ ] 21. Filter und Sortierung: Art, Bewertung ab, Frühstück, für Familien, nach Strandnähe; die Standarddaten
-  nicht fest auf Weihnachten.
+- [x] 21. Filter und Sortierung: Art, Bewertung ab, Frühstück, für Familien, nach Strandnähe; die Standarddaten
+  nicht fest auf Weihnachten. *Erledigt:* Bewertung ab 4,0/4,5/4,8, „Für Familien“ (Googles „Kid-friendly“, neu
+  `Unterkunft.kinderfreundlich`, oder ganze Villa ab 2 Schlafzimmern), Frühstück und Kinder auch vom Google-Partner
+  einer Tripadvisor-Unterkunft; Art, Strand und Sortierung gab es schon. Die letzte Suche (Daten, Gäste, Flug)
+  bleibt im Browser, ein Link mit Suche geht vor. **[Daten]** Wie viele Unterkünfte „kf“ tragen, zeigt sich erst
+  mit neuen Google-Antworten.
 
 ### Reichweite und Betrieb
 

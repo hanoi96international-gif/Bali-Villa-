@@ -1126,11 +1126,12 @@ footer button { border: 0; background: none; color: #fff; text-decoration: under
   <div class="dlg-kopf"><h2 id="dlg-filter-titel">Filter</h2><button type="button" class="zu" aria-label="Schließen" data-zu><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
   <div class="dlg-inhalt">
     <div class="gruppe"><b>Preis pro Nacht</b><div class="chips" id="h-budget" role="group" aria-label="Budget pro Nacht"></div></div>
+    <div class="gruppe"><b>Bewertung der Gäste</b><div class="chips" id="h-note" role="group" aria-label="Bewertung mindestens"></div><small class="gruppe-hinweis">Von 5, nur mit mindestens 10 Bewertungen.</small></div>
     <div class="gruppe"><b>Weg zum Strand</b><div class="chips" id="h-strand" role="group" aria-label="Weg zum Strand"></div></div>
     <div class="gruppe"><b>Schlafzimmer</b><div class="chips" id="h-sz" role="group" aria-label="Schlafzimmer mindestens"></div><small class="gruppe-hinweis">Nur ganze Villen mit bekannter Größe. Für mehrere Hotelzimmer oben Gäste und Zimmer wählen.</small></div>
     <div class="gruppe">
       <label class="schalter"><span>Nur gute Preise<small>Top-Deal, sehr guter und guter Preis</small></span><input type="checkbox" id="h-gute"></label>
-      <label class="schalter"><span>Sehr gut bewertet<small>4,5 von 5 und mehr, ab 10 Bewertungen</small></span><input type="checkbox" id="h-top-note"></label>
+      <label class="schalter"><span>Für Familien<small>Kinderfreundlich laut Google Hotels, oder eine ganze Villa ab 2 Schlafzimmern</small></span><input type="checkbox" id="h-familie"></label>
       <label class="schalter"><span>Frühstück inklusive</span><input type="checkbox" id="h-fruehstueck"></label>
       <label class="schalter"><span>Eigener Pool</span><input type="checkbox" id="h-pool"></label>
     </div>
@@ -1325,7 +1326,7 @@ for (const a of D.angebote) {
 // STAYS: search, prices, live
 // ========================================================================================================
 const suche = { gegend: '', an: '', ab: '', erwachsene: 2, kinder: [], zimmer: 1, zimmerVonHand: false };
-const FILTER_LEER = { budget: 0, strand: 0, sz: 0, gute: false, topNote: false, fruehstueck: false, pool: false };
+const FILTER_LEER = { budget: 0, strand: 0, sz: 0, note: 0, gute: false, familie: false, fruehstueck: false, pool: false };
 const filter = { art: '', sortierung: 'empfohlen', ...FILTER_LEER, karte: false, zeigen: SEITE, gewaehlt: -1 };
 const live = { an: '', ab: '', schluessel: '', preise: new Map(), bewertung: new Map(), zeit: '', gefragt: 0, gesamt: 0, laeuft: false, fehler: false, lauf: 0 };
 
@@ -1348,6 +1349,9 @@ function standardAnreise() {
 }
 
 // does the property fit the party? villas need about one bedroom for two
+// for families: Google calls it kid-friendly, or a whole villa with a room for the children
+const fuerFamilien = o => !!o.kf || (o.art === 'villa' && !o.unbek && (o.sz || 1) >= 2);
+
 function passt(o) {
   if (o.art !== 'villa') return true;
   if (o.unbek) return bettPersonen() <= 2;
@@ -1526,7 +1530,7 @@ const preisVon = x => (x.info.gesamt != null ? x.info.gesamt : Infinity);
 const rangAnteil = x => (x.info.rang && x.info.rang.von ? x.info.rang.teurer / x.info.rang.von : -1);
 
 function anzahlFilter() {
-  return [filter.budget, filter.strand, filter.sz, filter.gute, filter.topNote, filter.fruehstueck, filter.pool].filter(Boolean).length;
+  return [filter.budget, filter.strand, filter.sz, filter.note, filter.gute, filter.familie, filter.fruehstueck, filter.pool].filter(Boolean).length;
 }
 // every property for the search with its price, whatever the kind (artenZeigen, topZeigen and gefiltert share it)
 const basisListe = () => kandidaten(true).map(x => ({ ...x, info: preisInfo(x.nr) }));
@@ -1540,7 +1544,8 @@ function gefiltert(basis = basisListe()) {
   if (filter.strand) liste = liste.filter(x => x.o.strand != null && x.o.strand <= filter.strand);
   if (filter.sz) liste = liste.filter(x => x.o.art === 'villa' && !x.o.unbek && (x.o.sz || 1) >= filter.sz);
   if (filter.gute) liste = liste.filter(x => bewertet(x.info) && istGut(x.info.b.stufe));
-  if (filter.topNote) liste = liste.filter(x => x.o.note != null && x.o.note >= 9 && x.o.nb >= 10);
+  if (filter.note) liste = liste.filter(x => x.o.note != null && x.o.note >= filter.note && x.o.nb >= 10);
+  if (filter.familie) liste = liste.filter(x => fuerFamilien(x.o));
   if (filter.fruehstueck) liste = liste.filter(x => x.o.fr);
   if (filter.pool) liste = liste.filter(x => x.o.pool === 'eigener');
   const sorten = {
@@ -1579,6 +1584,7 @@ function merkmale(o, alle) {
   if (alle) {
     if (o.art === 'villa' && !o.unbek) liste.push(['bett', mehrzahl(o.sz, 'Schlafzimmer', 'Schlafzimmer')]);
     if (o.sterne) liste.push(['hotel', `${o.sterne} Sterne`]);
+    if (o.kf) liste.push(['person', 'Kinderfreundlich']);
     if (o.pe) liste.push(['glocke', 'Personal']);
     if (o.bl) liste.push(['blick', 'Schöner Blick']);
     if (o.gepr) liste.push(['schild', 'Von uns besucht']);
@@ -2640,8 +2646,9 @@ $('dlg-gaeste').addEventListener('close', () => { hotelFeldSetzen(); if (liveSch
 const BUDGETS = [[0, 'Egal'], [50, 'bis 50 €'], [100, 'bis 100 €'], [150, 'bis 150 €'], [250, 'bis 250 €'], [400, 'bis 400 €']];
 const STRAENDE = [[0, 'Egal'], [5, 'bis 5 Min.'], [10, 'bis 10 Min.'], [20, 'bis 20 Min.']];
 const SCHLAFZIMMER = [[0, 'Egal'], [2, 'ab 2'], [3, 'ab 3'], [4, 'ab 4'], [5, 'ab 5']];
+const NOTEN = [[0, 'Egal'], [8, 'ab 4,0'], [9, 'ab 4,5'], [9.6, 'ab 4,8']]; // the ratings are kept out of 10
 function filterDialogSetzen() {
-  for (const [id, werte, feld] of [['h-budget', BUDGETS, 'budget'], ['h-strand', STRAENDE, 'strand'], ['h-sz', SCHLAFZIMMER, 'sz']]) {
+  for (const [id, werte, feld] of [['h-budget', BUDGETS, 'budget'], ['h-note', NOTEN, 'note'], ['h-strand', STRAENDE, 'strand'], ['h-sz', SCHLAFZIMMER, 'sz']]) {
     const box = $(id);
     box.replaceChildren();
     for (const [wert, text] of werte) {
@@ -2651,12 +2658,12 @@ function filterDialogSetzen() {
       box.append(b);
     }
   }
-  $('h-gute').checked = filter.gute; $('h-top-note').checked = filter.topNote; $('h-fruehstueck').checked = filter.fruehstueck; $('h-pool').checked = filter.pool;
+  $('h-gute').checked = filter.gute; $('h-familie').checked = filter.familie; $('h-fruehstueck').checked = filter.fruehstueck; $('h-pool').checked = filter.pool;
   const treffer = gefiltert().liste.length;
   $('filter-fertig').textContent = treffer ? `${treffer.toLocaleString('de-DE')} Treffer anzeigen` : 'Keine Treffer';
 }
 function filterGeaendert() { filter.zeigen = SEITE; filterDialogSetzen(); zeichnen(); }
-for (const [id, feld] of [['h-gute', 'gute'], ['h-top-note', 'topNote'], ['h-fruehstueck', 'fruehstueck'], ['h-pool', 'pool']])
+for (const [id, feld] of [['h-gute', 'gute'], ['h-familie', 'familie'], ['h-fruehstueck', 'fruehstueck'], ['h-pool', 'pool']])
   $(id).addEventListener('change', () => { filter[feld] = $(id).checked; filterGeaendert(); });
 $('filter-zurueck').addEventListener('click', () => { Object.assign(filter, FILTER_LEER); filterGeaendert(); });
 $('filter-fertig').addEventListener('click', () => $('dlg-filter').close());
@@ -3971,6 +3978,39 @@ function adresseSchreiben() {
     if (suche.zimmer !== autoZimmer()) p.set('zimmer', suche.zimmer);
   }
   try { history.replaceState(history.state, '', '?' + p + location.hash); } catch (_) { /* file:// in some browsers */ }
+  sucheMerken();
+}
+
+// the last search stays in this browser: a returning visitor finds their dates, not the page's default ones
+const SUCHE_KEY = 'fairstay-suche';
+function sucheMerken() {
+  const h = { gegend: suche.gegend, an: suche.an, ab: suche.ab, erw: suche.erwachsene, kinder: suche.kinder, zimmer: suche.zimmerVonHand ? suche.zimmer : 0 };
+  const f = { von: fsuche.von, hin: fsuche.hin, rueck: fsuche.einfach ? '' : fsuche.rueck, erw: fsuche.erwachsene, kinder: fsuche.kinder, babys: fsuche.babys, klasse: fsuche.klasse };
+  try { localStorage.setItem(SUCHE_KEY, JSON.stringify({ h, f })); } catch (_) { /* private mode */ }
+}
+function sucheLaden() {
+  let g = null;
+  try { g = JSON.parse(localStorage.getItem(SUCHE_KEY) || 'null'); } catch (_) { return; }
+  if (!g || typeof g !== 'object') return;
+  const zahl = (w, min, max) => (Number.isInteger(w) && w >= min && w <= max ? w : null);
+  const alter = (l, min, max) => (Array.isArray(l) ? l.slice(0, 8).filter(a => zahl(a, min, max) != null) : []);
+  const h = g.h || {}, f = g.f || {};
+  if (GEGEND[h.gegend]) suche.gegend = h.gegend;
+  // dates only while they lie ahead; the guests always
+  if (istTag(h.an) && h.an >= heute() && istTag(h.ab) && h.ab > h.an && tageZwischen(h.an, h.ab) <= 30) { suche.an = h.an; suche.ab = h.ab; }
+  if (zahl(h.erw, 1, 16)) suche.erwachsene = h.erw;
+  suche.kinder = alter(h.kinder, 0, 17);
+  if (zahl(h.zimmer, 1, 8)) { suche.zimmer = Math.min(h.zimmer, suche.erwachsene); suche.zimmerVonHand = true; } else suche.zimmer = autoZimmer();
+  if (D.flughaefen.some(([c]) => c === f.von)) fsuche.von = f.von;
+  if (istTag(f.hin) && f.hin >= heute()) {
+    fsuche.hin = f.hin;
+    fsuche.einfach = !(istTag(f.rueck) && f.rueck > f.hin);
+    if (!fsuche.einfach) fsuche.rueck = f.rueck;
+  }
+  if (zahl(f.erw, 1, 9)) fsuche.erwachsene = f.erw;
+  fsuche.kinder = alter(f.kinder, 2, 11);
+  fsuche.babys = zahl(f.babys, 0, 4) || 0;
+  fsuche.klasse = zahl(f.klasse, 1, 4) || 1;
 }
 
 function adresseLesen() {
@@ -3988,6 +4028,7 @@ function adresseLesen() {
     fsuche.klasse = zahl(p.get('klasse'), 1, 4, 1);
     return 'fluege';
   }
+  if (![...p.keys()].length) return 'hotels'; // no search in the address: the default or the last one stays
   if (GEGEND[p.get('gegend')]) suche.gegend = p.get('gegend');
   if (istTag(p.get('an')) && p.get('an') >= heute()) suche.an = p.get('an');
   if (istTag(p.get('ab')) && p.get('ab') > suche.an) suche.ab = p.get('ab');
@@ -4111,7 +4152,7 @@ function rechtZeigen(ziel) {
   p('Die Seite liegt bei GitHub Pages (GitHub, Inc., USA). Beim Aufruf erhält GitHub wie jeder Webserver technische Daten, darunter deine IP-Adresse, und speichert sie nach eigenen Angaben zur Sicherheit. Grundlage ist unser berechtigtes Interesse, die Seite sicher anzubieten (Art. 6 Abs. 1 lit. f DSGVO). Dabei können Daten in die USA übermittelt werden. Mehr in der ',
     link('Datenschutzerklärung von GitHub', 'https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement'), '.');
   h('Speicher in deinem Browser');
-  p(`Was du merkst (Reiseplan, Checkliste${ORTE.some(o => o.bild) ? ', Wahl zu den Fotos' : ''}), speichert die Seite nur in deinem Browser. Es wird nicht an uns übertragen; das Speichern ist für die Funktion nötig, die du gerade nutzt. Löschen: „Neu anfangen“ im Reiseplan oder in den Einstellungen deines Browsers.`);
+  p(`Was du merkst (deine letzte Suche, Reiseplan, Checkliste${ORTE.some(o => o.bild) ? ', Wahl zu den Fotos' : ''}), speichert die Seite nur in deinem Browser. Es wird nicht an uns übertragen; das Speichern ist für die Funktion nötig, die du gerade nutzt. Löschen: „Neu anfangen“ im Reiseplan oder in den Einstellungen deines Browsers.`);
   h('Geteilte Reisepläne');
   p('Teilst du einen Reiseplan, steckt er im Link (nach dem Zeichen #). Den Teil nach # schickt der Browser nicht an den Server. Wer den Link hat, sieht den Plan.');
   if (D.live) { h('Live-Preise'); p('Für Live-Preise schickt die Seite Reisedaten und Personenzahl, aber keine Namen, an unseren Vermittler bei Cloudflare, der die Buchungsseiten fragt.'); }
@@ -4172,6 +4213,7 @@ suche.zimmer = autoZimmer();
 flugStandard();
 filter.karte = window.matchMedia('(min-width: 1100px)').matches;
 reiseLaden();
+if (!location.search) sucheLaden(); // a link with a search wins over the last one
 let startReiter = adresseLesen();
 if (geteiltePruefen()) startReiter = 'reise';
 if (!istTag(suche.ab) || suche.ab <= suche.an) suche.ab = plusTage(suche.an, 3);

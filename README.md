@@ -236,9 +236,15 @@ eigenem Kalender und Karte.
   andere Seiten wie Priceline ohne Link), weitere Links (Tripadvisor, Google Hotels, Booking.com, Agoda, Website,
   ähnliche Villen bei Airbnb), Lage auf einer kleinen Karte, aufklappbar die Rechnung; unten fest der
   Gesamtpreis und der Knopf.
-- **Filter** in einem Fenster (Budget pro Nacht, Schlafzimmer ab 2 bis ab 5 für Villen, Weg zum Strand, nur
-  gute Preise, Bewertung ab 4,5, Frühstück, eigener Pool; der Knopf zeigt die Zahl der Treffer), Art als Reiter
-  mit Anzahl, Sortierung.
+- **Filter** in einem Fenster (Budget pro Nacht, Bewertung ab 4,0, 4,5 oder 4,8 von 5 mit mindestens 10
+  Bewertungen, Weg zum Strand, Schlafzimmer ab 2 bis ab 5 für Villen, nur gute Preise, für Familien, Frühstück,
+  eigener Pool; der Knopf zeigt die Zahl der Treffer), Art als Reiter mit Anzahl, Sortierung. „Für Familien“
+  heißt: bei Google Hotels als „Kid-friendly“ geführt (`Unterkunft.kinderfreundlich`; Tripadvisors Liste kennt so
+  etwas nicht, nur „Breakfast included“) oder eine ganze Villa ab 2 Schlafzimmern. Frühstück und Kinder nimmt
+  eine Tripadvisor-Unterkunft auch von ihrem Google-Partner.
+- **Letzte Suche**: Daten, Gäste und die Flugsuche bleiben im Browser (`localStorage` `fairstay-suche`); wer
+  wiederkommt, sieht seine Daten statt des Standards (der Anreisetag mit den meisten gespeicherten Preisen). Ein
+  Link mit eigener Suche geht vor, vergangene Daten fallen weg.
 - **Airbnb**: ein Kasten in der Liste führt zu Airbnbs Suche mit denselben Wünschen (siehe „Airbnb“ oben).
 - **Karte** (am Rechner neben der Liste, am Handy statt der Liste): für ganz Bali eine Blase je Gegend mit dem
   günstigsten Preis (antippen wählt die Gegend), in einer Gegend Preisschilder für die besten Angebote und

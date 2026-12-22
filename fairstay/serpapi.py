@@ -268,6 +268,7 @@ def unterkunft_aus(prop: dict, gegend: str) -> Unterkunft | None:
         bewertung=round(note * 2, 1) if isinstance(note, (int, float)) else None,
         anzahl_bewertungen=int(prop.get("reviews") or 0),
         fruehstueck="breakfast" in ausstattung,
+        kinderfreundlich="kid-friendly" in ausstattung,
         personal=any(w in ausstattung for w in ("butler", "chef")),
         # only 5-star hotels; the luxury search filters by price, which must not decide the segment.
         # Luxury villas are marked by hand in kuratiert.json.

@@ -102,7 +102,9 @@ def katalog(unterkuenfte: dict[str, Unterkunft], ergebnisse: list[Ergebnis], paa
             "note": u.bewertung, "nb": u.anzahl_bewertungen,
             "strand": round(u.strand_minuten, 1) if u.strand_minuten else None,
             "sg": u.strand_geschaetzt, "treppe": u.strand_treppe,
-            "fr": u.fruehstueck, "pe": u.personal, "bl": u.blick, "lux": u.luxus, "gepr": u.geprueft,
+            # breakfast and children: what either source says (only Google knows about children)
+            "fr": u.fruehstueck or bool(partner and partner.fruehstueck),
+            "kf": u.kinderfreundlich or bool(partner and partner.kinderfreundlich), "pe": u.personal, "bl": u.blick, "lux": u.luxus, "gepr": u.geprueft,
             "lat": round(u.lat, 5) if _auf_der_karte(u) else None,
             "lon": round(u.lon, 5) if _auf_der_karte(u) else None,
             "ta": _ta_schluessel(u), "g": token, "tal": ta_link.get(u.id, ""),

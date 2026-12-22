@@ -21,6 +21,7 @@ FELDER = {
     "blick": bool,
     "personal": bool,
     "fruehstueck": bool,
+    "kinderfreundlich": bool,
     "pool": str,
     "schlafzimmer": int,
     "art": str,
