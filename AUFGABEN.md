@@ -81,6 +81,11 @@ Konto wie Xotelo und OpenStreetMap).
   führen direkt zum Anbieter mit genau diesen Daten. *Erledigt:* Stand je Abflughafen (Zeile oben, Kalender,
   Tabelle, Termine), ab 2 Tagen mit Hinweis; Zellen ohne Preis sind Links zu Google Flights mit genau diesen
   Daten und Reisenden und wählen das Paar zugleich aus.
+- [x] 14d. Jeder Zeitraum (Nutzer, 22.12.2026: „Es müssen alle Zeiträume abrufbar sein egal ob 1 Tag oder 31 / Es
+  fehlen so viele Preise“): einfache Flüge hin und zurück je Flughafen (SerpApi `type` 2, 120 Tage, 121 Preise je
+  Suche), auf der Seite zu jedem Paar von Tagen zusammengerechnet; 4 Flugsuchen am Tag, Aviasales (wenn das Token
+  da ist) mit einfachen Flügen und auch in den Xotelo-Läufen. Geprüft mit echten Daten: 1, 14, 28, 31 Nächte und
+  nur Hinflug haben Preise, die Tabelle hat keine leeren Felder mehr.
 - [x] 14c. Längere Reisen (Nutzer, 22.12.2026: „Es werden immer nur maximal 2 Wochen angezeigt“): gespeichert waren
   fast nur Kalender zu 14 Nächten. *Erledigt:* 3 statt 2 Flugsuchen am Tag (1 statt 2 Prüfungen), 28 Nächte in
   `ZYKLUS`, `fluege --laenge` (Eingabe `laenge` beim Modus `fluege`), Aviasales bis 60 Nächte. Die Liste zeigt

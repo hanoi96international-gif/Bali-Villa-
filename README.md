@@ -19,7 +19,7 @@ ist da, bleibt aber ohne Konto still (nichts zu tun).
 |---|---|---|---|
 | [Xotelo](https://xotelo.com) | Unterkünfte: Tripadvisors ganze Liste für alle 37 Gegenden von Bali, Echtzeitpreise aller Buchungsseiten (Agoda, Booking.com, Expedia, Trip.com …) | kostenlos, ohne Schlüssel und Suchlimit; etwa 2–4 s je Unterkunft, der Lauf fragt langsam | nichts |
 | SerpApi (Google Hotels) | Ferienvillen (bei Tripadvisor selten), Hotelsterne, Prüfung der besten Angebote | 250 Suchen im Monat gratis | Secret `SERPAPI_KEY` (da) |
-| SerpApi (Google Flights) | Preiskalender: 1 Suche = Preis für jeden Abflugtag bis Ende nächsten Monats | aus denselben 250 Suchen, 2 am Tag | Secret `SERPAPI_KEY` (da) |
+| SerpApi (Google Flights) | Preiskalender: 1 Suche = Preis für jeden Abflugtag der nächsten 120 Tage (einfache Flüge hin oder zurück, oder Hin- und Rückflüge einer Länge) | aus denselben 250 Suchen, 4 am Tag | Secret `SERPAPI_KEY` (da) |
 | Travelpayouts (Aviasales) | Flüge: günstigste Preise der letzten 48 Stunden, mit Airline, Umstiegen, Reisezeit | kostenlos, aber nur mit Partnerkonto | **nicht genutzt** (braucht ein Konto, siehe unten) |
 | OpenStreetMap (über [Overture Maps](https://overturemaps.org), sonst Overpass oder ohsome) | Gehminuten zum Strand für jede Unterkunft, Hotelsterne, Sehenswertes |
 | [Wikimedia Commons](https://commons.wikimedia.org) (über die Wikipedia-API) | Fotos der Gegenden | kostenlos, freie Lizenzen mit Namensnennung, einmal im Monat | nichts |
@@ -509,12 +509,26 @@ selbst ab.
 
 ### Flugsuchen
 
-Je Lauf 2 Preiskalender (`FAIRSTAY_FLUG_SUCHEN`), für die Abflughäfen, die am längsten nicht gefragt wurden
-(`flugdaten.planen`, Tabelle `flugsuche`; erst die nie gefragten, in der Reihenfolge von `FAIRSTAY_ABFLUG`).
-Ein Kalender gibt den Preis für jeden Abflugtag bei einer Reiselänge, also eine Diagonale der Tabelle Hinflug ×
-Rückflug. Je Flughafen wechseln die Längen in der Runde 14, 10, 21, 7, 28, 14, 17 und 12 Nächte (`ZYKLUS`): 14 Nächte
-zweimal, und jede Länge hat eine Nachbarlänge zum Vergleich. Waren die letzten zwei Kalender eines Flughafens leer
-(München am 20.12.2026: „Fully empty“), pausiert er drei Wochen und wird dann wieder gefragt.
+Je Lauf 4 Preiskalender (`FAIRSTAY_FLUG_SUCHEN`, seit 22.12.2026; Prüfungen `FAIRSTAY_PRUEFEN` dafür 0), die
+am längsten nicht gefragten (`flugdaten.planen`, Tabelle `flugsuche`). Je Flughafen gibt es drei Arten:
+**einfache Flüge hin** (Flughafen → DPS, `type` 2) und **zurück** (DPS → Flughafen), je 1 Suche für jeden
+Abflugtag der nächsten 120 Tage (`KALENDER_TAGE`, `date_range_end`; der Test am 22.12.2026 gab 121 Tage), und
+**Hin- und Rückflüge** einer Länge (eine Diagonale der Tabelle Hinflug × Rückflug; in der Runde 14, 10, 21, 7, 28,
+14, 17 und 12 Nächte, `ZYKLUS`). Hin- und Rückflug-Kalender zählen halb so alt (`RUND_GEWICHT`): die einfachen
+Flüge kommen etwa doppelt so oft. Bei 11 Flughäfen und 4 Suchen am Tag sind die einfachen Flüge eines Flughafens
+etwa eine Woche alt, die Seite zeigt Preise bis 15 Tage (`__main__.FLUG_FENSTER`) mit ihrem Alter. Waren die
+letzten zwei Kalender einer Art leer (München am 20.12.2026: „Fully empty“), pausiert sie drei Wochen.
+
+**Jede Reise hat einen Preis:** Die Seite rechnet für jedes Paar aus Hin- und Rückflugtag (1 bis 120 Tage) den
+günstigsten einfachen Flug hin plus den günstigsten zurück (`kombi`, `optionen`), ab einem Land auch hin ab dem
+einen Flughafen und zurück zum anderen. Sie steht neben dem gespeicherten Hin- und Rückflug-Ticket; das
+günstigere zählt. Zwei Einzelflüge sind als solche markiert („2 einzelne Flüge“, „2 Flüge“ in der Tabelle) und
+haben je einen Knopf zum Buchen. Dazu sagt die Karte, wie viel ein Ticket hin und zurück dort, wo wir beides
+kennen, im Mittel günstiger war (`TICKET_WENIGER`; Frankfurt am 22.12.2026: 21 %), mit dem Link „Als ein
+Ticket prüfen“. Der Kalender zeigt für genau die gesuchte Länge den Preis je Abflugtag, die Liste zuerst die
+Preise für genau die gesuchten Tage (je Flughafen), dann günstigere Tage um sie herum (je bis 3 Tage).
+Ein Lauf von Hand (`fluege`, Eingabe `anzahl`) darf Suchen späterer Tage vorziehen (`--vorziehen`), jeder
+spätere Tag behält mindestens 6 (`kontingent.MIN_TAG`).
 
 Die Suchen haben bewusst **keine Obergrenze beim Preis**. Im ersten Lauf gab es vier Suchen mit sich
 überlappenden Preisbändern; die Luxus-Suche ab 250 € brachte 18 von 60 teuren Villen, die Villen-Suche 18 von

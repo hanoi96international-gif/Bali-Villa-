@@ -265,7 +265,7 @@ jobs:
           fi
           if [ "$MODUS" != xotelo ] && [ -n "$SERPAPI_KEY" ] && [ "$FLUG_SUCHEN" -gt 0 ]; then
             python -m fairstay fluege --quelle google --db daten/fairstay.sqlite --roh daten/roh --abflug "$ABFLUG" \
-              --anzahl "$FLUG_SUCHEN" --laenge "${{ inputs.laenge || '0' }}"
+              --anzahl "$FLUG_SUCHEN" --laenge "${{ inputs.laenge || '0' }}" ${{ env.MODUS == 'fluege' && '--vorziehen' || '' }}
           fi
 
       - name: Beschreibungen neu einlesen

@@ -350,6 +350,9 @@ def main(argv: list[str] | None = None) -> None:
                    help="nur so viele Flughäfen, die am längsten nicht gefragt wurden (0 = alle); für den "
                         "Preiskalender jeder 1 Suche, im Rahmen des SerpApi-Kontingents")
     f.add_argument("--roh", help="Ordner für die Rohantworten")
+    f.add_argument("--vorziehen", action="store_true",
+                   help="Suchen späterer Tage vorziehen (Lauf von Hand), jeder Tag behält mindestens "
+                        f"{kontingent.MIN_TAG}")
     f.add_argument("--laenge", type=int, default=0,
                    help="nur Hin- und Rückflüge dieser Länge in Nächten statt des Plans (z. B. 28)")
 
@@ -570,7 +573,8 @@ def main(argv: list[str] | None = None) -> None:
                 plan = [(v, fluege.ZIEL, args.laenge) for v in rund][:args.anzahl or len(rund)]
             else:
                 plan = flugdaten.planen(abflug, args.anzahl or 2 * len(abflug), speicher.flugsuchen(), bali_heute())
-            plan = plan[:kontingent.erlaubt(speicher, schluessel, len(plan), bali_heute(), "für Flüge", jetzt)]
+            plan = plan[:kontingent.erlaubt(speicher, schluessel, len(plan), bali_heute(), "für Flüge", jetzt,
+                                            vorziehen=args.vorziehen)]
             print("Preiskalender heute: " + (", ".join(
                 f"{v}–{z} {f'{t} Nächte' if t else 'einfach'}" for v, z, t in plan) or "keine"))
         anzahl = flugdaten.sammeln(speicher, abflug, args.quelle, schluessel, jetzt=jetzt,

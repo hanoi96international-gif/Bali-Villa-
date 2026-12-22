@@ -312,3 +312,16 @@ def test_befehl_fluege_wie_im_lauf(tmp_path, monkeypatch):
     assert gesehen["quelle"] == "google" and "runde" not in gesehen
     # never asked: single flights there and back of the first airport
     assert gesehen["aufgaben"] == [("FRA", "DPS", 0), ("DPS", "FRA", 0)]
+
+
+def test_einzelfluege_fuer_die_seite():
+    """Single flights go to the page short, the cheapest per way and day; round trips stay cards."""
+    hin1 = Flug("FRA", "DPS", date(2027, 1, 5), None, 455, JETZT, quelle="google")
+    hin2 = Flug("FRA", "DPS", date(2027, 1, 5), None, 430, JETZT, airline="QR", umstiege=1, quelle="aviasales",
+                link="https://www.aviasales.com/search/FRA0501DPS1")
+    zurueck = Flug("DPS", "FRA", date(2027, 1, 19), None, 380, JETZT, quelle="google")
+    rund = Flug("FRA", "DPS", date(2027, 1, 5), date(2027, 1, 19), 700, JETZT, quelle="google")
+    erg = [fluege.FlugErgebnis(f, fluege.bewerten(f, None, None), []) for f in (hin1, hin2, zurueck, rund)]
+    e = seite.einzelfluege(erg, "m1")
+    assert [x[:4] for x in e] == [["FRA", "DPS", "2027-01-05", 430], ["DPS", "FRA", "2027-01-19", 380]]
+    assert e[0][7] == "Aviasales" and e[0][8].endswith("marker=m1") and e[0][10] == 1 and e[1][8] == ""

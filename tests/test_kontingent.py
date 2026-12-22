@@ -141,3 +141,16 @@ def test_lauf_mit_leerem_kontingent_nur_warnung(tmp_path, monkeypatch, capsys):
         haupt.main(["lauf", "--db", str(pfad), "--seit", (JETZT - timedelta(minutes=10)).isoformat(timespec="minutes"),
                     "--erwartet", "google"])
     assert ende.value.code == 1
+
+
+def test_vorziehen_laesst_jedem_tag_genug(tmp_path):
+    """A run by hand may take searches of later days, each of them keeps MIN_TAG."""
+    s = Speicher(str(tmp_path / "k.sqlite"))
+    kontingent.erlaubt(s, "k", 4, HEUTE, "", JETZT, _konto(205), print, plan=8)
+    # 205 left in 30 days: the day's share (6) is used up by 4 + what follows
+    spaeter = JETZT + timedelta(minutes=5)
+    assert kontingent.erlaubt(s, "k", 20, HEUTE, "", spaeter, _konto(201), print, plan=8) == 2
+    assert kontingent.erlaubt(s, "k", 20, HEUTE, "", spaeter, _konto(201), print, plan=8, vorziehen=True) == 20
+    # never below MIN_TAG for each later day
+    assert kontingent.erlaubt(s, "k", 99, HEUTE, "", spaeter, _konto(201), print, plan=8, vorziehen=True) == \
+        201 - kontingent.MIN_TAG * 29

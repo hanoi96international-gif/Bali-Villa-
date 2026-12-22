@@ -110,11 +110,15 @@ def zuteilen(bedarf: int, uebrig: int, morgens: int, tage: int, plan: int | None
     return max(0, min(bedarf, lage.frei)), lage.anteil
 
 
+MIN_TAG = 6  # a run by hand that takes searches of later days leaves at least this many for each of them
+
+
 def erlaubt(speicher, schluessel: str, bedarf: int, heute: date, zweck: str = "", jetzt: datetime | None = None,
             abruf: Callable[[str], dict] | None = None, protokoll: Callable[[str], None] = print,
-            plan: int | None = None) -> int:
+            plan: int | None = None, vorziehen: bool = False) -> int:
     """How many of `bedarf` searches this step may make; reads and stores the quota (free). If the quota
-    cannot be read, the step searches as planned: SerpApi itself refuses searches beyond the quota."""
+    cannot be read, the step searches as planned: SerpApi itself refuses searches beyond the quota. With
+    vorziehen (a run by hand) it may take searches of later days, as long as each keeps MIN_TAG."""
     if bedarf <= 0:
         return 0
     jetzt = jetzt or datetime.now(timezone.utc).replace(tzinfo=None)  # stored times are UTC
@@ -129,6 +133,8 @@ def erlaubt(speicher, schluessel: str, bedarf: int, heute: date, zweck: str = ""
     speicher.commit()
     t = tageslage(speicher, heute)
     n, _ = zuteilen(bedarf, t.uebrig, t.morgens, t.tage, plan)
+    if vorziehen:
+        n = max(n, min(bedarf, t.uebrig - MIN_TAG * max(0, t.tage - 1)))
     protokoll(f"SerpApi: {t.uebrig} Suchen frei" + (f" (von {stand.monat} im Monat)" if stand.monat else "")
               + f", {t.text()}: {n} von {bedarf} Suchen {zweck}".rstrip())
     return n
