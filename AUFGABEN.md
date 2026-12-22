@@ -81,6 +81,11 @@ Konto wie Xotelo und OpenStreetMap).
   führen direkt zum Anbieter mit genau diesen Daten. *Erledigt:* Stand je Abflughafen (Zeile oben, Kalender,
   Tabelle, Termine), ab 2 Tagen mit Hinweis; Zellen ohne Preis sind Links zu Google Flights mit genau diesen
   Daten und Reisenden und wählen das Paar zugleich aus.
+- [x] 14c. Längere Reisen (Nutzer, 22.12.2026: „Es werden immer nur maximal 2 Wochen angezeigt“): gespeichert waren
+  fast nur Kalender zu 14 Nächten. *Erledigt:* 3 statt 2 Flugsuchen am Tag (1 statt 2 Prüfungen), 28 Nächte in
+  `ZYKLUS`, `fluege --laenge` (Eingabe `laenge` beim Modus `fluege`), Aviasales bis 60 Nächte. Die Liste zeigt
+  zuerst Preise für genau die gesuchten Daten; sonst steht das oben, und ähnliche Reisen nennen ihren Unterschied
+  („2 Tage später · 14 statt 28 Nächte“, „Diese Daten wählen“).
 - [x] 14b. Flüge ohne Zwischenschritt (Wunsch des Nutzers, 22.12.2026, mit Bildschirmfotos): nach „Flüge
   vergleichen“ sofort die günstigsten Flüge als Liste, mit Sortierung und Filtern (Flughafen, Reiselänge,
   Höchstpreis); Anbieter-Knöpfe ans Ende. Amsterdam, Stuttgart, Köln und Genf neu in `ABFLUG` (11 Flughäfen

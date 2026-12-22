@@ -35,6 +35,9 @@ on:
       anzahl:
         description: "So viele Angebote prüfen (je 1 Suche)"
         default: "4"
+      laenge:
+        description: "Nur Modus fluege: Preiskalender für diese Reiselänge in Nächten (leer = wie geplant)"
+        default: ""
 
 permissions:
   contents: write
@@ -101,11 +104,12 @@ jobs:
       # small run at SerpApi: one area a day in turn, days until arrival (4 searches each: hotels of one class
       # and villas, 2 pages),
       # checks of the best offers (1 search each) and Google Flights price calendars (1 search each, the
-      # airports asked longest ago): 4 + 2 + 2 = 8 a day, about the 250 of SerpApi's free plan in a month; each
+      # airports asked longest ago): 4 + 1 + 3 = 8 a day, about the 250 of SerpApi's free plan in a month; each
       # step first reads the quota left and keeps within its share (fairstay/kontingent.py)
       ANREISETAGE: ${{ vars.FAIRSTAY_ANREISETAGE || '3' }}
-      PRUEFEN: ${{ inputs.anzahl || vars.FAIRSTAY_PRUEFEN || '2' }}
-      FLUG_SUCHEN: ${{ vars.FAIRSTAY_FLUG_SUCHEN || '2' }}
+      PRUEFEN: ${{ inputs.anzahl || vars.FAIRSTAY_PRUEFEN || '1' }}
+      # flights got a search more on 22.12.2026: trips of 14 nights only were too few
+      FLUG_SUCHEN: ${{ vars.FAIRSTAY_FLUG_SUCHEN || '3' }}
       ABFLUG: ${{ vars.FAIRSTAY_ABFLUG || 'FRA,MUC,BER,DUS,HAM,STR,CGN,VIE,ZRH,GVA,AMS' }}
       # Xotelo (free): properties per area, by TripAdvisor's "best value"; about 4 seconds each. One arrival
       # a day, in turn: tomorrow, in 3 days, in a week (each would cost the whole run time again)
@@ -259,7 +263,7 @@ jobs:
           fi
           if [ -n "$SERPAPI_KEY" ] && [ "$FLUG_SUCHEN" -gt 0 ]; then
             python -m fairstay fluege --quelle google --db daten/fairstay.sqlite --roh daten/roh --abflug "$ABFLUG" \
-              --anzahl "$FLUG_SUCHEN"
+              --anzahl "$FLUG_SUCHEN" --laenge "${{ inputs.laenge || '0' }}"
           fi
 
       - name: Beschreibungen neu einlesen

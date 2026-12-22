@@ -554,7 +554,7 @@ details[open].rechnung-auf summary::after { content: "–"; }
 .matrix-box, .termine-box { background: var(--flaeche); border-radius: var(--r); box-shadow: var(--s1); padding: 18px; margin-bottom: 18px; }
 .matrix-box h3, .termine-box h3 { font-size: 18px; }
 .matrix-box > p, .termine-box > p { font-size: 13.5px; color: var(--leise); margin: 4px 0 12px; }
-.matrix-scroll { overflow-x: auto; margin: 0 -18px; padding: 0 18px; scrollbar-width: thin; }
+.matrix-scroll { position: relative; overflow-x: auto; margin: 0 -18px; padding: 0 18px; scrollbar-width: thin; }
 .matrix { border-collapse: separate; border-spacing: 4px; margin: 0 auto; }
 .matrix th { font-size: 12px; font-weight: 650; color: var(--leise); padding: 4px 2px; white-space: nowrap; text-align: center; line-height: 1.25; }
 .matrix th b { display: block; color: var(--tinte); font-size: 13px; }
@@ -634,7 +634,14 @@ details[open].rechnung-auf summary::after { content: "–"; }
 .fk-linie { position: relative; height: 2px; background: repeating-linear-gradient(90deg, #b9c4cf 0 6px, transparent 6px 11px); }
 .fk-linie svg.i { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(45deg); background: #fff; padding: 0 4px; box-sizing: content-box; color: var(--primaer); width: 18px; height: 18px; }
 .fk-linie span { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); font-size: 12px; color: var(--leise); white-space: nowrap; }
-.fk-knoepfe { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.fk-abweichung { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 10px; padding: 8px 12px; border-radius: 12px;
+  background: #fff7e6; color: #7a4f00; font-size: 13.5px; font-weight: 650; }
+.fk-abweichung .textknopf { border: 0; background: none; padding: 0; font: inherit; color: var(--primaer); text-decoration: underline; cursor: pointer; }
+.f-genau { grid-column: 1 / -1; min-width: 0; background: #fff7e6; border-radius: var(--r); padding: 14px 16px; display: grid; gap: 10px; }
+.f-genau b { font-size: 15.5px; }
+.f-genau p { margin: 0; font-size: 14px; color: var(--leise); }
+.f-genau .knopf { justify-self: start; white-space: normal; text-align: left; max-width: 100%; }
+.zwischentitel { grid-column: 1 / -1; margin: 8px 0 0; font-size: 16px; }
 .fk-info { font-size: 13.5px; color: var(--leise); }
 details.flug-rechnung summary { cursor: pointer; font-size: 14px; color: var(--primaer); font-weight: 650; position: relative; z-index: 2; }
 
@@ -2996,6 +3003,27 @@ function flugkarte(f, liveTarif, datenUebernehmen) {
   const dauer = f.dauer ? `${Math.floor(f.dauer / 60)} Std. ${String(f.dauer % 60).padStart(2, '0')} Min.` : '';
   const wie = [f.airline, umstiege, dauer && `Hinflug ${dauer}`].filter(Boolean).join(' · ');
   if (wie) inhalt.append(el('div', 'fk-info', wie));
+  // a trip on other days than searched says so, and can take its days
+  if (datenUebernehmen) {
+    const versatz = tageZwischen(fsuche.hin, hin), n = rueck ? tageZwischen(hin, rueck) : 0, soll = flugNaechte();
+    const teile = [];
+    if (versatz) teile.push(`${mehrzahl(Math.abs(versatz), 'Tag', 'Tage')} ${versatz > 0 ? 'später' : 'früher'}`);
+    if (rueck && !fsuche.einfach && n !== soll) teile.push(`${n} statt ${soll} Nächte`);
+    if (!vonPasst(f)) teile.push(`ab ${flughafen(f.von)}`);
+    const ab = el('div', 'fk-abweichung');
+    ab.append(el('span', null, teile.length ? `Andere Daten: ${teile.join(' · ')}` : 'Deine Daten'));
+    const w = el('button', 'textknopf', 'Diese Daten wählen');
+    w.type = 'button';
+    w.addEventListener('click', () => {
+      fsuche.hin = hin; if (rueck) { fsuche.rueck = rueck; fsuche.einfach = false; }
+      if (!vonPasst(f)) fsuche.von = f.von;
+      fmitte.hin = hin; fmitte.rueck = rueck || fmitte.rueck;
+      flugFormularSetzen(); adresseSchreiben(); flugZeichnen(); flugLive();
+      $('f-liste-kopf').scrollIntoView({ block: 'start', behavior: 'smooth' });
+    });
+    ab.append(w);
+    inhalt.append(ab);
+  }
   if (!liveTarif && f.fair && f.markt != null) {
     const u = el('div', 'k-urteil' + (f.markt < -0.05 ? ' teurer' : f.markt < 0.05 ? ' neutral' : ''));
     if (f.markt >= 0.05) u.append(icon('haken'), document.createTextNode(`${prozent(f.markt)} günstiger als ähnliche Flüge`));
@@ -3020,18 +3048,7 @@ function flugkarte(f, liveTarif, datenUebernehmen) {
     haupt = link('', L.googleFlights(reiseF), 'knopf');
     haupt.append(document.createTextNode('Buchen'), el('span', 'sr', ' bei Google Flights (neues Fenster)'), icon('pfeil'));
   }
-  if (datenUebernehmen && rueck !== undefined) {
-    const w = el('button', 'knopf zweit', 'Diese Daten');
-    w.type = 'button';
-    w.addEventListener('click', () => {
-      fsuche.hin = hin; if (rueck) { fsuche.rueck = rueck; fsuche.einfach = false; }
-      if (!vonPasst(f)) fsuche.von = f.von;
-      fmitte.hin = hin; fmitte.rueck = rueck || fmitte.rueck;
-      flugFormularSetzen(); adresseSchreiben(); flugZeichnen(); flugLive();
-      $('f-liste-kopf').scrollIntoView({ block: 'start', behavior: 'smooth' });
-    });
-    const knoepfe = el('div', 'fk-knoepfe'); knoepfe.append(w, haupt); p.append(knoepfe);
-  } else p.append(haupt);
+  p.append(haupt);
   inhalt.append(p);
   const s = el('div', 'stand' + (liveTarif ? ' frisch' : ''));
   s.append(el('i'), liveTarif ? el('span', null, `Bei Aviasales in den letzten 48 Stunden gesehen, abgefragt ${vorText(f.t)}`)
@@ -3088,7 +3105,10 @@ function flugListe() {
   // the fallbacks take any trip length (a 29-night trip still finds the 14-night fares around it)
   const irgendwie = f => f.hin >= heute() && (fsuche.einfach ? !f.zurueck : !!f.zurueck);
   const vonHier = FLUEGE.filter(f => vonPasst(f) && irgendwie(f));
-  let karten = billigste(vonHier.filter(f => passt(f) && nahe(f)), ffilter.zeigen), art = 'nahe';
+  // the exact trip of the search first (every airport of the country), then the similar ones
+  const genauPasst = f => f.hin === fsuche.hin && (fsuche.einfach ? !f.zurueck : f.zurueck === fsuche.rueck);
+  const genau = billigste(vonHier.filter(genauPasst), 20);
+  let karten = billigste(vonHier.filter(f => passt(f) && nahe(f) && !genauPasst(f)), ffilter.zeigen), art = 'nahe';
   if (!karten.length && vonHier.length) { karten = billigste(vonHier.filter(nahe), ffilter.zeigen); if (!karten.length) karten = billigste(vonHier, ffilter.zeigen); art = 'zeitraum'; }
   if (!karten.length && !liveListe.length) {
     const alle = FLUEGE.filter(irgendwie);
@@ -3096,21 +3116,30 @@ function flugListe() {
     if (!karten.length) karten = billigste(alle, ffilter.zeigen);
   }
   const titel = $('f-liste-titel'), text = $('f-liste-text');
+  const reiseText = fsuche.einfach ? mitTag(fsuche.hin) : `${spanne(fsuche.hin, fsuche.rueck)} (${nachtWort(flugNaechte())})`;
   if (liveListe.length) { titel.textContent = 'Gefunden für genau deine Daten'; text.textContent = 'Live bei Aviasales, darunter die gespeicherten Preise um deine Daten.'; }
-  else if (art === 'nahe') {
-    titel.textContent = `Die günstigsten Flüge ab ${vonName()}`;
-    text.textContent = `Abflug ±3 Tage${fsuche.einfach ? '' : ', ähnlich lange Reise'}${istLand() ? ', alle Flughäfen' : ''} · günstigste zuerst`;
-  } else if (art === 'zeitraum') {
-    titel.textContent = `Die günstigsten Flüge ab ${vonName()}`;
-    text.textContent = 'Für genau deine Reise noch kein Preis: die günstigsten um deine Daten. „Diese Daten“ übernimmt sie.';
+  else if (genau.length) {
+    titel.textContent = `Deine Reise: ${reiseText}`;
+    text.textContent = `${mehrzahl(genau.length, 'Preis', 'Preise')} für genau deine Daten${istLand() ? ', von allen Flughäfen' : ''} · günstigste zuerst`;
   } else {
-    titel.textContent = karten.length ? 'Die günstigsten Flüge ab anderen Flughäfen' : 'Noch keine Flugpreise';
-    text.textContent = karten.length ? `Ab ${vonName()} noch keine Preise (wir fragen die Flughäfen reihum ab): die günstigsten ab anderen Flughäfen.` : 'Die Anbieter unten suchen live für deine Daten.';
+    titel.textContent = `Deine Reise: ${reiseText}`;
+    text.textContent = '';
+    // no stored fare for exactly this trip: say so first; the similar trips below are marked with their days
+    const g = el('div', 'f-genau');
+    g.append(el('b', null, 'Für genau diese Daten haben wir noch keinen gespeicherten Preis.'),
+      el('p', null, karten.length ? `Unten ähnliche Reisen mit Preis${art === 'andere' ? ` (ab ${vonName()} noch keine, wir fragen die Flughäfen reihum ab)` : ''}, jede mit dem Unterschied zu deiner Suche. Den Preis für genau deine Daten zeigt Google Flights live.`
+        : 'Den Preis für genau deine Daten zeigt Google Flights live.'));
+    const a = link('', L.googleFlights(flugObjekt()), 'knopf zweit');
+    a.append(document.createTextNode(`Genau diese Reise live prüfen${istLand() ? ` (alle ${vonFlughaefen().length} Flughäfen)` : ''}`), icon('raus'));
+    g.append(a);
+    box.append(g);
   }
   for (const t of liveListe) box.append(flugkarte({ von: vonFlughaefen()[0], hin: t.hin, zurueck: t.zurueck, airline: (D.airlines || {})[t.airline] || t.airline,
     umstiege: Math.max(t.umstiege ?? 0, t.rueck_umstiege ?? 0), dauer: t.dauer_hin, preis: t.preis, quelle: 'Aviasales',
     link: t.link ? L.mitMarker(t.link, D.partner.tp) : '', t: flive.zeit }, true));
-  for (const f of karten) box.append(flugkarte(f, false, art !== 'nahe'));
+  for (const f of genau) box.append(flugkarte(f, false, false));
+  if (karten.length) box.append(el('h4', 'zwischentitel', genau.length ? 'Ähnliche Reisen, vielleicht günstiger' : `Ähnliche Reisen${art === 'andere' ? ' ab anderen Flughäfen' : ''}`));
+  for (const f of karten) box.append(flugkarte(f, false, true));
   if (!karten.length && !liveListe.length && (ffilter.flughafen || ffilter.laenge || ffilter.max))
     box.append(el('p', 'leer', 'Mit diesen Filtern finden wir keinen Flug. Lockere einen Filter oben.'));
   const mehr = $('f-mehr');

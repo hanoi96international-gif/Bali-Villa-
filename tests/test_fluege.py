@@ -171,7 +171,7 @@ def test_flugsuchen_planen():
         (von, tage), = flugdaten.planen(["FRA"], 1, verlauf, tag)
         plan.append(tage)
         verlauf.append((von, "DPS", tage, tag, 30))
-    assert plan == list(flugdaten.ZYKLUS) and plan.count(14) == 2 and set(plan) == {7, 10, 12, 14, 17, 21}
+    assert plan == list(flugdaten.ZYKLUS) and plan.count(14) == 2 and set(plan) == {7, 10, 12, 14, 17, 21, 28}
     # not twice a day, and other destinations do not count
     assert flugdaten.planen(["FRA"], 1, verlauf, tag) == []
     assert flugdaten.planen(["FRA"], 1, [("FRA", "SIN", 14, heute, 9)], heute) == [("FRA", 14)]

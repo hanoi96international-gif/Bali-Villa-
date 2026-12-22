@@ -512,7 +512,7 @@ selbst ab.
 Je Lauf 2 Preiskalender (`FAIRSTAY_FLUG_SUCHEN`), für die Abflughäfen, die am längsten nicht gefragt wurden
 (`flugdaten.planen`, Tabelle `flugsuche`; erst die nie gefragten, in der Reihenfolge von `FAIRSTAY_ABFLUG`).
 Ein Kalender gibt den Preis für jeden Abflugtag bei einer Reiselänge, also eine Diagonale der Tabelle Hinflug ×
-Rückflug. Je Flughafen wechseln die Längen in der Runde 14, 10, 21, 7, 14, 17 und 12 Nächte (`ZYKLUS`): 14 Nächte
+Rückflug. Je Flughafen wechseln die Längen in der Runde 14, 10, 21, 7, 28, 14, 17 und 12 Nächte (`ZYKLUS`): 14 Nächte
 zweimal, und jede Länge hat eine Nachbarlänge zum Vergleich. Waren die letzten zwei Kalender eines Flughafens leer
 (München am 20.12.2026: „Fully empty“), pausiert er drei Wochen und wird dann wieder gefragt.
 

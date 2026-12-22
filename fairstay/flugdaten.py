@@ -38,11 +38,11 @@ REISETAGE = 14  # length of the trips in the price calendar, unless planned
 # outbound x return on the page); a fare is compared with trips of about the same length (14 nights with
 # 10 to 18, fluege._aehnlich), its usual price with the same trip (2 nights apart): 14 nights, the usual Bali
 # holiday from here, comes twice in a round, and every length has a neighbour to compare with.
-ZYKLUS = (14, 10, 21, 7, 14, 17, 12)
+ZYKLUS = (14, 10, 21, 7, 28, 14, 17, 12)  # 28: a month on Bali is a common wish (22.12.2026)
 LEER_IN_FOLGE = 2  # an airport whose last calendars were all empty ...
 LEER_PAUSE = 21  # ... is asked again only after this many days
 MONATE = 3  # Aviasales: departure months from this one on
-NAECHTE_MIN, NAECHTE_MAX = 5, 35  # other round trips are not holidays on Bali
+NAECHTE_MIN, NAECHTE_MAX = 5, 60  # other round trips are not holidays on Bali (two months still are)
 
 Abruf = Callable[[str, dict], dict]
 
