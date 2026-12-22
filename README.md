@@ -21,7 +21,7 @@ ist da, bleibt aber ohne Konto still (nichts zu tun).
 | SerpApi (Google Hotels) | Ferienvillen (bei Tripadvisor selten), Hotelsterne, Prüfung der besten Angebote | 250 Suchen im Monat gratis | Secret `SERPAPI_KEY` (da) |
 | SerpApi (Google Flights) | Preiskalender: 1 Suche = Preis für jeden Abflugtag bis Ende nächsten Monats | aus denselben 250 Suchen, 2 am Tag | Secret `SERPAPI_KEY` (da) |
 | Travelpayouts (Aviasales) | Flüge: günstigste Preise der letzten 48 Stunden, mit Airline, Umstiegen, Reisezeit | kostenlos, aber nur mit Partnerkonto | **nicht genutzt** (braucht ein Konto, siehe unten) |
-| OpenStreetMap (über [Overture Maps](https://overturemaps.org), sonst Overpass oder ohsome) | Gehminuten zum Strand für jede Unterkunft | kostenlos, einmal im Monat, © OpenStreetMap-Mitwirkende (ODbL) | nichts (im Lauf wird dafür `pyarrow` installiert) |
+| OpenStreetMap (über [Overture Maps](https://overturemaps.org), sonst Overpass oder ohsome) | Gehminuten zum Strand für jede Unterkunft, Hotelsterne, Sehenswertes | kostenlos, einmal im Monat, © OpenStreetMap-Mitwirkende (ODbL) | nichts (im Lauf wird dafür `pyarrow` installiert) |
 
 **Geprüft am 20.12.2026:** Xotelo live (Canggu: 1.237 Unterkünfte, Preise für 38 von 40 gefragten;
 Uluwatu, Seminyak, Ubud über ihre Tripadvisor-Orte), das Format des Google-Flights-Kalenders an der Doku von
@@ -263,6 +263,19 @@ eigenem Kalender und Karte.
   der Reiter den Stand des gewählten Flughafens (Zeile über der Überschrift, Kalender, Tabelle, Termine: „Gesehen
   …“), ab 2 Tagen mit dem Hinweis, dass sich die Preise seitdem geändert haben können.
 
+- **Sehenswertes** (`fairstay/sehenswert.py`, unter den Ergebnissen): Tempel, Wasserfälle, Aussichtspunkte,
+  Museen, Märkte, Freizeitparks, Natur und Geschichte aus **OpenStreetMap** (Overpass, einmal im Monat, Befehl
+  `python -m fairstay sehenswert`, `daten/sehenswert.json`; © OpenStreetMap-Mitwirkende, ODbL, unter der Liste
+  genannt). Bali hat in OpenStreetMap Tausende kleiner Dorftempel und Märkte; Tempel, Märkte und Denkmäler
+  zählen deshalb nur mit Wikidata-Eintrag, Kirchen und Moscheen nur als ausgewiesene Sehenswürdigkeit. Jeder Ort
+  bekommt Punkte (Wikipedia/Wikidata 6, Sehenswürdigkeit 2, deutscher oder englischer Name 1, Art, wie gut er
+  erfasst ist), behalten werden die 900 besten ab 1 Punkt; derselbe Ort zweimal (gleiches Wikidata bis 2 km,
+  „Tanah Lot“ und „Tanah Lot Temple“ bis 300 m) zählt einmal. Am 21.12.2026: 710 Orte (90 Wasserfälle, 58
+  Tempel, 153 Aussichtspunkte, 70 Museen …). Ohne Gegend zeigt die Seite die bekanntesten der Insel, in einer
+  Gegend alle bis 12 km um ihre Mitte (bekannt und nah zuerst: Punkte − 0,4 je km), mit Knöpfen je Art und
+  „Mehr anzeigen“. Je Ort: Entfernung in Luftlinie, Karte bei Google Maps, Wikipedia (wenn verlinkt), Touren
+  bei GetYourGuide. Die Detailansicht nennt „In der Nähe“ fünf Orte bis 6 km mit Route von der Unterkunft
+  und zeigt sie als orange Punkte auf der kleinen Karte; im Reiseplan stehen unter jedem Aufenthalt drei.
 - **Meine Reise** (dritter Reiter, `?suche=reise`): ein Reiseplan von A bis Z, gespeichert nur im Browser
   (`localStorage` `fairstay-reise`). Herz auf jeder Unterkunft, „Für meine Reise merken“ in der Detailansicht, Herz
   auf Flugkarten und „Merken“ in der Tabelle Hinflug × Rückflug. Der Plan zeigt in der richtigen Reihenfolge:

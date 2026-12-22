@@ -455,6 +455,21 @@ dialog[open] { display: flex; flex-direction: column; animation: auf .22s ease-o
 .d-abschnitt h3 { margin: 0 0 2px; font-size: 18px; }
 .d-abschnitt > p { margin: 0 0 10px; color: var(--leise); font-size: 14px; }
 .d-abschnitt > p.klein { margin: 10px 0 0; font-size: 13px; }
+.sw-liste { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap: 10px; }
+.sw-liste.eng { grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 8px; }
+.sw { display: flex; gap: 12px; align-items: flex-start; background: var(--flaeche); border: 1px solid var(--linie-2); border-radius: 14px; padding: 12px 14px; min-width: 0; }
+.sw-sym { flex: 0 0 auto; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: var(--primaer-hell); color: var(--primaer); }
+.sw-sym svg.i { width: 21px; height: 21px; }
+.sw-text { min-width: 0; flex: 1; }
+.sw-text b { display: block; font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
+.sw-text > span { display: block; color: var(--leise); font-size: 13px; margin-top: 1px; }
+.sw-links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: 13.5px; }
+.sw-links a { color: var(--primaer); font-weight: 650; text-decoration: none; display: inline-flex; align-items: center; gap: 3px; }
+.sw-links a svg.i { width: 14px; height: 14px; }
+.sw-quelle { color: var(--leise); font-size: 12.5px; margin: 12px 0 0; }
+.sw-liste.eng .sw { padding: 9px 12px; border-radius: 12px; }
+.s-nah { margin-top: 10px; }
+.s-nah > small { color: var(--leise); font-size: 12.5px; font-weight: 650; }
 .anbieter { list-style: none; margin: 0; padding: 0; border: 1px solid var(--linie); border-radius: 16px; overflow: hidden; }
 .anbieter li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--linie-2); }
 .anbieter li:first-child { border-top: 0; }
@@ -725,6 +740,10 @@ footer button { border: 0; background: none; color: #fff; text-decoration: under
     <symbol id="i-schild" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z"/><path d="M8.8 12.2l2.2 2.2 4.4-4.6"/></symbol>
     <symbol id="i-insel" viewBox="0 0 24 24"><path d="M3 19c2.5-1.3 5.5-2 9-2s6.5.7 9 2M12 17c0-4 .5-7 2-10M14 7c-2-1.5-5-1.5-7 0M14 7c.5-2 2.5-3.5 5-3.5M14 7c2 0 4 1 5 3"/></symbol>
     <symbol id="i-foto" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M8.5 6l1.5-2h4l1.5 2"/><circle cx="12" cy="12.5" r="3.3"/></symbol>
+    <symbol id="i-tempel" viewBox="0 0 24 24"><path d="M12 3L7 7h10zM5.5 11L8 7M18.5 11L16 7M5 11h14M7 11v9M17 11v9M3.5 20h17M10 20v-5h4v5"/></symbol>
+    <symbol id="i-wasser" viewBox="0 0 24 24"><path d="M4 4h16M7.5 4v9M12 4v11M16.5 4v9M3.5 19c2-1.6 3.8-1.6 5.6 0s3.7 1.6 5.6 0 3.7-1.6 5.8 0"/></symbol>
+    <symbol id="i-museum" viewBox="0 0 24 24"><path d="M3 9l9-5 9 5zM5.5 9v9M10 9v9M14 9v9M18.5 9v9M3 20.5h18"/></symbol>
+    <symbol id="i-markt" viewBox="0 0 24 24"><path d="M4 9.5L5.5 4h13L20 9.5zM4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0M5.5 12.5V20h13v-7.5M10 20v-4h4v4"/></symbol>
     <symbol id="i-blick" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
     <symbol id="i-herz" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 7.5 3c0 5.4-7.5 10-7.5 10z"/></symbol>
     <symbol id="i-teilen" viewBox="0 0 24 24"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1"/></symbol>
@@ -869,6 +888,14 @@ footer button { border: 0; background: none; color: #fff; text-decoration: under
           <span class="karten-quelle">© OpenStreetMap-Mitwirkende</span>
         </div>
       </div>
+    </section>
+
+    <section class="abschnitt" id="sehenswert" aria-labelledby="sw-titel" hidden>
+      <div class="kopfzeile"><div><h2 id="sw-titel">Sehenswertes</h2><p id="sw-text"></p></div></div>
+      <div class="werkzeug" id="sw-arten" role="toolbar" aria-label="Art der Orte"></div>
+      <ul class="sw-liste" id="sw-liste"></ul>
+      <button class="mehr" type="button" id="sw-mehr" hidden>Mehr anzeigen</button>
+      <p class="sw-quelle" id="sw-quelle"></p>
     </section>
   </div>
 
@@ -1790,6 +1817,15 @@ function detailZeigen(nr, ohneVerlauf) {
   lt.append(el('span', null, `${gegendName(o.gegend)}${g && g.text ? ': ' + g.text : ''}.${o.strand != null ? ` ${strandText(o)}${o.sg ? ' (geschätzt aus der Karte)' : ''}.` : ''}`));
   lage.append(lt);
   inhalt.append(lage);
+  const nah = swInDerNaehe(o, 5);
+  if (nah.length) {
+    const ab = el('div', 'd-abschnitt');
+    ab.append(el('h3', null, 'In der Nähe'), el('p', null, `Bekannte Orte bis ${SW_NAH_KM} km, Luftlinie. „Route“ öffnet Google Maps von hier aus.`));
+    const ul = el('ul', 'sw-liste eng');
+    ul.append(...nah.map(x => swEintrag(x, [o.lat, o.lon], true)));
+    ab.append(ul);
+    inhalt.append(ab);
+  }
   // how the fair price was found
   const rech = rechnung(o, info);
   if (rech) inhalt.append(rech);
@@ -1874,6 +1910,11 @@ function miniKarte(o) {
   const svg = sv('svg', { viewBox: `${(cx - breit).toFixed(1)} ${(cy - hoch).toFixed(1)} ${breit * 2} ${hoch * 2}`, preserveAspectRatio: 'xMidYMid slice', role: 'img', 'aria-label': `Lage in ${gegendName(o.gegend)}` });
   svg.classList.add('lagekarte');
   landZeichnen(svg, 0.25);
+  for (const { s } of swNahe([o.lat, o.lon], 5).slice(0, 8)) {
+    const p = sv('circle', { cx: px(s.lon).toFixed(2), cy: py(s.lat).toFixed(2), r: 0.9, fill: '#e07a1f', stroke: '#fff', 'stroke-width': '.3' });
+    const titel = sv('title'); titel.textContent = s.name; p.append(titel);
+    svg.append(p);
+  }
   const g = sv('g', { transform: `translate(${cx.toFixed(2)} ${cy.toFixed(2)})` });
   g.append(sv('circle', { r: 1.6, fill: '#0a65a0', opacity: '.18' }),
     sv('path', { d: 'M0 0c-1.1-1.4-2-2.6-2-3.7a2 2 0 0 1 4 0c0 1.1-.9 2.3-2 3.7z', fill: '#0a65a0', stroke: '#fff', 'stroke-width': '.35' }),
@@ -2189,6 +2230,7 @@ function zeichnen() {
   const n = naechte();
   $('erg-titel').textContent = suche.gegend ? `Unterkünfte in ${gegendName(suche.gegend)}` : 'Alle Unterkünfte';
   alarmZeigen();
+  sehenswertZeigen();
   $('h-zusammenfassung').textContent = `${mehrzahl(liste.length, 'Unterkunft', 'Unterkünfte')} · ${spanne(suche.an, suche.ab)} (${nachtWort(n)}) · ${gaesteKurz()}`
     + (ausgebucht ? ` · ${ausgebucht} ausgebucht` : '');
   const box = $('h-liste');
@@ -2426,6 +2468,81 @@ $('kal-fertig').addEventListener('click', () => {
 });
 $('h-daten').addEventListener('click', () => kalenderOeffnen({ titel: 'Reisedaten', an: suche.an, ab: suche.ab, max: 30, standard: Math.max(1, naechte()),
   fertig: (an, ab) => { suche.an = an; suche.ab = ab; suchen(true); } }));
+
+// ========================================================================================================
+// THINGS TO SEE (OpenStreetMap, sehenswert.py)
+// ========================================================================================================
+// word, word for the filter, icon
+const SW_ART = { wasserfall: ['Wasserfall', 'Wasserfälle', 'wasser'], tempel: ['Tempel', 'Tempel', 'tempel'],
+  aussicht: ['Aussichtspunkt', 'Aussicht', 'blick'], museum: ['Museum oder Galerie', 'Museen', 'museum'],
+  markt: ['Markt', 'Märkte', 'markt'], freizeit: ['Freizeitpark', 'Freizeit', 'stern'], natur: ['Natur', 'Natur', 'insel'],
+  denkmal: ['Geschichte', 'Geschichte', 'pin'], sehenswert: ['Sehenswürdigkeit', 'Weitere', 'stern'] };
+const SEHENSWERT = (D.sehenswert || []).filter(o => SW_ART[o[1]]).map(([name, art, lat, lon, p, wiki]) => ({ name, art, lat, lon, p, wiki }));
+const SW_KM = 12, SW_NAH_KM = 6, SW_SEITE = 8;
+// places near a point: the best known first, a little lower the farther away they are
+function swNahe(punkt, km) {
+  return SEHENSWERT.map(s => ({ s, km: luftKm(punkt, [s.lat, s.lon]) })).filter(x => x.km <= km)
+    .sort((a, b) => (b.s.p - 0.4 * b.km) - (a.s.p - 0.4 * a.km));
+}
+const kmText = km => (km < 1 ? `${Math.max(1, Math.round(km * 10)) * 100} m` : `${km.toFixed(km < 10 ? 1 : 0).replace('.', ',')} km`);
+
+// one place: icon, name, kind and distance, a way there (from `von`, else the place on the map), Wikipedia, tours
+function swEintrag({ s, km }, von, kurz) {
+  const li = el('li', 'sw');
+  const sym = el('span', 'sw-sym'); sym.append(icon(SW_ART[s.art][2]));
+  const t = el('div', 'sw-text');
+  t.append(el('b', null, s.name), el('span', null, [SW_ART[s.art][0], km != null ? `ca. ${kmText(km)} Luftlinie` : ''].filter(Boolean).join(' · ')));
+  const l = el('div', 'sw-links');
+  const a = (text, href) => { const x = link('', href); x.append(document.createTextNode(text), icon('raus')); l.append(x); };
+  if (von) a('Route', L.mapsRoute(von, [s.lat, s.lon])); else a('Karte', L.mapsSuche(`${s.name}, Bali`));
+  if (L.wikipedia(s.wiki)) a('Wikipedia', L.wikipedia(s.wiki));
+  if (!kurz) a('Touren', L.touren(`${s.name} Bali`));
+  t.append(l);
+  li.append(sym, t);
+  return li;
+}
+
+const swZustand = { gegend: null, art: '', zeigen: SW_SEITE };
+function sehenswertZeigen() {
+  const box = $('sehenswert');
+  box.hidden = !SEHENSWERT.length;
+  if (box.hidden) return;
+  if (swZustand.gegend !== suche.gegend) Object.assign(swZustand, { gegend: suche.gegend, art: '', zeigen: SW_SEITE });
+  const g = GEGEND[suche.gegend];
+  const alle = g ? swNahe(g.mitte, SW_KM) : SEHENSWERT.map(s => ({ s, km: null })).sort((a, b) => b.s.p - a.s.p);
+  $('sw-titel').textContent = g ? `Sehenswertes in und um ${gegendName(suche.gegend)}` : 'Sehenswertes auf Bali';
+  $('sw-text').textContent = g
+    ? `${mehrzahl(alle.length, 'Ort', 'Orte')} bis ${SW_KM} km um die Mitte der Gegend, die bekanntesten und nächsten zuerst. „Route“ öffnet Google Maps mit Fahrzeit.`
+    : 'Die bekanntesten Orte der Insel. Wähle oben eine Gegend, dann siehst du, was in ihrer Nähe liegt.';
+  const arten = $('sw-arten');
+  arten.replaceChildren();
+  const zahl = new Map();
+  for (const x of alle) zahl.set(x.s.art, (zahl.get(x.s.art) || 0) + 1);
+  if (swZustand.art && !zahl.has(swZustand.art)) swZustand.art = '';
+  const chip = (wert, text) => {
+    const b = el('button', 'chip', text); b.type = 'button';
+    b.setAttribute('aria-pressed', String(swZustand.art === wert));
+    b.addEventListener('click', () => { swZustand.art = wert; swZustand.zeigen = SW_SEITE; sehenswertZeigen(); });
+    arten.append(b);
+  };
+  chip('', `Alle (${alle.length})`);
+  for (const art of Object.keys(SW_ART)) if (zahl.has(art)) chip(art, `${SW_ART[art][1]} (${zahl.get(art)})`);
+  const liste = swZustand.art ? alle.filter(x => x.s.art === swZustand.art) : alle;
+  const ul = $('sw-liste');
+  ul.replaceChildren(...liste.slice(0, swZustand.zeigen).map(x => swEintrag(x, null)));
+  if (!liste.length) ul.append(el('li', 'leer', 'In der Nähe dieser Gegend kennt OpenStreetMap keine bekannten Orte.'));
+  const mehr = $('sw-mehr');
+  mehr.hidden = liste.length <= swZustand.zeigen;
+  mehr.textContent = `Mehr anzeigen (${liste.length - swZustand.zeigen} weitere)`;
+  $('sw-quelle').textContent = `Orte: ${D.sehenswert_quelle || 'OpenStreetMap'}. Entfernungen in Luftlinie; Öffnungszeiten und Eintritt beim Ort.`;
+}
+$('sw-mehr').addEventListener('click', () => { swZustand.zeigen += SW_SEITE; sehenswertZeigen(); });
+
+// the nearest known places of a stay (detail view and trip plan)
+function swInDerNaehe(o, anzahl) {
+  if (o.lat == null) return [];
+  return swNahe([o.lat, o.lon], SW_NAH_KM).slice(0, anzahl);
+}
 
 // ========================================================================================================
 // FLIGHTS
@@ -3166,6 +3283,15 @@ function schrittElement(x) {
     if (o) knopf(d, 'Preise ansehen', () => aufenthaltZeigen(a));
     raus(d, 'Booking.com', L.booking(a.name, r, D.partner.booking), o ? 'knopf zweit' : 'knopf');
     knopf(d, 'Entfernen', () => { reiseplan.aufenthalte.splice(reiseplan.aufenthalte.indexOf(a), 1); reiseSpeichern(); reiseZeichnen(); }, 'leise');
+    const nah = o ? swInDerNaehe(o, 3) : [];
+    if (nah.length) {
+      const n = el('div', 's-nah');
+      n.append(el('small', null, 'In der Nähe:'));
+      const ul = el('ul', 'sw-liste eng');
+      ul.append(...nah.map(x => swEintrag(x, [o.lat, o.lon], true)));
+      n.append(ul);
+      k.append(n);
+    }
     if (a.gegend) {
       const l = el('div', 's-links'), ort = `${ortKurz(a.gegend)}, Bali`;
       for (const [t, h] of [['Sehenswertes', L.mapsSuche(`Sehenswürdigkeiten ${ort}`)], ['Restaurants', L.mapsSuche(`Restaurants ${ort}`)], ['Touren und Ausflüge', L.touren(ort)]]) {

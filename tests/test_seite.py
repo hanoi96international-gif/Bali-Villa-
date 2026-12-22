@@ -139,6 +139,9 @@ console.log(JSON.stringify({{
   route: L.mapsRoute([-8.748, 115.167], [-8.5069, 115.2625]),
   karte: L.mapsSuche('Restaurants Ubud, Bali'),
   touren: L.touren('Nusa Penida, Bali'),
+  wiki: L.wikipedia('de:Pura Tanah Lot'),
+  wikiFremd: L.wikipedia('javascript:alert(1)'),
+  wikiLeer: L.wikipedia(''),
 }}));
 """, tmp_path)
     # Google Flights byte for byte as in Python (the address without dates is SerpApi's real one)
@@ -209,6 +212,9 @@ console.log(JSON.stringify({{
     assert urlsplit(links["karte"]).path == "/maps/search/" and q == {"api": ["1"], "query": ["Restaurants Ubud, Bali"]}
     teile = urlsplit(links["touren"])
     assert teile.netloc == "www.getyourguide.de" and parse_qs(teile.query) == {"q": ["Nusa Penida, Bali"]}
+    # Wikipedia from OpenStreetMap's tag, nothing for anything else
+    assert links["wiki"] == "https://de.wikipedia.org/wiki/Pura_Tanah_Lot"
+    assert links["wikiFremd"] == "" and links["wikiLeer"] == ""
 
 
 @braucht_node

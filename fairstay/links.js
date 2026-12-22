@@ -160,12 +160,17 @@ const FairLinks = (() => {
   function mapsSuche(text) {
     return 'https://www.google.com/maps/search/?' + new URLSearchParams({ api: '1', query: text });
   }
+  // an article of Wikipedia from OpenStreetMap's tag "lang:Title"; empty for anything else
+  function wikipedia(tag) {
+    const m = /^([a-z]{2,3}):(.{1,150})$/.exec(String(tag || ''));
+    return m ? `https://${m[1]}.wikipedia.org/wiki/${encodeURIComponent(m[2].trim().replace(/ /g, '_'))}` : '';
+  }
   // tours and day trips: GetYourGuide's search
   function touren(text) {
     return 'https://www.getyourguide.de/s/?' + new URLSearchParams({ q: text });
   }
 
   return { booking, agoda, expedia, hotelsCom, tripCom, seitenSuche, airbnb, airbnbSuche, googleHotels, googleSuche, tripadvisor, googleFlights, skyscanner, aviasales, mitMarker, haus,
-    mapsRoute, mapsSuche, touren };
+    mapsRoute, mapsSuche, touren, wikipedia };
 })();
 if (typeof module !== 'undefined') module.exports = FairLinks;

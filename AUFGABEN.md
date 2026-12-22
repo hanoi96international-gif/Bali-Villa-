@@ -84,8 +84,11 @@ Konto wie Xotelo und OpenStreetMap).
 
 ### Urlaub von A bis Z
 
-- [ ] 15. Sehenswertes je Gegend aus OpenStreetMap/Overture (Tempel, Wasserfälle, Aussichtspunkte, Strände,
-  Märkte): Liste und Karte, im Reiseplan „in der Nähe“, mit Route bei Google Maps.
+- [x] 15. Sehenswertes je Gegend aus OpenStreetMap/Overture (Tempel, Wasserfälle, Aussichtspunkte, Strände,
+  Märkte): Liste und Karte, im Reiseplan „in der Nähe“, mit Route bei Google Maps. *Erledigt:* 710 Orte aus
+  OpenStreetMap (einmal im Monat), Liste der Insel und je Gegend mit Knöpfen je Art, „In der Nähe“ in der
+  Detailansicht (Route von der Unterkunft, Punkte auf der kleinen Karte) und im Reiseplan; Wikipedia und Touren
+  verlinkt. Strände stehen schon an jeder Unterkunft (Gehminuten).
 - [ ] 16. Ratgeber je Gegend: für wen sie passt (Surfen, Familie, Ruhe, Nachtleben), Fahrzeit vom Flughafen,
   beste Monate.
 - [ ] 17. Reiseplan drucken oder als PDF speichern, Packliste, Kosten vor Ort auch in Rupiah (Referenzkurs der EZB,
