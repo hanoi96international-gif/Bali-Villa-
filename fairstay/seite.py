@@ -11,6 +11,7 @@ All text from the data sources goes in through textContent, never as HTML.
 from __future__ import annotations
 
 import base64
+import hashlib
 import html
 import json
 import statistics
@@ -414,6 +415,23 @@ def bauen(ergebnisse: list[Ergebnis], stand: datetime, demo: bool, booking_aid: 
     for marke, wert in ersetzen.items():
         seite = seite.replace(marke, wert)
     return seite
+
+
+DATEN_ANFANG = '<script id="daten" type="application/json">'
+
+
+def aufteilen(seite: str) -> tuple[str, str]:
+    """The page without its data and the data as JSON, for the published page: the browser shows the head and the
+    search at once and loads the data alongside (preloaded). The name carries a hash of the data, so a cache never
+    mixes a new page with old data."""
+    anfang = seite.index(DATEN_ANFANG) + len(DATEN_ANFANG)
+    ende = seite.index("</script>", anfang)
+    daten = seite[anfang:ende]
+    name = f"daten.json?v={hashlib.sha1(daten.encode()).hexdigest()[:12]}"
+    seite = (seite[:anfang - len(DATEN_ANFANG)] + f'<script id="daten" type="application/json" data-src="{name}">'
+             + seite[ende:])
+    vorladen = f'<link rel="preload" href="{name}" as="fetch" crossorigin="anonymous">\n'
+    return seite.replace("</head>", vorladen + "</head>", 1), daten
 
 
 # the page itself (HTML, CSS and the script that renders it) lives next to this file

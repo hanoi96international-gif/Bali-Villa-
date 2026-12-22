@@ -105,7 +105,9 @@ Konto wie Xotelo und OpenStreetMap).
   im Monat; Kacheln und Ratgeber mit Foto und Nachweis, „Bildnachweise“ im Fuß.
   **[Daten]** Nach dem ersten Lauf die gewählten Bilder im Protokoll ansehen („Bild <gegend>: …“) und
   unpassende über `bilder.TITEL` ersetzen.
-- [ ] 19. Ladezeit: Katalog als eigene Datei nachladen; Lighthouse am Handy messen.
+- [x] 19. Ladezeit: Katalog als eigene Datei nachladen; Lighthouse am Handy messen. *Erledigt:* `--getrennt`
+  (`daten.json` mit Prüfsumme und `preload`), nichts springt beim Laden, Preise je Suche nur einmal gerechnet;
+  Lighthouse Leistung 86 → 93, erster Inhalt 2,5 → 1,1 s (README „Website“).
 - [ ] 20. Barrierefreiheit: Prüfung mit axe/Lighthouse, Tastatur, Kontraste, Texte für Screenreader.
 - [ ] 21. Filter und Sortierung: Art, Bewertung ab, Frühstück, für Familien, nach Strandnähe; die Standarddaten
   nicht fest auf Weihnachten.

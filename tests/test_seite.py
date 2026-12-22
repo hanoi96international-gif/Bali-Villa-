@@ -256,3 +256,30 @@ def test_lauf_nummer_folgt_den_zeitplaenen():
     assert [n - nummern[0] for n in nummern] == [0, 1, 2, 3, 4]
     spaet = [lauf_nummer(datetime.fromisoformat(t) + timedelta(hours=2, minutes=30)) for t in plan]
     assert spaet == nummern
+
+
+def test_seite_mit_eigener_datendatei(tmp_path):
+    from fairstay.__main__ import main
+    main(["demo", "--db", str(tmp_path / "d.sqlite"), "--ausgabe", str(tmp_path / "ganz")])
+    ganz = (tmp_path / "ganz" / "index.html").read_text()
+    anfang = '<script id="daten" type="application/json">'
+    daten = ganz.split(anfang, 1)[1].split("</script>", 1)[0]
+    html, json_text = seite.aufteilen(ganz)
+    assert json_text == daten and json.loads(json_text)["orte"]
+    name = html.split('data-src="', 1)[1].split('"', 1)[0]
+    assert name.startswith("daten.json?v=") and len(name) == len("daten.json?v=") + 12
+    assert f'<link rel="preload" href="{name}" as="fetch" crossorigin="anonymous">' in html.split("</head>", 1)[0]
+    assert html.split(f'data-src="{name}">', 1)[1].startswith("</script>")  # no data left in the page
+    # the app runs only after the data is there: it waits as text in its own script element
+    assert '<script id="app" type="text/plain">' in html and "fetch(tag.dataset.src)" in html
+    # other data, other name: a browser cache never pairs a new page with old data
+    assert seite.aufteilen(ganz.replace('"demo":true', '"demo":false'))[0] != html
+    # the command writes both files and removes a stale daten.json when built whole again
+    from fairstay.__main__ import _bewerten_und_bauen
+    from fairstay.speicher import Speicher
+    s = Speicher(tmp_path / "d.sqlite")
+    _bewerten_und_bauen(s, tmp_path / "pages", demo_daten=True, getrennt=True)
+    assert (tmp_path / "pages" / "daten.json").exists() and 'data-src="daten.json?v=' in (tmp_path / "pages" / "index.html").read_text()
+    _bewerten_und_bauen(s, tmp_path / "pages", demo_daten=True)
+    s.close()
+    assert not (tmp_path / "pages" / "daten.json").exists()

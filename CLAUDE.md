@@ -30,7 +30,8 @@
   Euro–Rupiah der EZB (einmal am Tag, `daten/kurs.json`). `fairstay/bilder.py`: freie Fotos der Gegenden
   (Wikipedia-Hauptbild, Lizenz geprüft, einmal im Monat, `daten/bilder/` und `daten/bilder.json`).
 - `fairstay/seite.py`: die Website (eine statische Seite, Daten als JSON, Text nur per textContent; „<“ im JSON
-  als \u003c). Vorlage `fairstay/seite.html`; `fairstay/bewertung.js` (modell.py in JS, für Live-Preise) und
+  als \u003c; für Pages mit `--getrennt` in `daten.json`, das Skript der Seite wartet als `<script id="app"
+  type="text/plain">` auf die Daten). Vorlage `fairstay/seite.html`; `fairstay/bewertung.js` (modell.py in JS, für Live-Preise) und
   `fairstay/links.js` (Links mit Daten und Gästen) werden eingefügt und dürfen kein „</“ enthalten.
   `live/worker.js`: Live-Vermittler auf Cloudflare (Xotelo und Travelpayouts für den Browser).
   `fairstay/kuratiert.py` + `kuratiert.json`: Angaben von Hand. `fairstay/demo.py`: Beispieldaten.

@@ -2,7 +2,7 @@ name: Preise sammeln
 
 # Collects prices and keeps them on the branch "daten": fairstay.sqlite (price history), roh/ (raw answers of
 # the last 14 days, without keys), straende.json, sterne.json, sehenswert.json (OpenStreetMap: beaches, hotel
-# classes, things to see), kurs.json (the ECB's euro rate for the rupiah), seite/index.html.
+# classes, things to see), kurs.json (the ECB's euro rate for the rupiah), seite/index.html with seite/daten.json.
 # Sources: Xotelo (stays, free, no key), SerpApi (secret SERPAPI_KEY, 250 free searches a month: villas, hotel
 # classes, checks, Google Flights price calendar), Travelpayouts (secret TRAVELPAYOUTS_TOKEN, free: flights).
 # The page is published with GitHub Pages (Settings -> Pages -> Source: GitHub Actions). With the secrets
@@ -259,7 +259,7 @@ jobs:
           # the page's public address on GitHub Pages, for the absolute links of the price alarm feeds
           # (the repository variable FAIRSTAY_ADRESSE may name another one, e.g. an own domain)
           export FAIRSTAY_ADRESSE="${FAIRSTAY_ADRESSE:-https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/}"
-          python -m fairstay seite --db daten/fairstay.sqlite --ausgabe daten/seite --straende daten/straende.json
+          python -m fairstay seite --db daten/fairstay.sqlite --ausgabe daten/seite --straende daten/straende.json --getrennt
 
       - name: Seite für GitHub Pages bereitstellen
         if: steps.seite.outcome == 'success'

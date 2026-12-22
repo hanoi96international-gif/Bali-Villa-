@@ -186,6 +186,16 @@ zu kurz), × 2 ohne Zugang 2,4 Minuten, × 1,3 mit den 2 Minuten 2,1 Minuten.
 `fairstay/seite.html`, dazu `fairstay/bewertung.js` und `fairstay/links.js`). Sie ist vorerst mit `noindex` vor
 Suchmaschinen verborgen.
 
+**Ladezeit** (Punkt 19, gemessen mit Lighthouse am Handy, gedrosselt, Daten wie auf Pages mit gzip): für GitHub
+Pages baut der Workflow mit `--getrennt`. Dann liegen die Daten in `daten.json` neben der Seite (1,9 MB, mit gzip
+280 KB), der Name trägt eine Prüfsumme (`daten.json?v=…`), und der Kopf lädt sie per `preload` gleich mit. Kopf
+und Suche erscheinen sofort; der Rest der Seite bleibt verborgen, bis die Daten da sind („Preise werden geladen
+…“), damit nichts springt. Dazu wird jeder gespeicherte Preis je Suche nur einmal gerechnet (`gespeichert`),
+und eine gemeinsame Liste dient den Arten, den besten Preisen und der Liste. Vorher und nachher: Leistung 86 →
+93, erster Inhalt 2,5 → 1,1 s, blockiert 310 → 220 ms, Layout-Sprung 0 → 0,003, Aufbau der Liste 631 → 164 ms
+(CPU ×4). Ohne `--getrennt` (lokal, `demo`, Tests) stehen die Daten wie bisher in `index.html`, so lässt sich die
+Datei auch direkt öffnen.
+
 Aufbau seit dem dritten Umbau am 20.12.2026 (Rückmeldung: „So wie es jetzt ist kann man das niemanden als
 Prototyp zeigen“): eine App-artige Seite, die sich wie ein Buchungsportal bedient, mit Fotos, Detailansicht,
 eigenem Kalender und Karte.
@@ -489,6 +499,7 @@ python -m pytest -q tests
 python -m fairstay xotelo --gegenden canggu --anzahl 20      # kostenlos, ohne Schlüssel
 python -m fairstay straende --ausgabe straende.json          # Strände von OpenStreetMap
 python -m fairstay seite --straende straende.json
+python -m fairstay seite --straende straende.json --getrennt  # wie auf Pages (Daten in daten.json, nur über http)
 SERPAPI_KEY=... python -m fairstay sammeln --probe --gegenden canggu
 SERPAPI_KEY=... python -m fairstay fluege --quelle google --abflug FRA
 TRAVELPAYOUTS_TOKEN=... python -m fairstay fluege --quelle aviasales

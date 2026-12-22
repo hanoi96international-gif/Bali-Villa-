@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" class="laedt">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -73,7 +73,7 @@ h3 { letter-spacing: -.01em; }
 .feld:hover { background: #f3f6f9; }
 .feld + .feld::before { content: ""; position: absolute; top: 0; left: 14px; right: 14px; height: 1px; background: var(--linie-2); }
 .f-label { font-size: 12px; font-weight: 750; color: var(--tinte); letter-spacing: .02em; text-transform: uppercase; }
-.f-wert { display: flex; align-items: center; gap: 9px; font-size: 16px; color: var(--tinte); min-width: 0; white-space: nowrap; }
+.f-wert { display: flex; align-items: center; gap: 9px; font-size: 16px; color: var(--tinte); min-width: 0; white-space: nowrap; min-height: 24px; }
 .f-wert > span { overflow: hidden; text-overflow: ellipsis; }
 .f-wert small { color: var(--leise); font-size: 14px; }
 .f-wert svg.i { color: var(--primaer); }
@@ -721,6 +721,11 @@ details.flug-rechnung summary { cursor: pointer; font-size: 14px; color: var(--p
 .merk td { padding: 4px 0; border-bottom: 1px solid var(--linie-2); }
 .merk td:last-child { text-align: right; color: var(--leise); }
 .druck-kopf { display: none; }
+/* until the data has arrived: the parts the script fills stay hidden (nothing jumps), a short note instead */
+.lade-status { display: none; }
+html.laedt .lade-status { display: block; margin: 28px 0 40vh; color: var(--leise); font-weight: 600; text-align: center; }
+html.laedt .lade-status.fehler { color: #8a1c12; background: #fdecea; border-radius: var(--r-k); padding: 12px 14px; }
+html.laedt main > :not(.lade-status), html.laedt footer, html.laedt .f-wert { visibility: hidden; }
 @media print {
   @page { margin: 12mm; }
   html, body { background: #fff !important; }
@@ -907,6 +912,7 @@ footer button { border: 0; background: none; color: #fff; text-decoration: under
 <div class="demo-band" id="demo-band" hidden>Beispieldaten: keine echten Unterkünfte und Preise.</div>
 
 <main class="innen">
+  <p class="lade-status" id="lade-status" role="status">Preise werden geladen …</p>
   <div class="vertrauen" id="vertrauen" aria-label="Kurz gesagt"></div>
 
   <div id="hotels">
@@ -1128,7 +1134,7 @@ footer button { border: 0; background: none; color: #fff; text-decoration: under
 <script id="daten" type="application/json">{{DATEN}}</script>
 <script>{{BEWERTUNG_JS}}</script>
 <script>{{LINKS_JS}}</script>
-<script>
+<script id="app" type="text/plain">
 'use strict';
 const D = JSON.parse(document.getElementById('daten').textContent);
 const M = FairBewertung.erstellen(D.modell);
@@ -1383,7 +1389,16 @@ function saisonFaktor(a, an, n) {
 
 // a stored offer: the same nights and a party the price was asked for (2 adults, 1 room) -> exact; else a guide,
 // turned to the visitor's days with the season where it is known
+// the stored price depends only on the search (dates, guests, rooms) and the day: kept until one changes
+const gespeichertMerk = { schluessel: '', werte: new Map() };
 function gespeichert(nr) {
+  const schluessel = [heute(), suche.an, suche.ab, suche.erwachsene, suche.kinder.join(','), suche.zimmer].join('|');
+  if (gespeichertMerk.schluessel !== schluessel) Object.assign(gespeichertMerk, { schluessel, werte: new Map() });
+  if (!gespeichertMerk.werte.has(nr)) gespeichertMerk.werte.set(nr, gespeichertRechnen(nr));
+  const w = gespeichertMerk.werte.get(nr);
+  return w && { ...w };
+}
+function gespeichertRechnen(nr) {
   const o = ORTE[nr], liste = (ANGEBOTE_VON.get(nr) || []).filter(a => a.an >= heute());
   if (!liste.length) return null;
   const n = naechte(), z = zimmerFuer(o);
@@ -1489,9 +1504,9 @@ function kandidaten(ohneArt, gegend = suche.gegend) {
     if (!ohneArt && filter.art && artVon(o) !== filter.art) return;
     liste.push({ nr, o });
   });
-  // order before prices are known: by the stored rating, then by the guest rating
-  const vorab = nr => { const g = gespeichert(nr); return g && g.b ? RANG[g.b.stufe] ?? 6 : 7; };
-  liste.sort((x, y) => vorab(x.nr) - vorab(y.nr) || (y.o.note || 0) - (x.o.note || 0));
+  // order before prices are known: by the stored rating, then by the guest rating (worked out once each)
+  for (const x of liste) { const g = gespeichert(x.nr); x.v = g && g.b ? RANG[g.b.stufe] ?? 6 : 7; }
+  liste.sort((x, y) => x.v - y.v || (y.o.note || 0) - (x.o.note || 0));
   return liste;
 }
 
@@ -1504,8 +1519,10 @@ const rangAnteil = x => (x.info.rang && x.info.rang.von ? x.info.rang.teurer / x
 function anzahlFilter() {
   return [filter.budget, filter.strand, filter.sz, filter.gute, filter.topNote, filter.fruehstueck, filter.pool].filter(Boolean).length;
 }
-function gefiltert() {
-  let liste = kandidaten(false).map(x => ({ ...x, info: preisInfo(x.nr) }));
+// every property for the search with its price, whatever the kind (artenZeigen, topZeigen and gefiltert share it)
+const basisListe = () => kandidaten(true).map(x => ({ ...x, info: preisInfo(x.nr) }));
+function gefiltert(basis = basisListe()) {
+  let liste = filter.art ? basis.filter(x => artVon(x.o) === filter.art) : basis.slice();
   const ausgebucht = liste.filter(x => x.info.art === 'ausgebucht').length;
   liste = liste.filter(x => x.info.art !== 'ausgebucht');
   const gruppen = rangGruppen(liste);
@@ -2184,9 +2201,8 @@ function statusZeigen() {
   }
 }
 
-function artenZeigen() {
+function artenZeigen(basis = basisListe()) {
   const box = $('h-arten');
-  const basis = kandidaten(true);
   const zahl = a => (a ? basis.filter(x => artVon(x.o) === a).length : basis.length);
   box.replaceChildren();
   for (const [id, name] of [['', 'Alle'], ['villa', 'Villen'], ['hotel', 'Hotels'], ['pension', 'Pensionen'], ['luxus', 'Luxus']]) {
@@ -2202,9 +2218,9 @@ function artenZeigen() {
 }
 
 // the best rated prices for this search, whatever the filters below
-function topZeigen() {
+function topZeigen(basis = basisListe()) {
   const sektion = $('top'), box = $('top-liste');
-  const liste = kandidaten(true).map(x => ({ ...x, info: preisInfo(x.nr) }))
+  const liste = basis
     .filter(x => bewertet(x.info) && istGut(x.info.b.stufe) && x.info.b.markt != null)
     .sort((a, b) => stufeRang(a) - stufeRang(b) || marktVon(b) - marktVon(a)).slice(0, 10);
   sektion.hidden = liste.length < 3;
@@ -2455,10 +2471,11 @@ function heldZeile() {
 
 let aktuelleListe = [];
 function zeichnen() {
-  artenZeigen();
+  const basis = basisListe();
+  artenZeigen(basis);
   statusZeigen();
-  topZeigen();
-  const { liste, ausgebucht } = gefiltert();
+  topZeigen(basis);
+  const { liste, ausgebucht } = gefiltert(basis);
   aktuelleListe = liste;
   const n = naechte();
   $('erg-titel').textContent = suche.gegend ? `Unterkünfte in ${gegendName(suche.gegend)}` : 'Alle Unterkünfte';
@@ -4144,6 +4161,25 @@ fussFotos();
 gegendenZeigen();
 reiseZahlSetzen();
 if (startReiter === 'fluege' || startReiter === 'reise') reiterWechseln(startReiter); else { zeichnen(); liveStarten(); }
+</script>
+<script>
+// start: with the data in the page (a file opened locally, the tests) at once; on the published page the data
+// lies next to it (daten.json, preloaded in the head), so the page shows its head and search while it loads
+(function () {
+  var tag = document.getElementById('daten');
+  function los() {
+    var s = document.createElement('script'); s.textContent = document.getElementById('app').textContent;
+    document.body.appendChild(s); document.documentElement.classList.remove('laedt');
+  }
+  if (!tag.dataset.src) { los(); return; }
+  fetch(tag.dataset.src).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+    .then(function (text) { tag.textContent = text; los(); })
+    .catch(function () {
+      var f = document.getElementById('lade-status');
+      f.classList.add('fehler'); f.setAttribute('role', 'alert');
+      f.textContent = 'Die Preise konnten nicht geladen werden. Bitte lade die Seite neu.';
+    });
+})();
 </script>
 </body>
 </html>

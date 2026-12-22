@@ -252,7 +252,7 @@ def _fluege_bewerten(speicher: Speicher) -> tuple[list[fluege.FlugErgebnis], dat
 
 
 def _bewerten_und_bauen(speicher: Speicher, ausgabe: Path, demo_daten: bool, von_hand: Path | None = None,
-                        straende: Path | None = None) -> None:
+                        straende: Path | None = None, getrennt: bool = False) -> None:
     m = markt_bewerten(speicher, von_hand, straende)
     zaehlung = Counter(e.bewertung.stufe for e in m.ergebnisse)
     print(f"{len(m.ergebnisse)} Angebote bewertet: " +
@@ -284,16 +284,25 @@ def _bewerten_und_bauen(speicher: Speicher, ausgabe: Path, demo_daten: bool, von
     if saison:
         print(f"Saisonverlauf: {len(saison)} Tage von {saison[0][0]} bis {saison[-1][0]}, "
               f"{min(f for _, f in saison):.2f} bis {max(f for _, f in saison):.2f}")
-    datei.write_text(seite.bauen(m.ergebnisse, m.stand, demo_daten, aid, flug_ergebnisse, marker, flug_stand,
+    html = (seite.bauen(m.ergebnisse, m.stand, demo_daten, aid, flug_ergebnisse, marker, flug_stand,
                                  strand.namensnennung(straende), strand.kueste_laden(straende),
                                  unterkuenfte=m.unterkuenfte, paare=m.paare, live_url=live, impressum=impressum,
                                  adresse=adresse, saison=saison,
                                  sterne_quelle=strand.NAMEN if m.osm_sterne else "",
                                  sehenswert=sehenswert.laden(straende and straende.with_name("sehenswert.json")),
                                  kurs=kurs.laden(straende and straende.with_name("kurs.json")),
-                                 bilder=fotos),
-                     encoding="utf-8")
-    print(f"Seite geschrieben: {datei} ({datei.stat().st_size // 1024} KB" + (", mit Live-Preisen" if live else "") + ")")
+                                 bilder=fotos))
+    alt = ausgabe / "daten.json"
+    if getrennt:
+        # the published page: data in its own file, so head and search show while the prices load
+        html, json_text = seite.aufteilen(html)
+        alt.write_text(json_text, encoding="utf-8")
+    elif alt.exists():
+        alt.unlink()
+    datei.write_text(html, encoding="utf-8")
+    print(f"Seite geschrieben: {datei} ({datei.stat().st_size // 1024} KB"
+          + (f", Daten {alt.stat().st_size // 1024} KB in {alt.name}" if getrennt else "")
+          + (", mit Live-Preisen" if live else "") + ")")
     if adresse and not demo_daten:
         n = feed.schreiben(ausgabe, adresse, m.ergebnisse, flug_ergebnisse, m.stand, bali_heute())
         print(f"Preis-Alarm: {n} Einträge in {ausgabe / 'alarm.xml'}, dazu je Gegend alarm/<gegend>.xml")
@@ -347,6 +356,9 @@ def main(argv: list[str] | None = None) -> None:
     b.add_argument("--ausgabe", default="dist/fairstay")
     b.add_argument("--kuratiert", default="kuratiert.json", help="Angaben von Hand (fehlt die Datei, keine)")
     b.add_argument("--straende", help="Strände von OpenStreetMap (aus 'straende'), für die Gehminuten zum Strand")
+    b.add_argument("--getrennt", action="store_true",
+                   help="Daten als eigene Datei daten.json neben der Seite (für GitHub Pages: die Seite erscheint "
+                        "sofort; geöffnet als Datei geht das nicht, dafür ohne diese Option bauen)")
 
     x = unter.add_parser("xotelo", help="Preise von Xotelo holen (TripAdvisors Preisvergleich, kostenlos)")
     x.add_argument("--db", default="fairstay.sqlite")
@@ -414,7 +426,7 @@ def main(argv: list[str] | None = None) -> None:
             sys.exit(f"{args.db} gibt es nicht. Erst 'sammeln' ausführen.")
         speicher = Speicher(args.db)
         _bewerten_und_bauen(speicher, Path(args.ausgabe), demo_daten=False, von_hand=Path(args.kuratiert),
-                            straende=Path(args.straende) if args.straende else None)
+                            straende=Path(args.straende) if args.straende else None, getrennt=args.getrennt)
         speicher.close()
         return
 
