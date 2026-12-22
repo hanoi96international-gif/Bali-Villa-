@@ -370,6 +370,13 @@ def main(argv: list[str] | None = None) -> None:
                    help="Preise je Lauf und Anreisetag, verteilt nach der Größe der Gegenden (gelistet werden alle)")
     x.add_argument("--roh", help="Ordner für die Rohantworten")
 
+    fr = unter.add_parser("frisch", help="Die Preise, die die Seite zuerst zeigt, bei Xotelo neu fragen (kostenlos)")
+    fr.add_argument("--db", default="fairstay.sqlite")
+    fr.add_argument("--kuratiert", default="kuratiert.json")
+    fr.add_argument("--straende", help="Strände (wie bei 'seite', für dieselbe Bewertung)")
+    fr.add_argument("--anzahl", type=int, default=xotelo.FRISCH_ANZAHL, help="höchstens so viele Preise")
+    fr.add_argument("--minuten", type=float, default=7, help="höchstens so lange fragen")
+
     lp = unter.add_parser("lauf", help="Prüfen, ob jede erwartete Quelle im Lauf Preise gebracht hat")
     lp.add_argument("--db", default="fairstay.sqlite")
     lp.add_argument("--seit", required=True, help="Beginn des Laufs, z. B. 2026-12-20T22:23 (Zeit wie im Speicher)")
@@ -445,6 +452,17 @@ def main(argv: list[str] | None = None) -> None:
                                 roh=Path(args.roh) if args.roh else None, heute=bali_heute(), runde=runde,
                                 tage_reihum=reihum)
         print(f"{anzahl} Angebote von Xotelo gespeichert in {args.db}")
+        speicher.close()
+        return
+
+    if args.befehl == "frisch":
+        if not Path(args.db).exists():
+            sys.exit(f"{args.db} gibt es nicht. Erst 'sammeln' ausführen.")
+        speicher = Speicher(args.db)
+        start = datetime.now(timezone.utc).replace(tzinfo=None)
+        m = markt_bewerten(speicher, Path(args.kuratiert), Path(args.straende) if args.straende else None)
+        xotelo.auffrischen(speicher, m.ergebnisse, args.anzahl, jetzt=start, heute=bali_heute(),
+                           bis=start + timedelta(minutes=args.minuten))
         speicher.close()
         return
 

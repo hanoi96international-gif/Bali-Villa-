@@ -1,4 +1,6 @@
 name: Preise sammeln
+# the refresh every 30 minutes is named on its own: the other runs look for it by this name
+run-name: ${{ (github.event.schedule == '7,37 * * * *' || inputs.modus == 'frisch') && 'Preise auffrischen' || github.event_name == 'push' && github.event.head_commit.message || 'Preise sammeln' }}
 
 # Collects prices and keeps them on the branch "daten": fairstay.sqlite (price history), roh/ (raw answers of
 # the last 14 days, without keys), straende.json, sterne.json, sehenswert.json (OpenStreetMap: beaches, hotel
@@ -14,6 +16,9 @@ on:
     # Xotelo only (free, 0 searches) three more times a day: prices change all day, the page should not be a
     # day old. Keep this string equal to the one in MODUS below.
     - cron: "53 3,9,15 * * *"
+    # every 30 minutes (Xotelo only, 0 searches, about 10 minutes): the prices the page shows first, asked
+    # again for their own dates (fairstay frisch). Keep this string equal to the ones in run-name and MODUS.
+    - cron: "7,37 * * * *"
   push: # a change to the code or to the hand-made facts rebuilds the page, without searches
     paths:
       - "fairstay/**"
@@ -23,9 +28,9 @@ on:
   workflow_dispatch:
     inputs:
       modus:
-        description: "probe = 2 Suchen zum Prüfen · klein = täglicher Lauf (8 Suchen, passt ins Gratis-Paket) · voll = 128 Suchen + Prüfung · pruefen = nur die besten Angebote prüfen · xotelo = nur Xotelo (0 Suchen, läuft auch dreimal am Tag von selbst) · fluege = nur Flüge · seite = nur Seite neu bauen (0 Suchen)"
+        description: "probe = 2 Suchen zum Prüfen · klein = täglicher Lauf (8 Suchen, passt ins Gratis-Paket) · voll = 128 Suchen + Prüfung · pruefen = nur die besten Angebote prüfen · xotelo = nur Xotelo (0 Suchen, läuft auch dreimal am Tag von selbst) · frisch = die sichtbaren Preise neu (0 Suchen, läuft alle 30 Minuten von selbst) · fluege = nur Flüge · seite = nur Seite neu bauen (0 Suchen)"
         type: choice
-        options: [probe, klein, voll, pruefen, xotelo, fluege, seite]
+        options: [probe, klein, voll, pruefen, xotelo, frisch, fluege, seite]
         default: probe
       anzahl:
         description: "So viele Angebote prüfen (je 1 Suche)"
@@ -35,23 +40,60 @@ permissions:
   contents: write
   pages: write
   id-token: write
+  actions: read # the refresh and the other runs look at each other (job "vorab")
+
+env:
+  # the daily schedule uses the repository variable FAIRSTAY_MODUS, otherwise "klein"; the three extra
+  # schedules only ask Xotelo, the one every 30 minutes refreshes the prices shown first
+  MODUS: ${{ github.event_name == 'push' && 'seite' || inputs.modus || github.event.schedule == '53 3,9,15 * * *' && 'xotelo' || github.event.schedule == '7,37 * * * *' && 'frisch' || vars.FAIRSTAY_MODUS || 'klein' }}
 
 concurrency:
   # one run at a time writes the branch "daten". GitHub keeps only one waiting run per group: pushes to other
   # branches (they publish nothing) get their own group, else they push a waiting run out of the queue.
-  group: ${{ github.event_name == 'push' && github.ref_name != github.event.repository.default_branch && format('ohne-daten-{0}', github.ref_name) || 'preise-sammeln' }}
+  # The refresh has a queue of its own, else it would push a waiting daily run out (job "vorab" keeps them apart).
+  group: ${{ github.event_name == 'push' && github.ref_name != github.event.repository.default_branch && format('ohne-daten-{0}', github.ref_name) || (github.event.schedule == '7,37 * * * *' || inputs.modus == 'frisch') && 'frisch' || 'preise-sammeln' }}
   cancel-in-progress: false
 
 jobs:
-  sammeln:
-    # pushes to other branches do not publish anything
+  vorab:
+    # The refresh (every 30 minutes, own queue) and the other runs all write the branch "daten": a refresh is
+    # left out while another run collects, and another run waits until a refresh is done (at most 15 minutes).
+    # Pushes to other branches do not publish anything.
     if: github.event_name != 'push' || github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      weiter: ${{ steps.p.outputs.weiter }}
+    steps:
+      - id: p
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # runs of this workflow in progress besides this one (not pushes: they rebuild only the page);
+          # $1 = true counts refreshes, false the others
+          andere() {
+            gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/preise-sammeln.yml/runs?status=in_progress&per_page=50" \
+              --jq "[.workflow_runs[] | select(.id != ${GITHUB_RUN_ID} and .event != \"push\") | select((.display_title == \"Preise auffrischen\") == $1)] | length"
+          }
+          weiter=true
+          if [ "$MODUS" = frisch ]; then
+            n=$(andere false || echo 0)
+            if [ "$n" != 0 ]; then echo "Ein anderer Lauf sammelt gerade: diese Auffrischung entfällt"; weiter=false; fi
+          elif [ "$MODUS" != seite ]; then
+            for i in $(seq 1 30); do
+              n=$(andere true || echo 0)
+              [ "$n" = 0 ] && break
+              echo "Eine Auffrischung läuft noch, warte 30 Sekunden"; sleep 30
+            done
+          fi
+          echo "weiter=$weiter" >> "$GITHUB_OUTPUT"
+
+  sammeln:
+    needs: vorab
+    if: needs.vorab.outputs.weiter == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
-      # the daily schedule uses the repository variable FAIRSTAY_MODUS, otherwise "klein"; the three extra
-      # schedules only ask Xotelo
-      MODUS: ${{ github.event_name == 'push' && 'seite' || inputs.modus || github.event.schedule == '53 3,9,15 * * *' && 'xotelo' || vars.FAIRSTAY_MODUS || 'klein' }}
       # Booking.com partner id (repository variable); without it the links earn nothing
       FAIRSTAY_BOOKING_AID: ${{ vars.FAIRSTAY_BOOKING_AID }}
       # the operator's name and address for the legal notice on the page (repository variable, several lines)
@@ -104,6 +146,8 @@ jobs:
           if git fetch --depth 1 origin daten; then
             git --work-tree=daten checkout FETCH_HEAD -- .
             git reset -q
+            # a refresh pushes only onto this state (another run may have saved meanwhile)
+            echo "DATEN_STAND=$(git rev-parse FETCH_HEAD)" >> "$GITHUB_ENV"
           fi
 
       - name: Strände holen
@@ -111,7 +155,7 @@ jobs:
         # page is rebuilt; a new file is then saved too): from Overture Maps (needs pyarrow, installed only when
         # the file is due), else from the Overpass API or ohsome
         id: straende
-        if: env.MODUS != 'probe'
+        if: env.MODUS != 'probe' && env.MODUS != 'frisch'
         continue-on-error: true
         run: |
           if python -m fairstay straende --ausgabe daten/straende.json --alter 30 --nur-pruefen; then exit 0; fi
@@ -124,7 +168,7 @@ jobs:
         # hotel classes of OpenStreetMap (tag "stars", about 120 hotels on Bali), once a month, from the Overpass
         # servers; the page and the choice of the Google hotel search read daten/sterne.json
         id: sterne
-        if: env.MODUS != 'probe'
+        if: env.MODUS != 'probe' && env.MODUS != 'frisch'
         continue-on-error: true
         run: |
           if python -m fairstay sterne --ausgabe daten/sterne.json --alter 30 --nur-pruefen; then exit 0; fi
@@ -135,7 +179,7 @@ jobs:
         # temples, waterfalls, viewpoints, museums, markets and nature of OpenStreetMap, once a month, from the
         # Overpass servers; the page reads daten/sehenswert.json
         id: sehenswert
-        if: env.MODUS != 'probe'
+        if: env.MODUS != 'probe' && env.MODUS != 'frisch'
         continue-on-error: true
         run: |
           if python -m fairstay sehenswert --ausgabe daten/sehenswert.json --alter 30 --nur-pruefen; then exit 0; fi
@@ -146,7 +190,7 @@ jobs:
         # free photos (CC0, public domain, CC BY, CC BY-SA) of Wikipedia's articles, once a month; the page serves
         # the copies in daten/bilder/ from its own address and names author and licence
         id: bilder
-        if: env.MODUS != 'probe'
+        if: env.MODUS != 'probe' && env.MODUS != 'frisch'
         continue-on-error: true
         run: |
           if python -m fairstay bilder --ordner daten/bilder --alter 30 --nur-pruefen; then exit 0; fi
@@ -156,7 +200,7 @@ jobs:
       - name: Wechselkurs holen
         # the ECB's euro reference rate for the rupiah, once a day (free, no account); the page reads daten/kurs.json
         id: kurs
-        if: env.MODUS != 'probe'
+        if: env.MODUS != 'probe' && env.MODUS != 'frisch'
         continue-on-error: true
         run: |
           if python -m fairstay kurs --ausgabe daten/kurs.json --nur-pruefen; then exit 0; fi
@@ -185,6 +229,14 @@ jobs:
           python -m fairstay xotelo --db daten/fairstay.sqlite --roh daten/roh --gegenden "$XOTELO_GEGENDEN" \
             --anreisetage "$XOTELO_ANREISE" --reihum --anzahl "$XOTELO_ANZAHL"
 
+      - name: Sichtbare Preise auffrischen (Xotelo, kostenlos)
+        # the deals and the cheapest rates of each area, asked again for their own dates, the oldest first,
+        # for at most 7 minutes (fairstay/xotelo.py, auffrischen); each price keeps the minute it was seen
+        id: frisch
+        if: env.MODUS == 'frisch'
+        continue-on-error: true
+        run: python -m fairstay frisch --db daten/fairstay.sqlite --straende daten/straende.json --minuten 7
+
       - name: Beste Angebote prüfen (SerpApi)
         # the best offers of the run, one detail search each: still bookable? links to the property
         if: (env.MODUS == 'klein' || env.MODUS == 'voll' || env.MODUS == 'pruefen') && env.PRUEFEN != '0'
@@ -212,7 +264,7 @@ jobs:
 
       - name: Beschreibungen neu einlesen
         # descriptions of the last 14 days with the current parser (costs no searches)
-        if: env.MODUS != 'probe' && hashFiles('daten/fairstay.sqlite') != ''
+        if: env.MODUS != 'probe' && env.MODUS != 'frisch' && hashFiles('daten/fairstay.sqlite') != ''
         run: python -m fairstay einlesen --db daten/fairstay.sqlite --roh daten/roh
 
       - name: Live-Vermittler verteilen (Cloudflare)
@@ -220,7 +272,7 @@ jobs:
         # header, the Travelpayouts token must stay secret). Deployed only when live/ or the token changed;
         # its address is kept in daten/live.txt. Without the Cloudflare secrets the page shows stored prices.
         id: live
-        if: env.MODUS != 'probe'
+        if: env.MODUS != 'probe' && env.MODUS != 'frisch'
         continue-on-error: true
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -281,7 +333,13 @@ jobs:
           git add -A
           git -c user.name="FairStay-Bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -q -m "Preise vom $(date -u +%F) ($MODUS)"
-          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" daten
+          ziel="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if [ "$MODUS" = frisch ] && [ -n "$DATEN_STAND" ]; then
+            # only onto the state this refresh started from: a big run that saved meanwhile wins
+            git push -q --force-with-lease="daten:$DATEN_STAND" "$ziel" daten || echo "::warning::Inzwischen hat ein anderer Lauf gespeichert, diese Auffrischung wird verworfen"
+          else
+            git push -q -f "$ziel" daten
+          fi
 
       - name: Tests gescheitert
         if: always() && steps.tests.outcome == 'failure'

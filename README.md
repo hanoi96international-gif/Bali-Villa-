@@ -384,7 +384,8 @@ Feld 9. Aus der Sandbox ließ sich keiner der Anbieter öffnen: einmal am Handy 
 
 ### Live-Preise (im Code, nicht eingerichtet)
 
-Die Preise auf der Seite sind die der Läufe: Xotelo viermal am Tag, die Seite nimmt je Unterkunft und Anreise
+Die Preise auf der Seite sind die der Läufe: Xotelo viermal am Tag ganz, die sichtbaren alle 30 Minuten (Modus
+`frisch`), die Seite nimmt je Unterkunft und Anreise
 das neueste Angebot der letzten 38 Stunden (sechs Läufe) und nennt sein Alter; den Preis in diesem Moment zeigt der Anbieter hinter dem
 Knopf. Echte Live-Preise in der Seite gingen nur über einen Vermittler, weil der Browser Xotelo nicht direkt
 fragen kann (Xotelo sendet keinen CORS-Kopf, geprüft am 20.12.2026). Den gibt es (`live/worker.js`, Tests mit
@@ -437,7 +438,16 @@ letzten 14 Tage, ohne Schlüssel) und `seite/index.html` (die bewertete Seite).
 2. *Actions → Preise sammeln → Run workflow* mit Modus **probe**: zwei Suchen, um Antwortformat und Seitenwechsel zu prüfen.
 3. Danach läuft er jeden Morgen (Bali-Zeit) im Modus **klein** und dreimal am Tag zusätzlich im Modus
    **xotelo** (03:53, 09:53, 15:53 UTC; 0 Suchen bei SerpApi, je etwa 48 Minuten mit allen Gegenden; GitHub
-   startet Zeitpläne oft Stunden später, am 21.12.2026 den von 22:23 UTC um 01:23). Jeder Lauf fragt reihum eine
+   startet Zeitpläne oft Stunden später, am 21.12.2026 den von 22:23 UTC um 01:23). Dazu **alle 30 Minuten** der
+   Modus **frisch** (:07 und :37 UTC, 0 Suchen, etwa 10 Minuten; Name „Preise auffrischen“, eigene Warteschlange):
+   `python -m fairstay frisch` bewertet den Markt wie die Seite und fragt bei Xotelo höchstens 7 Minuten lang die
+   Angebote neu, die die Seite zuerst zeigt (Top-Deals, sehr gute und gute Preise, dann die drei günstigsten jeder
+   Gegend; je Unterkunft eins, das älteste zuerst, nichts unter 25 Minuten; `xotelo.frisch_auswahl`,
+   `auffrischen`), für ihre eigenen Daten, jeden Preis mit der Minute der Abfrage. Der Job `vorab` hält die Läufe
+   auseinander: eine Auffrischung entfällt, solange ein anderer Lauf sammelt, ein anderer Lauf wartet bis zu
+   15 Minuten auf eine laufende Auffrischung; die Auffrischung speichert `daten` nur auf den Stand, von dem sie
+   ausging (`--force-with-lease`). Die Seite zeigt bei jedem Preis „gesehen vor 12 Min.“ (zählt im Browser
+   weiter) und oben das Alter der Abfrage (grün bis 90 Minuten, danach gelb). Jeder Lauf fragt reihum eine
    andere Anreise (`__main__.lauf_nummer`): morgen, in 3, 7, 14, 30 und 60 Tagen (Variable
    `FAIRSTAY_XOTELO_ANREISE`), damit es auch für Reisen in einigen Wochen echte Preise gibt; die Seite zeigt je
    Unterkunft und Reise das neueste Angebot der letzten 38 Stunden, also aus den letzten sechs Läufen

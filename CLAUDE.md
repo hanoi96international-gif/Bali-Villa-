@@ -38,7 +38,8 @@
 - `.github/workflows/preise-sammeln.yml`: täglicher Lauf, Daten auf dem Branch `daten` (ein einzelner Commit, per
   force-push), danach Seite auf GitHub Pages. Modi: probe, klein, voll, pruefen, xotelo, fluege, seite (nur
   Seite, 0 Suchen; läuft auch bei jedem Push von Code, `live/` oder `kuratiert.json` auf den Standard-Branch).
-  Zeitpläne: 22:23 UTC `klein`, 03:53/09:53/15:53 UTC `xotelo` (MODUS hängt an `github.event.schedule`).
+  Zeitpläne: 22:23 UTC `klein`, 03:53/09:53/15:53 UTC `xotelo`, alle 30 Minuten (:07, :37) `frisch` (MODUS und
+  `run-name` hängen an `github.event.schedule`; Job `vorab` hält `frisch` und die anderen auseinander).
 
 ## Übergabe (20.12.2026 nachts, achter Stand): hier anfangen
 

@@ -713,3 +713,48 @@ def test_alle_gegenden_vollstaendig():
         assert s_ <= g.mitte[0] <= n_ and w <= g.mitte[1] <= o, g.id
     assert set(xotelo.ORTE) == {g.id for g in gegenden.GEGENDEN if g.ta}
     assert set(modell.GEGEND_NAMEN) == ids and set(seite.GEGEND_TEXT) == ids
+
+
+def test_xotelo_frisch_fragt_die_sichtbaren_preise_neu(tmp_path):
+    """Between the big runs the prices the page shows first are asked again: deals first, then the cheapest of an
+    area, the oldest first; one per property, for the same dates, each stored with the minute it was seen."""
+    from types import SimpleNamespace as NS
+
+    def erg(nr, stufe, preis, gegend, alter_min, anreise=date(2026, 12, 25), quelle="xotelo"):
+        u = Unterkunft(id=f"ta-g1-d{nr}", name=f"Haus {nr}", gegend=gegend, art="hotel", quelle=f"ta:g1-d{nr}")
+        a = Angebot(u.id, anreise, 3, {"Agoda.com": preis}, JETZT - timedelta(minutes=alter_min), quelle=quelle,
+                    links={"Tripadvisor": "https://www.tripadvisor.com/x"})
+        return NS(unterkunft=u, angebot=a, bewertung=NS(stufe=stufe, preis=preis))
+
+    ergebnisse = [
+        erg(1, "fair", 90, "canggu", 300), erg(2, "gut", 80, "canggu", 100), erg(3, "top", 60, "ubud", 50),
+        erg(4, "sehr_gut", 70, "ubud", 400), erg(5, "fair", 20, "amed", 200), erg(6, "top", 50, "ubud", 10),
+        erg(7, "top", 40, "ubud", 600, anreise=date(2026, 12, 19)), erg(8, "top", 40, "ubud", 600, quelle="google"),
+        erg(9, "teuer", 300, "canggu", 900), erg(10, "fair", 95, "canggu", 900), erg(11, "fair", 99, "canggu", 900),
+        erg(12, "fair", 98, "canggu", 900),
+    ]
+    heute = date(2026, 12, 20)
+    wahl = [e.unterkunft.id.split("d")[-1] for e in xotelo.frisch_auswahl(ergebnisse, 20, JETZT, heute)]
+    # deals (one seen 10 min ago is too new; a past arrival and Google left out), then the 3 cheapest of each
+    # area (Canggu: 2 is a deal already, 1 and 10), the oldest first
+    assert wahl == ["3", "4", "2", "10", "1", "5"]
+    assert len(xotelo.frisch_auswahl(ergebnisse, 2, JETZT, heute)) == 2
+
+    gefragt, uhr = [], iter(JETZT + timedelta(minutes=m) for m in range(100))
+
+    def abruf(pfad, params):
+        gefragt.append((params["hotel_key"], params["chk_in"], params["chk_out"]))
+        return {"error": None, "result": {"rates": [{"name": "Agoda.com", "code": "Agoda", "rate": 55, "tax": 0}]}}
+
+    s = Speicher(str(tmp_path / "f.sqlite"))
+    n = xotelo.auffrischen(s, ergebnisse, 3, jetzt=JETZT, abruf=abruf, warten=lambda _: None, heute=heute,
+                           uhr=lambda: next(uhr), protokoll=print)
+    assert n == 3 and gefragt[0] == ("g1-d3", "2026-12-25", "2026-12-28")
+    neu = s.angebote(JETZT - timedelta(hours=1))
+    assert {a.unterkunft_id for a in neu} == {"ta-g1-d3", "ta-g1-d4", "ta-g1-d2"}
+    assert sorted(a.abgefragt for a in neu) == [JETZT + timedelta(minutes=m) for m in range(3)]
+    assert all(a.quelle == "xotelo" and a.links for a in neu)
+    # the time is up: nothing more is asked
+    gefragt.clear()
+    assert xotelo.auffrischen(s, ergebnisse, 5, jetzt=JETZT, abruf=abruf, warten=lambda _: None, heute=heute,
+                              bis=JETZT, uhr=lambda: JETZT) == 0 and not gefragt

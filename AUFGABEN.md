@@ -127,6 +127,13 @@ Konto wie Xotelo und OpenStreetMap).
 
 ### Reichweite und Betrieb
 
+- [x] 21a. Preise frischer (Wunsch des Nutzers, 22.12.2026: „auf die Minute genau aktuell“). *Erledigt:* Modus
+  `frisch` alle 30 Minuten (0 Suchen): die Angebote, die die Seite zuerst zeigt, neu bei Xotelo für ihre Daten;
+  jede Karte zeigt „gesehen vor n Min.“ und zählt weiter, oben das Alter der Abfrage. Vorher waren die
+  Xotelo-Preise im Mittel 17 Stunden alt, die Top-Deals bis 38 Stunden. Auf die Minute genau für jede Unterkunft
+  und beliebige Daten ginge nur mit einer Abfrage aus dem Browser (siehe unten „Unter der Vorgabe nicht möglich“).
+  **[Daten]** Nach einem Tag: Laufzeit je Auffrischung, wie viele ausfallen, Alter der Top-Deals.
+
 - [ ] 22. Englische Fassung.
 - [ ] 23. Xotelos Preis-Kalender (`/heatmap`) prüfen: günstige und teure Tage je Unterkunft.
 - [ ] 24. Betrieb: Größe von `daten`, Laufzeiten, Doku (README, `ZIEL.md`, `CLAUDE.md`) aktuell halten.

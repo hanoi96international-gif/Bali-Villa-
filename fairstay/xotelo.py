@@ -31,7 +31,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import replace
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable
 
@@ -434,3 +434,76 @@ def doppelte_entfernen(ergebnisse: list, paare: dict[str, str]) -> list:
         sicher_ta, sicher_g = e.bewertung.stufe != "keine", g.bewertung.stufe != "keine"
         raus.add(id(e) if sicher_g or not sicher_ta else id(g))
     return [e for e in ergebnisse if id(e) not in raus]
+
+
+# the refresh between the big runs: the prices the page shows first, asked again for their own dates
+FRISCH_ANZAHL = 90  # rates per refresh (about 4 seconds each: 6 minutes)
+FRISCH_ALTER = timedelta(minutes=25)  # a rate seen this recently is not asked again
+FRISCH_JE_GEGEND = 3  # besides the deals: the cheapest rates of every area
+FRISCH_RANG = {"top": 0, "sehr_gut": 1, "gut": 2}
+
+
+def frisch_auswahl(ergebnisse: list, anzahl: int, jetzt: datetime, heute: date) -> list:
+    """The Xotelo offers the page shows first: top deals, very good and good prices, then the cheapest of every
+    area; within each the oldest first; one per property, none seen in the last `FRISCH_ALTER`, no past arrival."""
+    kandidaten = [e for e in ergebnisse if e.angebot.quelle == "xotelo" and e.angebot.anreise >= heute
+                  and jetzt - e.angebot.abgefragt >= FRISCH_ALTER and e.unterkunft.quelle.startswith("ta:")]
+    guenstigste: dict[str, list] = {}
+    for e in sorted(kandidaten, key=lambda e: e.bewertung.preis):
+        liste = guenstigste.setdefault(e.unterkunft.gegend, [])
+        if len(liste) < FRISCH_JE_GEGEND:
+            liste.append(e)
+    billig = {id(e) for liste in guenstigste.values() for e in liste}
+
+    def rang(e) -> tuple:
+        stufe = FRISCH_RANG.get(e.bewertung.stufe, 3 if id(e) in billig else 4)
+        return stufe, e.angebot.abgefragt
+    auswahl, gesehen = [], set()
+    for e in sorted((e for e in kandidaten if rang(e)[0] < 4), key=rang):
+        if e.unterkunft.id not in gesehen:
+            gesehen.add(e.unterkunft.id)
+            auswahl.append(e)
+    return auswahl[:max(0, anzahl)]
+
+
+def auffrischen(speicher, ergebnisse: list, anzahl: int = FRISCH_ANZAHL, jetzt: datetime | None = None,
+                abruf: Abruf = http_abruf, protokoll: Callable[[str], None] = print, pause: float = PAUSE,
+                warten: Callable[[float], None] = time.sleep, heute: date | None = None,
+                bis: datetime | None = None, uhr: Callable[[], datetime] | None = None) -> int:
+    """Ask again the rates of `frisch_auswahl` for the same dates and store them as new offers, each with the
+    minute it was seen (the page takes the newest of each property and trip); stop at `bis` (UTC like the
+    store), after `MAX_FEHLER` failures in a row, or when done."""
+    uhr = uhr or (lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    jetzt = jetzt or uhr()
+    heute = heute or jetzt.date()
+    gezaehlt, fehler_folge, gefragt = 0, 0, 0
+    for e in frisch_auswahl(ergebnisse, anzahl, jetzt, heute):
+        if bis is not None and uhr() >= bis:
+            protokoll(f"xotelo frisch: Zeit um nach {gefragt} Abfragen")
+            break
+        a = e.angebot
+        warten(pause)
+        gefragt += 1
+        try:
+            antwort = abruf("rates", {"hotel_key": e.unterkunft.quelle[3:], "chk_in": a.anreise.isoformat(),
+                                      "chk_out": (a.anreise + timedelta(days=a.naechte)).isoformat(),
+                                      "adults": 2, "rooms": 1, "currency": "EUR"})
+        except Exception as fehler:
+            fehler_folge += 1
+            protokoll(f"xotelo frisch {e.unterkunft.quelle}: {type(fehler).__name__} {fehler}")
+            if fehler_folge >= MAX_FEHLER:
+                protokoll(f"xotelo frisch: {MAX_FEHLER} Fehler in Folge, abgebrochen")
+                break
+            continue
+        fehler_folge = 0
+        if antwort.get("error"):
+            continue
+        preise = preise_aus(antwort)
+        if not preise:
+            continue
+        speicher.angebot(Angebot(a.unterkunft_id, a.anreise, a.naechte, preise, uhr(), links=dict(a.links),
+                                 quelle="xotelo"))
+        gezaehlt += 1
+    speicher.commit()
+    protokoll(f"xotelo frisch: {gefragt} gefragt, {gezaehlt} Preise neu")
+    return gezaehlt

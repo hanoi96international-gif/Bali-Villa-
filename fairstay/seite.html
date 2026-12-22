@@ -56,6 +56,7 @@ h3 { letter-spacing: -.01em; }
 .held-text .zeile { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 650; letter-spacing: .02em; color: #cfe8ef;
   background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .16); padding: 5px 12px 5px 8px; border-radius: 999px; margin-bottom: 14px; }
 .held-text .zeile i { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 0 4px rgba(74, 222, 128, .2); }
+.held-text .zeile.alt i { background: #facc15; box-shadow: 0 0 0 4px rgba(250, 204, 21, .2); }
 .held h1 { margin: 0; font-size: clamp(34px, 6.4vw, 60px); line-height: 1.02; letter-spacing: -.035em; font-weight: 850; }
 .held h1 em { font-style: normal; color: var(--sonne); }
 .held-text p { margin: 14px 0 0; font-size: clamp(16px, 2vw, 19px); line-height: 1.45; color: rgba(255, 255, 255, .86); max-width: 33em; }
@@ -1196,8 +1197,17 @@ function vorText(s) {
   if (min < 2) return 'gerade eben';
   if (min < 60) return `vor ${min} Min.`;
   const std = Math.round(min / 60);
-  return std < 36 ? `vor ${std} Std.` : `vor ${Math.round(std / 24)} Tagen`;
+  return std < 48 ? `vor ${std} Std.` : `vor ${Math.round(std / 24)} Tagen`;
 }
+// a time that keeps counting: "vor 12 Min." becomes "vor 13 Min." a minute later (all of them, every 30 s)
+function seit(s, vorher = '', nachher = '') {
+  const e = el('span', 'seit', `${vorher}${vorText(s)}${nachher}`);
+  if (s) { e.dataset.seit = s; e.dataset.vorher = vorher; e.dataset.nachher = nachher; }
+  return e;
+}
+setInterval(() => {
+  for (const e of document.querySelectorAll('[data-seit]')) e.textContent = `${e.dataset.vorher}${vorText(e.dataset.seit)}${e.dataset.nachher}`;
+}, 30000);
 function link(text, href, cls) { const a = el('a', cls, text); a.href = href; a.target = '_blank'; a.rel = REL; return a; }
 function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 
@@ -1743,7 +1753,11 @@ function betragElement(info, mitWo) {
   box.append(el('small', null, `${euro(info.gesamt / n / (info.zimmer || 1))} × ${nachtWort(n)}${info.zimmer > 1 ? ` × ${info.zimmer} Zimmer` : ''}`));
   if (mitWo) {
     if (info.art === 'richtwert') box.append(el('small', null, info.faktor !== 1 ? 'Richtwert, mit Saison umgerechnet' : 'Richtwert, für andere Daten gesehen'));
-    else if (info.b && info.b.plattform) box.append(el('small', 'wo', `bei ${seiteName(info.b.plattform)}`));
+    else if (info.b && info.b.plattform) {
+      const wo = el('small', 'wo', `bei ${seiteName(info.b.plattform)}`);
+      if (info.zeit) { wo.append(document.createTextNode(' · ')); wo.append(seit(info.zeit, info.art === 'live' ? 'live, ' : 'gesehen ')); wo.title = zeitText(info.zeit); }
+      box.append(wo);
+    }
   }
   return box;
 }
@@ -2469,7 +2483,7 @@ function vertrauenZeigen() {
   const eintrag = (i, titel, text) => { const d = el('div'); d.append(icon(i)); const t = el('div'); t.append(el('b', null, titel), el('span', null, text)); d.append(t); box.append(d); };
   eintrag('insel', `${ORTE.length.toLocaleString('de-DE')} Unterkünfte`, `in ${D.gegenden.length} Gegenden Balis`);
   eintrag('waage', `${Math.max(seiten.size, 1)} Buchungsseiten`, 'verglichen, mit Steuern');
-  eintrag('uhr', D.stand ? zeitText(D.stand).replace(' Uhr', '') : 'Mehrmals am Tag', 'Preise aktualisiert, mehrmals am Tag');
+  eintrag('uhr', D.stand ? zeitText(D.stand).replace(' Uhr', '') : 'Alle 30 Minuten', 'die besten Preise neu abgefragt, alle 30 Minuten');
   eintrag('schild', deals ? `${deals} echte Schnäppchen` : 'Ehrlich bewertet', 'geprüft gegen ähnliche Unterkünfte');
   heldZeile();
 }
@@ -2477,9 +2491,13 @@ function vertrauenZeigen() {
 // the line above the title names the age of what the open tab shows: stays, or the flights of the airport
 function heldZeile() {
   const t = reiter === 'fluege' ? flugStand(fsuche.von) : D.stand;
-  $('held-zeile-text').textContent = D.demo ? 'Beispieldaten'
-    : reiter === 'fluege' ? (t ? `Flugpreise ab ${vonName()}: ${zeitText(t)}` : 'Flugpreise live bei den Anbietern')
-      : t ? `Preise von ${zeitText(t)}` : 'Preise der großen Buchungsseiten';
+  const z = $('held-zeile-text');
+  // green while the prices are fresh (the refresh runs every 30 minutes), yellow once they are older
+  $('held-zeile').classList.toggle('alt', !!t && Date.now() - utc(t).getTime() > 90 * 6e4);
+  if (D.demo) z.textContent = 'Beispieldaten';
+  else if (reiter === 'fluege') z.textContent = t ? `Flugpreise ab ${vonName()}: ${zeitText(t)}` : 'Flugpreise live bei den Anbietern';
+  else if (t) z.replaceChildren(seit(t, 'Preise abgefragt ', ` · ${zeitText(t)}`));
+  else z.textContent = 'Preise der großen Buchungsseiten';
 }
 
 let aktuelleListe = [];
@@ -4127,7 +4145,7 @@ function texteSetzen() {
   }
   $('frage-aktuell').textContent = D.live
     ? 'Sobald du suchst, fragen wir die Buchungsseiten live nach deinen Daten und Gästen (Antworten höchstens 30 Minuten zwischengespeichert). Wo eine Seite nicht antwortet, zeigen wir den zuletzt gesehenen Preis und sagen, wie alt er ist. Flugpreise: siehe Anbieter-Knöpfe, dort sind sie immer live.'
-    : 'Wir fragen die Preise mehrmals am Tag ab; bei jeder Unterkunft steht die Uhrzeit. Preise auf Bali ändern sich schnell: Der Knopf öffnet den Anbieter mit deinen Daten und Gästen, dort steht der aktuelle Preis. Bei Flügen sind die Anbieter-Knöpfe immer live.';
+    : 'Die besten Angebote und die günstigsten jeder Gegend fragen wir alle 30 Minuten neu ab, alle anderen mehrmals am Tag; bei jedem Preis steht, vor wie vielen Minuten wir ihn gesehen haben. Preise auf Bali ändern sich schnell: Der Knopf öffnet den Anbieter mit deinen Daten und Gästen, dort steht der aktuelle Preis. Bei Flügen sind die Anbieter-Knöpfe immer live.';
   $('frage-geld').textContent = D.partner.booking || D.partner.tp
     ? 'Ja, manche Links sind Partnerlinks: Bucht jemand darüber, bekommt FairStay eine Provision. Der Preis für dich bleibt gleich, und an der Bewertung und Reihenfolge ändert das nichts.'
     : 'Nein. Alle Links sind normale Links ohne Provision, FairStay verdient an keinem Anbieter. Deshalb hat auch kein Anbieter Einfluss auf Bewertung oder Reihenfolge.';
