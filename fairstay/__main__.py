@@ -226,7 +226,7 @@ def kontingent_leer(speicher: Speicher, seit: datetime) -> bool:
     return lage is not None and lage.frei == 0 and any(z >= seit for z, _, _ in speicher.kontostaende(1))
 
 
-FLUG_FENSTER = timedelta(days=4)
+FLUG_FENSTER = timedelta(days=15)  # calendars come in turn: an airport's single flights about once a week
 
 
 def _fluege_bewerten(speicher: Speicher) -> tuple[list[fluege.FlugErgebnis], datetime | None]:
@@ -351,7 +351,7 @@ def main(argv: list[str] | None = None) -> None:
                         "Preiskalender jeder 1 Suche, im Rahmen des SerpApi-Kontingents")
     f.add_argument("--roh", help="Ordner für die Rohantworten")
     f.add_argument("--laenge", type=int, default=0,
-                   help="Preiskalender für diese Reiselänge in Nächten statt der geplanten (z. B. 28)")
+                   help="nur Hin- und Rückflüge dieser Länge in Nächten statt des Plans (z. B. 28)")
 
     b = unter.add_parser("seite", help="Gespeicherte Preise bewerten und die Seite bauen")
     b.add_argument("--db", default="fairstay.sqlite")
@@ -562,17 +562,20 @@ def main(argv: list[str] | None = None) -> None:
         abflug = [x.strip().upper() for x in args.abflug.split(",") if x.strip()]
         speicher = Speicher(args.db)
         jetzt = datetime.now(timezone.utc).replace(tzinfo=None)  # stored times are UTC, like the stays on GitHub
-        laengen = None
+        plan = None
         if args.quelle == "google":
-            plan = flugdaten.planen(abflug, args.anzahl or len(abflug), speicher.flugsuchen(), bali_heute())
-            plan = plan[:kontingent.erlaubt(speicher, schluessel, len(plan), bali_heute(), "für Flüge", jetzt)]
             if args.laenge:
-                plan = [(von, args.laenge) for von, _ in plan]
-            abflug, laengen = [von for von, _ in plan], dict(plan)
-            print("Preiskalender heute: " + (", ".join(f"{v} {t} Tage" for v, t in plan) or "keine"))
+                # by hand: round trips of one length from the airports asked longest ago
+                rund = [v for v, _, t in flugdaten.planen(abflug, 3 * len(abflug), speicher.flugsuchen(), bali_heute()) if t]
+                plan = [(v, fluege.ZIEL, args.laenge) for v in rund][:args.anzahl or len(rund)]
+            else:
+                plan = flugdaten.planen(abflug, args.anzahl or 2 * len(abflug), speicher.flugsuchen(), bali_heute())
+            plan = plan[:kontingent.erlaubt(speicher, schluessel, len(plan), bali_heute(), "für Flüge", jetzt)]
+            print("Preiskalender heute: " + (", ".join(
+                f"{v}–{z} {f'{t} Nächte' if t else 'einfach'}" for v, z, t in plan) or "keine"))
         anzahl = flugdaten.sammeln(speicher, abflug, args.quelle, schluessel, jetzt=jetzt,
-                                   roh=Path(args.roh) if args.roh else None, heute=bali_heute(), laengen=laengen)
-        print(f"{anzahl} Flugpreise von {', '.join(abflug)} gespeichert in {args.db}")
+                                   roh=Path(args.roh) if args.roh else None, heute=bali_heute(), aufgaben=plan)
+        print(f"{anzahl} Flugpreise gespeichert in {args.db}")
         speicher.close()
         return
 

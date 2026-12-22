@@ -290,7 +290,8 @@ def _flugkarte(e: "fl.FlugErgebnis", marker: str | None) -> dict:
     f, b = e.flug, e.bewertung
     vergleiche = []
     if b.fair:
-        for g in sorted(b.fair.vergleiche, key=lambda g: g.preis):
+        # the cheapest ten are enough for the scale and the table (the page holds thousands of fares)
+        for g in sorted(b.fair.vergleiche, key=lambda g: g.preis)[:10]:
             vergleiche.append([g.hin.isoformat(), g.naechte, AIRLINES.get(g.airline, g.airline), round(g.preis)])
     return {
         "von": f.von, "nach": f.nach,
@@ -320,6 +321,29 @@ def flugkarten(ergebnisse: list["fl.FlugErgebnis"], marker: str | None = None) -
     karten = [_flugkarte(e, marker) for e in beste.values()]
     karten.sort(key=lambda k: (k["hin"], k["von"], k["preis"]))
     return karten
+
+
+def einzelfluege(ergebnisse: list["fl.FlugErgebnis"], marker: str | None = None) -> list[list]:
+    """Single flights there (airport -> Bali) and back (Bali -> airport), the cheapest per way and day, short:
+    [from, to, day, price, level, share below similar flights, seen, source, link, airline, stops]. The page
+    adds one there and one back up to any trip, from one night on."""
+    beste: dict[tuple, "fl.FlugErgebnis"] = {}
+    for e in ergebnisse:
+        f = e.flug
+        if f.zurueck is not None:
+            continue
+        schluessel = (f.von, f.nach, f.hin)
+        if schluessel not in beste or f.preis < beste[schluessel].flug.preis:
+            beste[schluessel] = e
+    aus = []
+    for e in sorted(beste.values(), key=lambda e: (e.flug.hin, e.flug.von, e.flug.nach)):
+        f, b = e.flug, e.bewertung
+        aus.append([f.von, f.nach, f.hin.isoformat(), round(b.preis), b.stufe,
+                    round(b.marktabschlag, 3) if b.marktabschlag is not None else None,
+                    (f.gefunden or f.abgefragt).isoformat(timespec="minutes"), QUELLEN.get(f.quelle, f.quelle.title()),
+                    mit_marker(f.link, marker if f.quelle == "aviasales" else None),
+                    AIRLINES.get(f.airline, f.airline), f.umstiege])
+    return aus
 
 
 def adresse_pruefen(adresse: str) -> str:
@@ -355,7 +379,9 @@ def bauen(ergebnisse: list[Ergebnis], stand: datetime, demo: bool, booking_aid: 
     # every area of Bali for the filter, also before its first prices; others only with properties
     gegenden = sorted({o["gegend"] for o in k.orte} | {g for g in GEGEND_REIHE if g in GEGEND_TEIL},
                       key=lambda g: GEGEND_REIHE.index(g) if g in GEGEND_REIHE else len(GEGEND_REIHE))
-    fluege = flugkarten(flug_ergebnisse or [], flug_marker)
+    # round trips to Bali as cards; single flights (both ways) short, the page combines them
+    fluege = flugkarten([e for e in flug_ergebnisse or [] if e.flug.zurueck and e.flug.nach == fl.ZIEL], flug_marker)
+    einzel = einzelfluege([e for e in flug_ergebnisse or [] if e.flug.zurueck is None], flug_marker)
     live = live_url.strip().rstrip("/")
     if live and urlsplit(live).scheme != "https":
         live = ""
@@ -384,12 +410,13 @@ def bauen(ergebnisse: list[Ergebnis], stand: datetime, demo: bool, booking_aid: 
         "saison": saison if saison is not None else saison_index([e.angebot for e in ergebnisse]),
         "modell": modell_konstanten(),
         "fluege": fluege,
+        "einzel": einzel,
         # [code, name, country]; and the countries with their airports, for a search from a whole country
         "flughaefen": [[c, n, fl.LAND.get(c, "")] for c, n in fl.FLUGHAEFEN.items() if c != fl.ZIEL],
         "laender": [[l, name, [c for c in fl.FLUGHAEFEN if fl.LAND.get(c) == l]]
                     for l, name in fl.LAENDER.items() if any(fl.LAND.get(c) == l for c in fl.FLUGHAEFEN)],
         "airlines": AIRLINES,
-        "flug_stand": flug_stand.isoformat(timespec="minutes") if flug_stand and fluege else "",
+        "flug_stand": flug_stand.isoformat(timespec="minutes") if flug_stand and (fluege or einzel) else "",
         "flug_regeln": {"MARKTABSCHLAG": fl.MARKTABSCHLAG, "EURO_ABSCHLAG": fl.EURO_ABSCHLAG,
                         "EIGENABSCHLAG_TOP": fl.EIGENABSCHLAG_TOP, "ZU_GUT": fl.ZU_GUT,
                         "TAGE_FENSTER": fl.TAGE_FENSTER, "MARKT_TAGE": fl.MARKT_TAGE},

@@ -89,8 +89,8 @@ def flug_eintraege(ergebnisse: list[fl.FlugErgebnis], adresse: str, heute: date)
     rang = {s: i for i, s in enumerate(GUT)}
     for e in ergebnisse:
         f, b = e.flug, e.bewertung
-        if b.stufe not in GUT or f.hin < heute:
-            continue
+        if b.stufe not in GUT or f.hin < heute or f.nach != fl.ZIEL:
+            continue  # single flights back from Bali are only half a trip
         von = fl.FLUGHAEFEN.get(f.von, f.von)
         teile = [f"{_euro(b.preis)} pro Person, hin und zurück" if f.zurueck else f"{_euro(b.preis)} pro Person"]
         if b.fair:

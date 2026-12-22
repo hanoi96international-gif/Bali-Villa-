@@ -159,27 +159,66 @@ def test_fluege_sammeln_ohne_schluessel_in_daten(tmp_path):
 
 def test_flugsuchen_planen():
     heute = date(2026, 12, 24)
-    # never asked first (in the order given), then the airport asked longest ago; each with its next length
-    suchen = [("FRA", "DPS", 14, date(2026, 12, 20), 42), ("BER", "DPS", 14, date(2026, 12, 22), 40),
-              ("HAM", "DPS", 14, date(2026, 12, 21), 38), ("HAM", "DPS", 10, date(2026, 12, 23), 39)]
-    assert flugdaten.planen(["FRA", "BER", "HAM", "VIE"], 3, suchen, heute) == [("VIE", 14), ("FRA", 10), ("BER", 10)]
-    assert flugdaten.planen(["FRA", "BER", "HAM", "VIE"], 9, suchen, heute)[-1] == ("HAM", 21)
+    # never asked first: per airport the single flights there and back (every pair of days), in the order given
+    assert flugdaten.planen(["FRA", "BER"], 3, [], heute) == [("FRA", "DPS", 0), ("DPS", "FRA", 0), ("BER", "DPS", 0)]
+    # then the one asked longest ago; round trips count as half as old (single flights come twice as often)
+    suchen = [("FRA", "DPS", 0, date(2026, 12, 20), 60), ("DPS", "FRA", 0, date(2026, 12, 20), 60),
+              ("FRA", "DPS", 14, date(2026, 12, 16), 40)]
+    assert flugdaten.planen(["FRA"], 3, suchen, heute) == [("FRA", "DPS", 0), ("DPS", "FRA", 0), ("FRA", "DPS", 10)]
+    frisch = [("FRA", "DPS", 0, date(2026, 12, 22), 60), ("DPS", "FRA", 0, date(2026, 12, 22), 60),
+              ("FRA", "DPS", 14, date(2026, 12, 10), 40)]
+    assert flugdaten.planen(["FRA"], 1, frisch, heute) == [("FRA", "DPS", 10)]
     # every length of the round, 14 nights twice
     verlauf, plan = [], []
     for i in range(len(flugdaten.ZYKLUS)):
         tag = heute + timedelta(days=i)
-        (von, tage), = flugdaten.planen(["FRA"], 1, verlauf, tag)
-        plan.append(tage)
-        verlauf.append((von, "DPS", tage, tag, 30))
+        for von, nach, tage in flugdaten.planen(["FRA"], 3, verlauf, tag):
+            verlauf.append((von, nach, tage, tag, 30))
+            if tage:
+                plan.append(tage)
     assert plan == list(flugdaten.ZYKLUS) and plan.count(14) == 2 and set(plan) == {7, 10, 12, 14, 17, 21, 28}
     # not twice a day, and other destinations do not count
-    assert flugdaten.planen(["FRA"], 1, verlauf, tag) == []
-    assert flugdaten.planen(["FRA"], 1, [("FRA", "SIN", 14, heute, 9)], heute) == [("FRA", 14)]
-    # two empty calendars in a row: the airport rests three weeks, then it is asked again
-    leer = [("MUC", "DPS", 14, date(2026, 12, 20), 0), ("MUC", "DPS", 10, date(2026, 12, 23), 0)]
-    assert flugdaten.planen(["MUC", "FRA"], 2, leer, heute) == [("FRA", 14)]
-    assert flugdaten.planen(["MUC"], 1, leer, date(2027, 1, 13)) == [("MUC", 21)]
-    assert flugdaten.planen(["MUC"], 1, leer[:1], heute) == [("MUC", 10)]
+    assert flugdaten.planen(["FRA"], 3, verlauf, tag) == []
+    assert flugdaten.planen(["FRA"], 1, [("FRA", "SIN", 14, heute, 9)], heute) == [("FRA", "DPS", 0)]
+    # two empty calendars in a row: that one rests three weeks, then it is asked again
+    leer = [("MUC", "DPS", 0, date(2026, 12, 20), 0), ("MUC", "DPS", 0, date(2026, 12, 23), 0)]
+    assert flugdaten.planen(["MUC"], 3, leer, heute) == [("DPS", "MUC", 0), ("MUC", "DPS", 14)]
+    assert flugdaten.planen(["MUC"], 1, leer, date(2027, 1, 13)) == [("DPS", "MUC", 0)]
+    assert ("MUC", "DPS", 0) in flugdaten.planen(["MUC"], 3, leer, date(2027, 1, 13))
+
+
+def test_einfache_fluege_sammeln(tmp_path):
+    """Single flights there and back: SerpApi type 2 with a long window, stored with from and to."""
+    gefragt = []
+
+    def abruf(url, params):
+        gefragt.append(dict(params))
+        tag = date(2026, 12, 25) if params["departure_id"] == "FRA" else date(2027, 1, 20)
+        return {"prices": [{"outbound_date": tag.isoformat(), "return_date": "", "price": 455},
+                           {"outbound_date": (tag + timedelta(days=1)).isoformat(), "price": 470}]}
+
+    s = Speicher(str(tmp_path / "f.sqlite"))
+    n = flugdaten.sammeln(s, [], "google", "k", jetzt=JETZT, abruf=abruf, protokoll=print, heute=date(2026, 12, 22),
+                          aufgaben=[("FRA", "DPS", 0), ("DPS", "FRA", 0), ("FRA", "DPS", 21)])
+    assert n == 6 and [p["type"] for p in gefragt] == [2, 2, 1]
+    assert "round_trip_days" not in gefragt[0] and gefragt[2]["round_trip_days"] == 21
+    assert gefragt[0]["date_range_start"] == "2026-12-23"
+    assert gefragt[0]["date_range_end"] == (date(2026, 12, 23) + timedelta(days=flugdaten.KALENDER_TAGE)).isoformat()
+    weg = {(f.von, f.nach, f.hin, f.zurueck) for f in s.fluege(JETZT - timedelta(hours=1))}
+    assert ("FRA", "DPS", date(2026, 12, 25), None) in weg and ("DPS", "FRA", date(2027, 1, 20), None) in weg
+    assert [(v, z, t) for v, z, t, _, _ in s.flugsuchen()] == [("DPS", "FRA", 0), ("FRA", "DPS", 0), ("FRA", "DPS", 21)]
+    # an engine that does not take the window: asked again without it
+    fragen = []
+
+    def ohne_ende(url, params):
+        fragen.append(dict(params))
+        if "date_range_end" in params:
+            return {"error": "Invalid date_range_end"}
+        return {"prices": [{"outbound_date": "2027-01-02", "price": 500}]}
+
+    assert flugdaten.sammeln(s, [], "google", "k", jetzt=JETZT, abruf=ohne_ende, protokoll=print,
+                             heute=date(2026, 12, 22), aufgaben=[("VIE", "DPS", 0)]) == 1
+    assert len(fragen) == 2 and "date_range_end" not in fragen[1]
 
 
 def test_alte_flugkalender_zaehlen_als_suchen(tmp_path):
@@ -200,14 +239,20 @@ def test_aviasales_sammeln_monate(tmp_path):
     monate = []
 
     def abruf(url, params):
-        monate.append(params["departure_at"])
+        monate.append((params["departure_at"], params["origin"], params["destination"], params["one_way"]))
         assert params["token"] == "tok" and url == flugdaten.AVIASALES_URL
         return antwort
 
     s = Speicher(str(tmp_path / "f.sqlite"))
-    flugdaten.sammeln(s, ["FRA"], "aviasales", "tok", jetzt=datetime(2026, 11, 20), abruf=abruf, protokoll=print)
-    assert monate == ["2026-11", "2026-12", "2027-01"]
-    assert len(s.fluege(datetime(2026, 11, 19))) == 2
+    flugdaten.sammeln(s, ["FRA"], "aviasales", "tok", jetzt=datetime(2026, 11, 20), abruf=abruf, protokoll=print,
+                      warten=lambda _: None)
+    # per month the round trips and the single flights there and back
+    assert [m for m, *_ in monate[::3]] == ["2026-11", "2026-12", "2027-01", "2027-02"]
+    assert monate[:3] == [("2026-11", "FRA", "DPS", "false"), ("2026-11", "FRA", "DPS", "true"),
+                          ("2026-11", "DPS", "FRA", "true")]
+    # the fixture has two round trips and one single flight; the same answer stands for every request
+    weg = {(f.von, f.nach, f.hin, f.zurueck) for f in s.fluege(datetime(2026, 11, 19))}
+    assert sum(1 for *_, z in weg if z) == 2 and sum(1 for *_, z in weg if z is None) >= 1
 
 
 def test_flugkarten_auf_der_seite():
@@ -264,5 +309,6 @@ def test_befehl_fluege_wie_im_lauf(tmp_path, monkeypatch):
     monkeypatch.setenv("SERPAPI_KEY", "test")
     main(["fluege", "--quelle", "google", "--db", str(tmp_path / "d.sqlite"), "--roh", str(tmp_path / "roh"),
           "--abflug", "FRA,MUC,BER", "--anzahl", "2"])
-    assert gesehen["quelle"] == "google" and len(gesehen["abflug"]) == 2 and "runde" not in gesehen
-    assert gesehen["laengen"] == {"FRA": 14, "MUC": 14}
+    assert gesehen["quelle"] == "google" and "runde" not in gesehen
+    # never asked: single flights there and back of the first airport
+    assert gesehen["aufgaben"] == [("FRA", "DPS", 0), ("DPS", "FRA", 0)]

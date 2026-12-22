@@ -215,10 +215,18 @@ def markt(aktuell: list[Flug], frueher: list[Flug], stand: datetime) -> list[Flu
 def bewerte_fluege(aktuell: list[Flug], frueher: list[Flug], stand: datetime | None = None) -> list[FlugErgebnis]:
     """Rate every fare of the current run against similar fares of the last days and its own earlier fares."""
     stand = stand or max((f.abgefragt for f in aktuell), default=datetime.now())
-    vergleich = markt(aktuell, frueher, stand)
+    # only fares of the same way (from, to, round trip or not) can be alike: grouped, the rating stays fast
+    # with thousands of single flights
+    art = lambda f: (f.von, f.nach, f.zurueck is None)
+    vergleich: dict[tuple, list[Flug]] = {}
+    for g in markt(aktuell, frueher, stand):
+        vergleich.setdefault(art(g), []).append(g)
+    vorher: dict[tuple, list[Flug]] = {}
+    for g in frueher:
+        vorher.setdefault(art(g), []).append(g)
     ergebnisse = []
     for f in aktuell:
-        fair = fairer_preis(f, vergleichsgruppe(f, vergleich))
-        normal, verlauf = normalpreis(f, frueher)
+        fair = fairer_preis(f, vergleichsgruppe(f, vergleich.get(art(f), [])))
+        normal, verlauf = normalpreis(f, vorher.get(art(f), []))
         ergebnisse.append(FlugErgebnis(f, bewerten(f, fair, normal), verlauf))
     return ergebnisse

@@ -33,10 +33,10 @@ on:
         options: [probe, klein, voll, pruefen, xotelo, frisch, fluege, seite]
         default: probe
       anzahl:
-        description: "So viele Angebote prüfen (je 1 Suche)"
+        description: "Modus pruefen: so viele Angebote prüfen · Modus fluege: so viele Preiskalender (je 1 Suche)"
         default: "4"
       laenge:
-        description: "Nur Modus fluege: Preiskalender für diese Reiselänge in Nächten (leer = wie geplant)"
+        description: "Nur Modus fluege: nur Hin- und Rückflüge dieser Länge in Nächten (leer = Plan: einfache Flüge hin und zurück, dazu Hin- und Rückflüge)"
         default: ""
 
 permissions:
@@ -103,13 +103,14 @@ jobs:
       FAIRSTAY_IMPRESSUM: ${{ vars.FAIRSTAY_IMPRESSUM }}
       # small run at SerpApi: one area a day in turn, days until arrival (4 searches each: hotels of one class
       # and villas, 2 pages),
-      # checks of the best offers (1 search each) and Google Flights price calendars (1 search each, the
-      # airports asked longest ago): 4 + 1 + 3 = 8 a day, about the 250 of SerpApi's free plan in a month; each
-      # step first reads the quota left and keeps within its share (fairstay/kontingent.py)
+      # checks of the best offers (1 search each, off by default since 22.12.2026) and Google Flights price
+      # calendars (1 search each: single flights there and back, round trips, the ones asked longest ago):
+      # 4 + 0 + 4 = 8 a day, about the 250 of SerpApi's free plan in a month; each step first reads the quota
+      # left and keeps within its share (fairstay/kontingent.py)
       ANREISETAGE: ${{ vars.FAIRSTAY_ANREISETAGE || '3' }}
-      PRUEFEN: ${{ inputs.anzahl || vars.FAIRSTAY_PRUEFEN || '1' }}
-      # flights got a search more on 22.12.2026: trips of 14 nights only were too few
-      FLUG_SUCHEN: ${{ vars.FAIRSTAY_FLUG_SUCHEN || '3' }}
+      PRUEFEN: ${{ (inputs.modus != 'fluege' && inputs.anzahl) || vars.FAIRSTAY_PRUEFEN || '0' }}
+      # every trip from one night on needs the single flights of every airport (22.12.2026): 4 calendars a day
+      FLUG_SUCHEN: ${{ (inputs.modus == 'fluege' && inputs.anzahl) || vars.FAIRSTAY_FLUG_SUCHEN || '4' }}
       ABFLUG: ${{ vars.FAIRSTAY_ABFLUG || 'FRA,MUC,BER,DUS,HAM,STR,CGN,VIE,ZRH,GVA,AMS' }}
       # Xotelo (free): properties per area, by TripAdvisor's "best value"; about 4 seconds each. One arrival
       # a day, in turn: tomorrow, in 3 days, in a week (each would cost the whole run time again)
@@ -250,7 +251,8 @@ jobs:
 
       - name: Flugpreise sammeln
         id: fluege
-        if: env.MODUS == 'klein' || env.MODUS == 'voll' || env.MODUS == 'fluege'
+        # Aviasales (free) also in the Xotelo runs, four times a day; Google Flights (counts at SerpApi) not there
+        if: env.MODUS == 'klein' || env.MODUS == 'voll' || env.MODUS == 'fluege' || env.MODUS == 'xotelo'
         continue-on-error: true
         env:
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
@@ -261,7 +263,7 @@ jobs:
           else
             echo "Kein TRAVELPAYOUTS_TOKEN: Aviasales (kostenlos) übersprungen"
           fi
-          if [ -n "$SERPAPI_KEY" ] && [ "$FLUG_SUCHEN" -gt 0 ]; then
+          if [ "$MODUS" != xotelo ] && [ -n "$SERPAPI_KEY" ] && [ "$FLUG_SUCHEN" -gt 0 ]; then
             python -m fairstay fluege --quelle google --db daten/fairstay.sqlite --roh daten/roh --abflug "$ABFLUG" \
               --anzahl "$FLUG_SUCHEN" --laenge "${{ inputs.laenge || '0' }}"
           fi
@@ -388,10 +390,8 @@ jobs:
           if [ ! -f daten/fairstay.sqlite ]; then echo "::error::Keine Datenbank"; exit 1; fi
           erwartet=""; warnen=""
           case "$MODUS" in klein|voll) erwartet="google,xotelo" ;; xotelo) erwartet="xotelo" ;; esac
-          if [ "$MODUS" != xotelo ]; then
-            if [ -n "$SERPAPI_KEY" ] && [ "$FLUG_SUCHEN" -gt 0 ]; then warnen="fluege-google"; fi
-            if [ -n "$TRAVELPAYOUTS_TOKEN" ]; then warnen="${warnen:+$warnen,}fluege-aviasales"; fi
-          fi
+          if [ "$MODUS" != xotelo ] && [ -n "$SERPAPI_KEY" ] && [ "$FLUG_SUCHEN" -gt 0 ]; then warnen="fluege-google"; fi
+          if [ -n "$TRAVELPAYOUTS_TOKEN" ]; then warnen="${warnen:+$warnen,}fluege-aviasales"; fi
           python -m fairstay lauf --db daten/fairstay.sqlite --seit "$LAUF_START" --erwartet "$erwartet" \
             --nur-warnen "$warnen" --zusammenfassung "$GITHUB_STEP_SUMMARY" || fehler=1
           exit "${fehler:-0}"
