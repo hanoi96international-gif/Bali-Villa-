@@ -11,10 +11,10 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230b2e44'/%3E%3Ccircle cx='16' cy='14' r='6' fill='%23ffc24b'/%3E%3Cpath d='M4 22c4-3 8-3 12 0s8 3 12 0v6H4z' fill='%2358c4c9'/%3E%3C/svg%3E">
 <style>
 :root {
-  --bg: #f4f6f8; --flaeche: #fff; --tinte: #0f1b26; --leise: #536170; --zart: #8693a1; --linie: #e1e6ec; --linie-2: #edf0f4;
+  --bg: #f4f6f8; --flaeche: #fff; --tinte: #0f1b26; --leise: #536170; --zart: #5f6c7a; --linie: #e1e6ec; --linie-2: #edf0f4;
   --marke: #0b2e44; --primaer: #0a65a0; --primaer-2: #08578a; --primaer-hell: #e6f1f9;
   --sonne: #ffc24b;
-  --top: #0a6b38; --sehr: #0f8a48; --gut: #2f9d5f; --gut-hell: #e3f5ea; --gut-ink: #0b5a2e;
+  --top: #0a6b38; --sehr: #0c7a3f; --gut: #2f9d5f; --gut-hell: #e3f5ea; --gut-ink: #0b5a2e;
   --fair: #6f7b8a; --fair-hell: #eef0f3; --teuer: #c2410c; --teuer-hell: #fdede4;
   --warn: #fff6dc; --warn-ink: #6b4e00;
   --r: 18px; --r-k: 12px;
@@ -567,7 +567,7 @@ details[open].rechnung-auf summary::after { content: "–"; }
 .matrix td a.offen:hover { border-color: var(--primaer); color: var(--tinte); }
 .matrix td a.gewaehlt { border: 1.5px solid var(--tinte); box-shadow: 0 0 0 2px var(--tinte) inset; }
 .matrix td button.billig { background: #dcf3e5; color: var(--gut-ink); }
-.matrix td button.billigst { background: var(--sehr); color: #fff; } .matrix td button.billigst small { color: #e3f7ea; }
+.matrix td button.billigst { background: var(--sehr); color: #fff; } .matrix td button.billigst small { color: #fff; }
 .matrix td button.teuer { background: #fde6d9; color: var(--teuer); }
 .matrix td button.gewaehlt { border-color: var(--tinte); box-shadow: 0 0 0 2px var(--tinte) inset; }
 .matrix td.nein button { visibility: hidden; }
@@ -722,6 +722,12 @@ details.flug-rechnung summary { cursor: pointer; font-size: 14px; color: var(--p
 .merk td:last-child { text-align: right; color: var(--leise); }
 .druck-kopf { display: none; }
 /* until the data has arrived: the parts the script fills stay hidden (nothing jumps), a short note instead */
+/* the first stop of the tab key: past head and search straight to the results */
+.sprung { position: absolute; left: 12px; top: -60px; z-index: 100; background: #fff; color: var(--tinte); padding: 10px 14px; border-radius: 10px; font-weight: 700; box-shadow: var(--s3); }
+.sprung:focus { top: 12px; }
+body[data-reiter="fluege"] .sprung, body[data-reiter="reise"] .sprung { display: none; }
+/* read by screen readers only */
+.sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .lade-status { display: none; }
 html.laedt .lade-status { display: block; margin: 28px 0 40vh; color: var(--leise); font-weight: 600; text-align: center; }
 html.laedt .lade-status.fehler { color: #8a1c12; background: #fdecea; border-radius: var(--r-k); padding: 12px 14px; }
@@ -776,6 +782,7 @@ footer button { border: 0; background: none; color: #fff; text-decoration: under
 </style>
 </head>
 <body>
+<a class="sprung" href="#erg-titel" id="sprung">Zu den Unterkünften springen</a>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs id="defs">
     <linearGradient id="verlauf-skala" x1="0" x2="1" y1="0" y2="0">
@@ -862,11 +869,11 @@ footer button { border: 0; background: none; color: #fff; text-decoration: under
     </div>
     <div class="suchbereich" id="suchbereich">
       <div class="reiter" role="tablist" aria-label="Was suchst du?">
-        <button type="button" role="tab" id="reiter-hotels" aria-controls="form-hotels" aria-selected="true"><svg class="i" aria-hidden="true"><use href="#i-bett"/></svg>Unterkünfte</button>
-        <button type="button" role="tab" id="reiter-fluege" aria-controls="form-fluege" aria-selected="false"><svg class="i" aria-hidden="true"><use href="#i-flug"/></svg>Flüge</button>
-        <button type="button" role="tab" id="reiter-reise" aria-controls="form-reise" aria-selected="false"><svg class="i" aria-hidden="true"><use href="#i-insel"/></svg>Meine Reise<span class="zahl" id="reise-zahl" hidden></span></button>
+        <button type="button" role="tab" id="reiter-hotels" aria-controls="tafel-hotels" aria-selected="true"><svg class="i" aria-hidden="true"><use href="#i-bett"/></svg>Unterkünfte</button>
+        <button type="button" role="tab" id="reiter-fluege" aria-controls="tafel-fluege" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-flug"/></svg>Flüge</button>
+        <button type="button" role="tab" id="reiter-reise" aria-controls="form-reise" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-insel"/></svg>Meine Reise<span class="zahl" id="reise-zahl" hidden></span></button>
       </div>
-      <form class="suche hotels" id="form-hotels" role="tabpanel" aria-labelledby="reiter-hotels" novalidate>
+      <div class="tafel" role="tabpanel" id="tafel-hotels" aria-labelledby="reiter-hotels"><form class="suche hotels" id="form-hotels" novalidate>
         <label class="feld" for="h-gegend">
           <span class="f-label">Gegend</span>
           <span class="f-wert"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg><span id="h-gegend-t">Ganz Bali</span></span>
@@ -881,8 +888,8 @@ footer button { border: 0; background: none; color: #fff; text-decoration: under
           <span class="f-wert"><svg class="i" aria-hidden="true"><use href="#i-person"/></svg><span id="h-gaeste-t"></span></span>
         </button>
         <button type="submit" class="suchknopf"><svg class="i" aria-hidden="true"><use href="#i-suche"/></svg>Preise vergleichen</button>
-      </form>
-      <form class="suche fluege" id="form-fluege" role="tabpanel" aria-labelledby="reiter-fluege" hidden novalidate>
+      </form></div>
+      <div class="tafel" role="tabpanel" id="tafel-fluege" aria-labelledby="reiter-fluege" hidden><form class="suche fluege" id="form-fluege" novalidate>
         <div class="art-wahl" role="group" aria-label="Art der Reise">
           <button type="button" id="f-rund" aria-pressed="true">Hin und zurück</button>
           <button type="button" id="f-einfach" aria-pressed="false">Nur Hinflug</button>
@@ -901,7 +908,7 @@ footer button { border: 0; background: none; color: #fff; text-decoration: under
           <span class="f-wert"><svg class="i" aria-hidden="true"><use href="#i-person"/></svg><span id="f-reisende-t"></span></span>
         </button>
         <button type="submit" class="suchknopf"><svg class="i" aria-hidden="true"><use href="#i-suche"/></svg>Flüge vergleichen</button>
-      </form>
+      </form></div>
       <div class="suche reise-kurz" id="form-reise" role="tabpanel" aria-labelledby="reiter-reise" hidden>
         <div class="rk-text"><b id="rk-titel">Deine Reise an einem Ort</b><span id="rk-text"></span></div>
         <button type="button" class="suchknopf" id="rk-knopf"><svg class="i" aria-hidden="true"><use href="#i-pfeil"/></svg>Zum Reiseplan</button>
@@ -947,7 +954,7 @@ footer button { border: 0; background: none; color: #fff; text-decoration: under
 
     <section class="abschnitt" id="ergebnisse" aria-labelledby="erg-titel">
       <div class="kopfzeile">
-        <div><h2 id="erg-titel">Alle Unterkünfte</h2><p id="h-zusammenfassung"></p></div>
+        <div><h2 id="erg-titel" tabindex="-1">Alle Unterkünfte</h2><p id="h-zusammenfassung" aria-live="polite"></p></div>
         <div class="kopf-rechts"><button type="button" class="alarm-knopf" id="h-alarm" hidden><svg class="i" aria-hidden="true"><use href="#i-feed"/></svg><span id="h-alarm-text">Preis-Alarm</span></button><div class="status" id="h-status" role="status"></div></div>
       </div>
       <div class="fortschritt" id="h-fortschritt" hidden><i></i></div>
@@ -1146,6 +1153,8 @@ const ZEITZONE = 'Asia/Makassar'; // Bali, UTC+8
 // ---------- small helpers ----------
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+// shown, but not read: a short form whose full text the element gives otherwise
+const versteckt = e => { e.setAttribute('aria-hidden', 'true'); return e; };
 const SVGNS = 'http://www.w3.org/2000/svg';
 const sv = (tag, attrs) => { const e = document.createElementNS(SVGNS, tag); for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v); return e; };
 const icon = (name, cls) => { const s = sv('svg', { class: 'i' + (cls ? ' ' + cls : ''), 'aria-hidden': 'true' }); s.append(sv('use', { href: '#i-' + name })); return s; };
@@ -1193,7 +1202,7 @@ function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^=
 
 const STUFE_NAME = D.modell.STUFEN;
 const RANG = { top: 0, sehr_gut: 1, gut: 2, fair: 3, keine: 4, teuer: 5 };
-const FARBE = { top: '#0a6b38', sehr_gut: '#0f8a48', gut: '#2f9d5f', fair: '#6f7b8a', teuer: '#c2410c', keine: '#98a3b0', laedt: '#98a3b0' };
+const FARBE = { top: '#0a6b38', sehr_gut: '#0c7a3f', gut: '#2f9d5f', fair: '#6f7b8a', teuer: '#c2410c', keine: '#98a3b0', laedt: '#98a3b0' };
 const ART = { villa: 'Villa', hotel: 'Hotel', pension: 'Pension' };
 const GEGEND = Object.fromEntries(D.gegenden.map(([id, name, text, teil, mitte]) => [id, { name, text, teil: teil || 'Weitere', mitte: mitte || null }]));
 const TEILE = [...new Set(D.gegenden.map(([, , , teil]) => teil || 'Weitere'))];
@@ -1770,8 +1779,8 @@ function karte(x) {
   p.append(betragElement(info, true));
   const ziel = hauptziel(o, info, reise());
   const cta = link('', ziel.href, 'knopf');
-  cta.append(document.createTextNode(ziel.text), icon('pfeil'));
-  cta.setAttribute('aria-label', `${ziel.lang}: ${o.name}`);
+  // the name starts with the visible words (for voice control), the rest only for screen readers
+  cta.append(document.createTextNode(ziel.text), el('span', 'sr', `: ${o.name}, ${ziel.lang} (neues Fenster)`), icon('pfeil'));
   p.append(cta);
   inhalt.append(p);
   c.append(inhalt);
@@ -1937,8 +1946,7 @@ function detailZeigen(nr, ohneVerlauf) {
   fuss.replaceChildren(betragElement(info, false));
   const ziel = hauptziel(o, info, r);
   const k = link('', ziel.href, 'knopf gross');
-  k.append(el('span', 'lang', ziel.lang), el('span', 'kurz', ziel.text), icon('pfeil'));
-  k.setAttribute('aria-label', ziel.lang);
+  k.append(el('span', 'lang', ziel.lang), el('span', 'kurz', ziel.text), el('span', 'sr', ' (neues Fenster)'), icon('pfeil'));
   fuss.append(k);
   const dlg = $('dlg-detail');
   if (!dlg.open) {
@@ -2238,11 +2246,10 @@ function topZeigen(basis = basisListe()) {
     t.append(el('b', 'name', o.name), el('small', null, metaText(o)));
     const pz = el('div', 'deal-preis');
     pz.append(el('b', null, euro(b.preis * f)));
-    if (b.fair && b.fair.wert > b.preis) pz.append(el('s', null, euro(b.fair.wert * f)));
+    if (b.fair && b.fair.wert > b.preis) pz.append(el('span', 'sr', 'statt'), el('s', null, euro(b.fair.wert * f)));
     pz.append(el('span', null, 'pro Nacht'));
     t.append(pz);
     k.append(bild, t);
-    k.setAttribute('aria-label', `${o.name}, ${STUFE_NAME[b.stufe]}, ${euro(b.preis * f)} pro Nacht`);
     k.addEventListener('click', () => detailZeigen(x.nr));
     box.append(k);
   }
@@ -2569,8 +2576,16 @@ for (const dlg of document.querySelectorAll('dialog')) {
 function oeffnen(dlg) { dlg.showModal(); sperren(true); }
 
 $('dlg-detail').addEventListener('close', () => {
+  const war = detailNr;
   detailNr = -1;
   try { if (history.state && history.state.fs === 'detail') history.back(); } catch (_) { /* file:// */ }
+  // back to the card it came from, also when the list was drawn anew meanwhile
+  setTimeout(() => {
+    const a = document.activeElement;
+    if (a && a !== document.body && a.isConnected && !a.closest('dialog')) return;
+    const knopf = document.querySelector(`article[data-nr="${war}"] .k-name button`);
+    if (knopf) knopf.focus({ preventScroll: true });
+  }, 50);
 });
 window.addEventListener('popstate', () => { if ($('dlg-detail').open) $('dlg-detail').close(); });
 
@@ -2686,14 +2701,14 @@ function kalenderZeichnen() {
       const inn = el('span', null, String(d));
       const preis = kal.preise && kal.preise.get(iso);
       if (preis && iso >= h) { inn.append(el('small', null, euro(preis.preis).replace(' €', '€'))); b.classList.add(preis.klasse); }
-      b.append(inn);
+      // the name starts with what is seen (for voice control), weekday and month for screen readers
+      b.append(inn, el('span', 'sr', ` (${tagText(iso, true)})`));
       const aus2 = iso < h || (kal.phase === 1 && (iso > ende));
       b.disabled = aus2;
       if (iso === h) b.classList.add('heute');
       if (iso === kal.an) b.classList.add('start');
       if (iso === kal.ab || (iso === kal.an && (kal.einfach || !kal.ab))) b.classList.add('ende');
       if (kal.an && kal.ab && iso > kal.an && iso < kal.ab) b.classList.add('zwischen');
-      b.setAttribute('aria-label', `${tagText(iso, true)}${preis ? `, ab ${euro(preis.preis)}` : ''}`);
       if (iso === kal.an || iso === kal.ab) b.setAttribute('aria-pressed', 'true');
       b.addEventListener('click', () => kalenderTag(iso));
       raster.append(b);
@@ -2994,8 +3009,8 @@ function flugKalender() {
       b.append(el('b', null, String(d)));
       if (t && iso >= heute()) {
         b.classList.add('preis', t.klasse);
-        b.append(el('small', null, euro(t.preis).replace(' €', '€')));
-        b.setAttribute('aria-label', `${tagText(iso, true)}: ab ${euro(t.preis)} pro Person, ${nachtWort(t.naechte || Math.round(laenge))}`);
+        b.append(el('small', null, euro(t.preis).replace(' €', '€')),
+          el('span', 'sr', ` pro Person (${tagText(iso, true)}, ${nachtWort(t.naechte || Math.round(laenge))})`));
         b.addEventListener('click', () => { fsuche.hin = iso; if (!fsuche.einfach) fsuche.rueck = t.zurueck || plusTage(iso, Math.round(laenge)); flugSuchen(true); });
       } else { b.disabled = true; if (iso < heute()) b.classList.add('vorbei'); }
       if (iso === fsuche.hin) b.classList.add('gewaehlt');
@@ -3090,20 +3105,22 @@ function flugMatrix() {
       const p = zellen.get(`${h}|${r}`), b = el('button');
       b.type = 'button';
       if (p) {
-        b.append(document.createTextNode(euro(p.preis)), el('small', null, nachtWort(tageZwischen(h, r)).replace(' Nächte', ' N.').replace(' Nacht', ' N.')));
+        const kurz = el('small', null, nachtWort(tageZwischen(h, r)).replace(' Nächte', ' N.').replace(' Nacht', ' N.'));
+        b.append(document.createTextNode(euro(p.preis)), versteckt(kurz),
+          el('span', 'sr', ` pro Person, ${nachtWort(tageZwischen(h, r))}: Hinflug ${tagText(h, true)}, Rückflug ${tagText(r, true)}`));
         b.className = p.preis === min ? 'billigst' : p.preis <= min * 1.08 ? 'billig' : p.preis >= min * 1.3 ? 'teuer' : '';
       } else {
         // no stored price: the cell opens exactly this trip at Google Flights, and becomes the chosen one
         const a = link('', L.googleFlights({ ...flugObjekt(), hin: h, zurueck: r }), 'offen');
-        a.append(document.createTextNode('?'), el('small', null, 'prüfen ↗'));
-        a.setAttribute('aria-label', `Hinflug ${tagText(h, true)}, Rückflug ${tagText(r, true)}: Preis bei Google Flights ansehen (neues Fenster)`);
+        const frage = versteckt(el('span', null, '?')), klein = el('small', null, 'prüfen');
+        klein.append(versteckt(el('span', null, ' ↗')));
+        a.append(frage, klein, el('span', 'sr', `: Hinflug ${tagText(h, true)}, Rückflug ${tagText(r, true)}, Preis bei Google Flights (neues Fenster)`));
         a.addEventListener('click', () => setTimeout(() => paarWaehlen(h, r), 0));
         if (h === fsuche.hin && r === fsuche.rueck) a.classList.add('gewaehlt');
         td.append(a); tr.append(td);
         continue;
       }
       if (h === fsuche.hin && r === fsuche.rueck) b.classList.add('gewaehlt');
-      b.setAttribute('aria-label', `Hinflug ${tagText(h, true)}, Rückflug ${tagText(r, true)}, ab ${euro(p.preis)} pro Person`);
       b.addEventListener('click', () => paarWaehlen(h, r));
       td.append(b); tr.append(td);
     }
@@ -3916,7 +3933,8 @@ function reiterWechseln(neu) {
   document.body.dataset.reiter = neu;
   for (const r of REITER) {
     $('reiter-' + r).setAttribute('aria-selected', String(neu === r));
-    $('form-' + r).hidden = neu !== r;
+    $('reiter-' + r).tabIndex = neu === r ? 0 : -1; // one stop for the tab list, the arrows move inside it
+    ($('tafel-' + r) || $('form-' + r)).hidden = neu !== r;
     $(r).hidden = neu !== r;
   }
   if (neu === 'fluege') { flugZeichnen(); flugLive(); } else if (neu === 'reise') reiseZeichnen(); else zeichnen();
@@ -3927,8 +3945,10 @@ function reiterWechseln(neu) {
 for (const r of REITER) {
   $('reiter-' + r).addEventListener('click', () => reiterWechseln(r));
   $('reiter-' + r).addEventListener('keydown', e => {
-    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-    const ziel = REITER[(REITER.indexOf(reiter) + (e.key === 'ArrowRight' ? 1 : REITER.length - 1)) % REITER.length];
+    const i = REITER.indexOf(reiter), n = REITER.length;
+    const ziel = { ArrowRight: REITER[(i + 1) % n], ArrowLeft: REITER[(i + n - 1) % n], Home: REITER[0], End: REITER[n - 1] }[e.key];
+    if (!ziel) return;
+    e.preventDefault();
     reiterWechseln(ziel); $('reiter-' + ziel).focus();
   });
 }
@@ -4012,7 +4032,7 @@ function texteSetzen() {
   }
   const amp = $('ampel-skala');
   for (const [s, farbe, text] of [['top', '#0a6b38', 'deutlich unter dem fairen Preis und unter dem üblichen Preis der Unterkunft'],
-    ['sehr_gut', '#0f8a48', 'deutlich unter dem fairen Preis, günstiger als 9 von 10 ähnlichen'],
+    ['sehr_gut', '#0c7a3f', 'deutlich unter dem fairen Preis, günstiger als 9 von 10 ähnlichen'],
     ['gut', '#5cc48a', 'mindestens 5 % unter dem fairen Preis'], ['fair', '#b8c1cc', 'bis 5 % darunter oder darüber'], ['teuer', '#e0733f', 'mehr als 5 % über dem fairen Preis']]) {
     const d = el('div'); d.style.setProperty('--c', farbe); d.append(el('b', null, STUFE_NAME[s]), document.createTextNode(text)); amp.append(d);
   }
@@ -4120,6 +4140,8 @@ $('fuss-bilder-teil').hidden = !Object.keys(FOTOS).length;
 $('fuss-bilder').addEventListener('click', () => rechtZeigen('recht-bilder'));
 
 // ---------- wiring ----------
+// the skip link moves the focus without a mark in the address
+$('sprung').addEventListener('click', e => { e.preventDefault(); $('erg-titel').scrollIntoView(); $('erg-titel').focus({ preventScroll: true }); });
 $('form-hotels').addEventListener('submit', e => { e.preventDefault(); suchen(); });
 $('form-fluege').addEventListener('submit', e => { e.preventDefault(); flugSuchen(); });
 $('h-gegend').addEventListener('change', () => {

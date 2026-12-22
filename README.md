@@ -196,6 +196,15 @@ und eine gemeinsame Liste dient den Arten, den besten Preisen und der Liste. Vor
 (CPU ×4). Ohne `--getrennt` (lokal, `demo`, Tests) stehen die Daten wie bisher in `index.html`, so lässt sich die
 Datei auch direkt öffnen.
 
+**Barrierefreiheit** (Punkt 20, geprüft mit axe-core nach WCAG 2.1 AA auf acht Ansichten und mit Lighthouse: 100):
+Grautöne und Grün so dunkel, dass Text mindestens 4,5 : 1 Kontrast hat (`--zart`, `--sehr`); die Reiter der Suche
+nach dem Muster für Tabs (ein Halt für die Tab-Taste, Pfeile, Pos1/Ende, `role="tabpanel"` um die Formulare); jeder
+Knopf beginnt seinen Namen mit dem sichtbaren Text (für Sprachsteuerung), was nur Screenreader brauchen, steht in
+`.sr` (Name der Unterkunft, Wochentag, Hin- und Rückflug, „neues Fenster“), Kurzformen wie „14 N.“ sind für sie
+verborgen (`versteckt`). Ein Sprunglink „Zu den Unterkünften springen“ ist der erste Halt der Tab-Taste, die
+Trefferzahl wird angesagt (`aria-live`), Fenster halten den Fokus und geben ihn beim Schließen zurück, auch an
+die Karte, wenn die Liste inzwischen neu gezeichnet wurde.
+
 Aufbau seit dem dritten Umbau am 20.12.2026 (Rückmeldung: „So wie es jetzt ist kann man das niemanden als
 Prototyp zeigen“): eine App-artige Seite, die sich wie ein Buchungsportal bedient, mit Fotos, Detailansicht,
 eigenem Kalender und Karte.

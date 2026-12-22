@@ -108,7 +108,9 @@ Konto wie Xotelo und OpenStreetMap).
 - [x] 19. Ladezeit: Katalog als eigene Datei nachladen; Lighthouse am Handy messen. *Erledigt:* `--getrennt`
   (`daten.json` mit Prüfsumme und `preload`), nichts springt beim Laden, Preise je Suche nur einmal gerechnet;
   Lighthouse Leistung 86 → 93, erster Inhalt 2,5 → 1,1 s (README „Website“).
-- [ ] 20. Barrierefreiheit: Prüfung mit axe/Lighthouse, Tastatur, Kontraste, Texte für Screenreader.
+- [x] 20. Barrierefreiheit: Prüfung mit axe/Lighthouse, Tastatur, Kontraste, Texte für Screenreader. *Erledigt:*
+  axe (WCAG 2.1 AA und Best Practice) ohne Befund auf Start, Gegend, Detail, Kalender, Gäste, Filter, Flüge und
+  Reise; Lighthouse Barrierefreiheit 96 → 100 (README „Website“).
 - [ ] 21. Filter und Sortierung: Art, Bewertung ab, Frühstück, für Familien, nach Strandnähe; die Standarddaten
   nicht fest auf Weihnachten.
 
