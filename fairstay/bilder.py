@@ -30,11 +30,12 @@ from . import strand
 from .gegenden import NACH_ID
 
 API = "https://en.wikipedia.org/w/api.php"
-VERSION = 3  # 3: thumbnails from thumb.wikimedia.org, uploader without an author field
+VERSION = 4  # 3: thumbnails from thumb.wikimedia.org, uploader without an author field; 4: no collages
+MAX_AUTOR = 80
 BREITE = 960  # one of Wikimedia's standard thumbnail widths
 MIN_BREITE = 800
 MAX_BYTES = 900_000
-SCHLECHT = re.compile(r"map|karte|locator|location|logo|lambang|coat|seal|flag|emblem|panorama", re.I)
+SCHLECHT = re.compile(r"map|karte|locator|location|logo|lambang|coat|seal|flag|emblem|panorama|collage", re.I)
 LIZENZ = re.compile(r"(cc0|public domain|cc[ -]by(-sa)?[ -][0-9.]+(\s+\w+)?)", re.I)  # no NC, ND, GFDL only
 HOSTS = ("upload.wikimedia.org", "thumb.wikimedia.org")  # thumbnails now come from thumb.
 
@@ -65,7 +66,7 @@ TITEL = {
     "sidemen": ("Sidemen", "Mount Agung"),
     "padangbai": ("Padang Bai",),
     "candidasa": ("Candidasa",),
-    "amed": ("Amed, Bali", "Amed"),
+    "amed": ("Amed, Bali", "Amed", "Mount Agung"),  # Agung stands over the coast of Amed
     "tulamben": ("USAT Liberty", "Tulamben"),
     "karangasem": ("Tirta Gangga", "Pura Lempuyang Luhur", "Karangasem Regency"),
     "lovina": ("Lovina Beach", "Lovina"),
@@ -73,7 +74,7 @@ TITEL = {
     "pemuteran": ("Menjangan Island", "Pemuteran"),
     "tanahlot": ("Tanah Lot",),
     "balian": ("Balian Beach",),
-    "medewi": ("Medewi Beach", "Jembrana Regency"),
+    "medewi": ("Medewi Beach", "Pura Rambut Siwi", "Jembrana Regency"),
     "nusapenida": ("Nusa Penida",),
     "lembongan": ("Nusa Lembongan",),
     "ceningan": ("Nusa Ceningan",),
@@ -158,6 +159,9 @@ def kandidat(titel: str, api: Callable[[dict], dict], protokoll: Callable[[str],
         return None
     if not autor and lizenz.lower().startswith("cc by"):
         protokoll(f"  {titel}: {name} ohne Urheber")
+        return None
+    if len(autor) > MAX_AUTOR:  # a list of names or pasted text, not a credit one can print
+        protokoll(f"  {titel}: {name} mit unklarem Urheber ({autor[:40]} …)")
         return None
     if urllib.parse.urlsplit(daumen).hostname not in HOSTS or urllib.parse.urlsplit(daumen).scheme != "https":
         protokoll(f"  {titel}: {name} ohne Vorschaubild ({daumen[:90] or 'leer'}, {ii.get('thumberror') or ''})")

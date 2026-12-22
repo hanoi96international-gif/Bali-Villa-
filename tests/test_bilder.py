@@ -135,3 +135,11 @@ def test_urheber_fehlt_dann_hochgeladen_von():
     info["query"]["pages"][0]["imageinfo"][0]["user"] = "Made Wirawan"
     api, _ = _api({"Lovina": "Lovina.jpg", "File:Lovina.jpg": info})
     assert bilder.kandidat("Lovina", api, lambda _: None)["autor"] == "hochgeladen von Made Wirawan"
+
+
+def test_collage_und_unklarer_urheber():
+    api, _ = _api({"Sidemen": "Sidemen_collage_5.jpg",
+                   "Mount Agung": "Gunung_Agung.jpg", "File:Gunung_Agung.jpg": _info("Gunung_Agung.jpg", autor="x" * 120)})
+    log = []
+    assert bilder.kandidat("Sidemen", api, log.append) is None and bilder.kandidat("Mount Agung", api, log.append) is None
+    assert "ist kein Foto" in log[0] and "unklarem Urheber" in log[1]
