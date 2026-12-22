@@ -30,20 +30,20 @@ from . import strand
 from .gegenden import NACH_ID
 
 API = "https://en.wikipedia.org/w/api.php"
-VERSION = 2
+VERSION = 3  # 3: thumbnails from thumb.wikimedia.org, uploader without an author field
 BREITE = 960  # one of Wikimedia's standard thumbnail widths
 MIN_BREITE = 800
 MAX_BYTES = 900_000
 SCHLECHT = re.compile(r"map|karte|locator|location|logo|lambang|coat|seal|flag|emblem|panorama", re.I)
 LIZENZ = re.compile(r"(cc0|public domain|cc[ -]by(-sa)?[ -][0-9.]+(\s+\w+)?)", re.I)  # no NC, ND, GFDL only
-HOSTS = ("upload.wikimedia.org",)
+HOSTS = ("upload.wikimedia.org", "thumb.wikimedia.org")  # thumbnails now come from thumb.
 
 # Wikipedia articles (English) per area, the most typical first
 TITEL = {
     "canggu": ("Canggu",),
     "pererenan": ("Pererenan", "Canggu"),
     "seseh": ("Pura Taman Ayun", "Taman Ayun", "Mengwi"),
-    "kerobokan": ("Kerobokan",),
+    "kerobokan": ("Kerobokan", "Pura Petitenget"),
     "seminyak": ("Seminyak",),
     "legian": ("Legian",),
     "kuta": ("Kuta, Bali", "Kuta Beach"),
@@ -51,7 +51,7 @@ TITEL = {
     "denpasar": ("Denpasar", "Bali Museum"),
     "jimbaran": ("Jimbaran",),
     "uluwatu": ("Uluwatu Temple", "Pura Luhur Uluwatu", "Uluwatu"),
-    "bingin": ("Bingin Beach",),
+    "bingin": ("Bingin Beach", "Padang Padang Beach"),
     "ungasan": ("Garuda Wisnu Kencana Cultural Park", "Ungasan"),
     "nusadua": ("Nusa Dua",),
     "tanjungbenoa": ("Tanjung Benoa",),
@@ -61,7 +61,7 @@ TITEL = {
     "kintamani": ("Mount Batur", "Lake Batur", "Kintamani"),
     "bedugul": ("Pura Ulun Danu Bratan", "Lake Bratan", "Bedugul"),
     "munduk": ("Munduk", "Lake Tamblingan"),
-    "jatiluwih": ("Jatiluwih", "Subak (irrigation)"),
+    "jatiluwih": ("Subak (irrigation)", "Jatiluwih"),  # the article Jatiluwih shows Lake Bratan's temple
     "sidemen": ("Sidemen", "Mount Agung"),
     "padangbai": ("Padang Bai",),
     "candidasa": ("Candidasa",),
@@ -139,13 +139,16 @@ def kandidat(titel: str, api: Callable[[dict], dict], protokoll: Callable[[str],
     if not name.lower().endswith((".jpg", ".jpeg")) or SCHLECHT.search(name):
         protokoll(f"  {titel}: {name} ist kein Foto")
         return None
-    info = _seite(api({"action": "query", "prop": "imageinfo", "iiprop": "url|size|mime|extmetadata",
+    info = _seite(api({"action": "query", "prop": "imageinfo", "iiprop": "url|size|mime|extmetadata|user",
                        "iiurlwidth": str(BREITE), "titles": f"File:{name}"}))
     ii = (info.get("imageinfo") or [{}])[0]
     meta = ii.get("extmetadata") or {}
     wert = lambda k: (meta.get(k) or {}).get("value") or ""
     lizenz = text(wert("LicenseShortName"))
     autor = text(wert("Artist")) or text(wert("Credit"))
+    if not autor and str(ii.get("user") or "").strip():
+        # no author field: the uploader, said as such (how Commons credits a file without one)
+        autor = "hochgeladen von " + text(str(ii["user"]))
     daumen = str(ii.get("thumburl") or "") or vorschau(str(ii.get("url") or ""))
     if ii.get("mime") != "image/jpeg" or int(ii.get("width") or 0) < MIN_BREITE:
         protokoll(f"  {titel}: {name} zu klein oder kein JPEG")

@@ -49,13 +49,15 @@ def test_kandidat_und_holen(tmp_path):
         "Ubud": "Ubud_Palace.jpg", "File:Ubud_Palace.jpg": _info("Ubud_Palace.jpg"),
         # a map is no photo, the second article is taken
         "Mount Batur": "Batur_locator_map.jpg", "Lake Batur": "Lake_Batur.jpg",
-        "File:Lake_Batur.jpg": _info("Lake_Batur.jpg", lizenz="CC0", autor=""),
+        # the thumbnails come from thumb.wikimedia.org now (seen on 22.12.2026), with a query after the name
+        "File:Lake_Batur.jpg": _info("Lake_Batur.jpg", lizenz="CC0", autor="",
+                                     daumen="https://thumb.wikimedia.org/wikipedia/commons/thumb/1/12/Lake_Batur.jpg/960px-Lake_Batur.jpg?utm_source=x"),
         # a non-commercial licence, a small picture, a PNG and a strange thumbnail host are left out
         "Canggu": "Canggu.jpg", "File:Canggu.jpg": _info("Canggu.jpg", lizenz="CC BY-NC 2.0"),
         "Seminyak": "Seminyak.jpg", "File:Seminyak.jpg": _info("Seminyak.jpg", breite=640),
         "Legian": "Legian.png",
         "Kerobokan": "Kerobokan.jpg", "File:Kerobokan.jpg": _info("Kerobokan.jpg", daumen="https://example.com/x.jpg"),
-        # CC BY without an author cannot be credited
+        # CC BY without an author and without an uploader cannot be credited
         "Jimbaran": "Jimbaran.jpg", "File:Jimbaran.jpg": _info("Jimbaran.jpg", lizenz="CC BY 2.0", autor=""),
     }
     api, gefragt = _api(antworten)
@@ -71,7 +73,7 @@ def test_kandidat_und_holen(tmp_path):
     assert ubud["quelle"] == "https://commons.wikimedia.org/wiki/File:Ubud_Palace.jpg" and "url" not in ubud
     assert daten["bilder"]["kintamani"]["artikel"] == "Lake Batur" and daten["bilder"]["kintamani"]["autor"] == "unbekannt"
     assert (tmp_path / "bilder" / "ubud.jpg").read_bytes() == JPEG
-    assert all(u.startswith("https://upload.wikimedia.org/") for u in geladen) and len(geladen) == 2
+    assert all(u.split("/")[2] in bilder.HOSTS for u in geladen) and len(geladen) == 2
     assert any("Batur_locator_map.jpg ist kein Foto" in z for z in log) and any("CC BY-NC 2.0" in z for z in log)
     assert all(p["format"] if "format" in p else True for p in gefragt)
     # what the page gets: only areas with a file and a free licence
@@ -126,3 +128,10 @@ def test_vorschau_aus_dem_original():
     api, _ = _api({"Ubud": "Ubud_Palace.jpg", "File:Ubud_Palace.jpg": info})
     k = bilder.kandidat("Ubud", api, lambda _: None)
     assert k["url"].endswith("/thumb/a/ab/Ubud_Palace.jpg/960px-Ubud_Palace.jpg") and (k["breite"], k["hoehe"]) == (960, 640)
+
+
+def test_urheber_fehlt_dann_hochgeladen_von():
+    info = _info("Lovina.jpg", lizenz="CC BY 2.5", autor="")
+    info["query"]["pages"][0]["imageinfo"][0]["user"] = "Made Wirawan"
+    api, _ = _api({"Lovina": "Lovina.jpg", "File:Lovina.jpg": info})
+    assert bilder.kandidat("Lovina", api, lambda _: None)["autor"] == "hochgeladen von Made Wirawan"
