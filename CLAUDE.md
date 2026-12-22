@@ -25,7 +25,8 @@
   dazu `RATGEBER`: Interessen, beste Monate, Hinweise); modell, xotelo, serpapi und seite lesen nur von dort.
 - `fairstay/fluege.py`: Bewertung von Flügen. `fairstay/flugdaten.py`: Sammler (Google Flights über SerpApi,
   Aviasales über Travelpayouts) und Plan der Flugsuchen (`planen`). `fairstay/kontingent.py`: SerpApi-Kontingent
-  vor jedem Schritt mit Suchen lesen und bis zur Erneuerung verteilen.
+  vor jedem Schritt mit Suchen lesen und bis zur Erneuerung verteilen. `fairstay/kurs.py`: Referenzkurs
+  Euro–Rupiah der EZB (einmal am Tag, `daten/kurs.json`).
 - `fairstay/seite.py`: die Website (eine statische Seite, Daten als JSON, Text nur per textContent; „<“ im JSON
   als \u003c). Vorlage `fairstay/seite.html`; `fairstay/bewertung.js` (modell.py in JS, für Live-Preise) und
   `fairstay/links.js` (Links mit Daten und Gästen) werden eingefügt und dürfen kein „</“ enthalten.

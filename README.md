@@ -21,7 +21,8 @@ ist da, bleibt aber ohne Konto still (nichts zu tun).
 | SerpApi (Google Hotels) | Ferienvillen (bei Tripadvisor selten), Hotelsterne, Prüfung der besten Angebote | 250 Suchen im Monat gratis | Secret `SERPAPI_KEY` (da) |
 | SerpApi (Google Flights) | Preiskalender: 1 Suche = Preis für jeden Abflugtag bis Ende nächsten Monats | aus denselben 250 Suchen, 2 am Tag | Secret `SERPAPI_KEY` (da) |
 | Travelpayouts (Aviasales) | Flüge: günstigste Preise der letzten 48 Stunden, mit Airline, Umstiegen, Reisezeit | kostenlos, aber nur mit Partnerkonto | **nicht genutzt** (braucht ein Konto, siehe unten) |
-| OpenStreetMap (über [Overture Maps](https://overturemaps.org), sonst Overpass oder ohsome) | Gehminuten zum Strand für jede Unterkunft, Hotelsterne, Sehenswertes | kostenlos, einmal im Monat, © OpenStreetMap-Mitwirkende (ODbL) | nichts (im Lauf wird dafür `pyarrow` installiert) |
+| OpenStreetMap (über [Overture Maps](https://overturemaps.org), sonst Overpass oder ohsome) | Gehminuten zum Strand für jede Unterkunft, Hotelsterne, Sehenswertes |
+| [Europäische Zentralbank](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.de.html) | Referenzkurs Euro–Rupiah für die Kosten im Reiseplan | kostenlos, einmal am Tag (`fairstay/kurs.py`, `daten/kurs.json`), Quelle genannt | nichts | kostenlos, einmal im Monat, © OpenStreetMap-Mitwirkende (ODbL) | nichts (im Lauf wird dafür `pyarrow` installiert) |
 
 **Geprüft am 20.12.2026:** Xotelo live (Canggu: 1.237 Unterkünfte, Preise für 38 von 40 gefragten;
 Uluwatu, Seminyak, Ubud über ihre Tripadvisor-Orte), das Format des Google-Flights-Kalenders an der Doku von
@@ -309,6 +310,16 @@ eigenem Kalender und Karte.
   geprüft; ist schon ein eigener Plan da, fragt die Seite), **In den Kalender** als `.ics` (ganztägig je Flug und
   Aufenthalt). Die Links zu Google Maps (`api=1`) und GetYourGuide (`/s/?q=`) baut `links.js`; aus der Sandbox
   ließ sich keiner öffnen.
+  **Drucken oder PDF** (`reiseDrucken`, `@media print`): nur der Plan mit Kopfzeile (Zeitraum, Druckdatum),
+  ohne Knöpfe, Links und Kopf der Seite; Kästen brechen nicht mitten durch; Haken der Listen bleiben sichtbar.
+  **Packliste** neben der Checkliste: immer Papiere, Karten, Kleidung, Tempelkleidung, Sonne, Mückenschutz,
+  Reiseapotheke, Technik, Trinkflasche; dazu passend zum Plan Regenjacke (Monate der Regenzeit), warme Jacke
+  (Kintamani, Bedugul, Munduk, Jatiluwih), Stirnlampe (Kintamani), Tauchschein (Gegenden zum Tauchen),
+  Rashguard (Surfgegenden), Sachen für Kinder und Baby, je mit dem Grund. Haken bleiben im Browser, nicht im
+  geteilten Link. **Rupiah**: Der Lauf holt einmal am Tag den Referenzkurs der EZB (`python -m fairstay kurs`,
+  Schritt „Wechselkurs holen“; ohne Antwort gilt der letzte, ohne Datei zeigt die Seite nur Euro). Die Kosten
+  nennen das Tagesbudget auch in Rupiah, darunter ein Umrechner in beide Richtungen und eine Tabelle zum Merken
+  (Rp 10.000 bis 1.000.000), mit Datum und Hinweis, dass Karten und Wechselstuben eigene Kurse haben.
 
 Die Adressen der Fotos stehen weiter in der Datenbank (`images[].thumbnail` bei Google, `image` in Xotelos
 Liste; `python -m fairstay einlesen` liest sie nach), kommen aber nicht in die Seite, solange `FREMDE_FOTOS`

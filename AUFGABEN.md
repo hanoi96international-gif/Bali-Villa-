@@ -93,8 +93,10 @@ Konto wie Xotelo und OpenStreetMap).
   beste Monate. *Erledigt:* alle 37 Gegenden mit neun Interessen, besten Monaten und Hinweisen; Finder „Was ist
   dir wichtig?“, Fahrzeit auf jeder Kachel, Ratgeber-Karte über den Unterkünften (mit mittlerem Preis und
   Strandnähe aus den eigenen Daten), Hinweis im Reiseplan.
-- [ ] 17. Reiseplan drucken oder als PDF speichern, Packliste, Kosten vor Ort auch in Rupiah (Referenzkurs der EZB,
-  frei).
+- [x] 17. Reiseplan drucken oder als PDF speichern, Packliste, Kosten vor Ort auch in Rupiah (Referenzkurs der EZB,
+  frei). *Erledigt:* Knopf „Drucken oder PDF“ mit eigener Druckansicht; Packliste nach Gegenden, Monaten und
+  Reisenden; Kurs der EZB einmal am Tag, Tagesbudget in Rupiah, Umrechner und Tabelle.
+  **[Daten]** Nach dem nächsten Lauf ansehen: Zeile „Kurs: 1 € = … IDR“ im Schritt „Wechselkurs holen“.
 
 ### Aussehen und Bedienung
 

@@ -11,7 +11,7 @@ from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from . import (demo, feed, flugdaten, fluege, kontingent, kuratiert, sehenswert, seite, serpapi, sterne, strand,
+from . import (demo, feed, flugdaten, fluege, kontingent, kurs, kuratiert, sehenswert, seite, serpapi, sterne, strand,
                xotelo)
 from .modell import (HISTORIE_TAGE, STUFEN, ZU_GUT, Angebot, Ergebnis, Unterkunft, bewerte_markt, eigen_bewerten,
                      lage_klaeren, lage_plausibel, qualitaet_ok, saison_aus)
@@ -280,7 +280,8 @@ def _bewerten_und_bauen(speicher: Speicher, ausgabe: Path, demo_daten: bool, von
                                  unterkuenfte=m.unterkuenfte, paare=m.paare, live_url=live, impressum=impressum,
                                  adresse=adresse, saison=saison,
                                  sterne_quelle=strand.NAMEN if m.osm_sterne else "",
-                                 sehenswert=sehenswert.laden(straende and straende.with_name("sehenswert.json"))),
+                                 sehenswert=sehenswert.laden(straende and straende.with_name("sehenswert.json")),
+                                 kurs=kurs.laden(straende and straende.with_name("kurs.json"))),
                      encoding="utf-8")
     print(f"Seite geschrieben: {datei} ({datei.stat().st_size // 1024} KB" + (", mit Live-Preisen" if live else "") + ")")
     if adresse and not demo_daten:
@@ -373,6 +374,11 @@ def main(argv: list[str] | None = None) -> None:
     sw.add_argument("--nur-pruefen", action="store_true",
                     help="nichts holen; Exit-Code 0, wenn die Datei nach --alter aktuell ist, sonst 3")
 
+    ku = unter.add_parser("kurs", help="Referenzkurs Euro–Rupiah der EZB holen (kostenlos, einmal am Tag)")
+    ku.add_argument("--ausgabe", default="kurs.json", help="neben der Datei der Strände, dort liest sie 'seite'")
+    ku.add_argument("--nur-pruefen", action="store_true",
+                    help="nichts holen; Exit-Code 0, wenn der Kurs heute schon geholt wurde, sonst 3")
+
     args = p.parse_args(argv)
 
     if args.befehl == "demo":
@@ -447,6 +453,16 @@ def main(argv: list[str] | None = None) -> None:
             print(f"{args.ausgabe} fehlt oder ist älter als {args.alter} Tage")
             sys.exit(3)
         print(f"{strand.holen(Path(args.ausgabe), heute=bali_heute())} Strandpunkte gespeichert in {args.ausgabe}")
+        return
+
+    if args.befehl == "kurs":
+        if kurs.aktuell(Path(args.ausgabe), bali_heute()):
+            print(f"{args.ausgabe} ist von heute")
+            return
+        if args.nur_pruefen:
+            print(f"{args.ausgabe} fehlt oder ist nicht von heute")
+            sys.exit(3)
+        kurs.holen(Path(args.ausgabe), heute=bali_heute())
         return
 
     if args.befehl == "sehenswert":

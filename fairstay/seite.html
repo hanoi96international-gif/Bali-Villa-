@@ -704,6 +704,32 @@ details.flug-rechnung summary { cursor: pointer; font-size: 14px; color: var(--p
 .check label { font-weight: 700; cursor: pointer; }
 .check p { margin: 2px 0 0; font-size: 14px; color: var(--leise); line-height: 1.45; }
 .check li.erledigt label { text-decoration: line-through; color: var(--leise); }
+.check small { display: block; font-size: 12.5px; color: var(--leise); margin-top: 2px; }
+.kurs h4 { margin: 20px 0 0; font-size: 15px; }
+.umrechner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0 0; font-size: 14px; }
+.umrechner label { display: inline-flex; align-items: center; gap: 6px; font-weight: 650; }
+.umrechner input { width: 8.5em; border: 1.5px solid var(--linie); border-radius: 10px; padding: 7px 9px; font-size: 15px; background: #fff; }
+.merk { width: 100%; border-collapse: collapse; margin: 10px 0 0; font-size: 13.5px; }
+.merk td { padding: 4px 0; border-bottom: 1px solid var(--linie-2); }
+.merk td:last-child { text-align: right; color: var(--leise); }
+.druck-kopf { display: none; }
+@media print {
+  @page { margin: 12mm; }
+  html, body { background: #fff !important; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .leiste, .held, .demo-band, footer, dialog, .toast, .vertrauen, #so-gehts, #fragen { display: none !important; }
+  body[data-reiter="reise"] main > :not(#reise) { display: none !important; }
+  #reise { padding-top: 0; }
+  #reise .reise-aktionen, #reise .s-knoepfe, #reise .s-links, #reise .sw-links, #reise .geteilt, #reise .umrechner { display: none !important; }
+  #reise .reise-raster, #reise .reise-unten { display: block !important; }
+  #reise .reise-seite { position: static !important; }
+  #reise .reise-box { box-shadow: none !important; border: 1px solid #ccd3da; margin: 0 0 12px; break-inside: avoid; }
+  #reise .zeitstrahl > li { break-inside: avoid; }
+  #reise a { color: inherit !important; text-decoration: none !important; }
+  #reise .tagesbudget input { border: 0; padding: 0; width: 3.5em; }
+  .druck-kopf { display: block; font-size: 13px; color: #444; margin: 0 0 6px; }
+  .druck-kopf b { display: block; font-size: 16px; color: #000; }
+}
 .geteilt { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; background: var(--primaer-hell); border-radius: var(--r-k); padding: 12px 14px; margin-bottom: 16px; }
 .geteilt span { flex: 1 1 240px; font-size: 14.5px; }
 
@@ -776,6 +802,7 @@ footer button { border: 0; background: none; color: #fff; text-decoration: under
     <symbol id="i-markt" viewBox="0 0 24 24"><path d="M4 9.5L5.5 4h13L20 9.5zM4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0M5.5 12.5V20h13v-7.5M10 20v-4h4v4"/></symbol>
     <symbol id="i-blick" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
     <symbol id="i-herz" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 7.5 3c0 5.4-7.5 10-7.5 10z"/></symbol>
+    <symbol id="i-drucken" viewBox="0 0 24 24"><path d="M7 9V3.5h10V9"/><rect x="3.5" y="9" width="17" height="8" rx="2"/><path d="M7 14h10v6.5H7z"/></symbol>
     <symbol id="i-teilen" viewBox="0 0 24 24"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1"/></symbol>
     <symbol id="i-auto" viewBox="0 0 24 24"><path d="M4 16.5V12l2-5h12l2 5v4.5M4 16.5h16M4 12h16"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/></symbol>
     <symbol id="i-boot" viewBox="0 0 24 24"><path d="M3 15.5h18l-2.5 4h-13zM6 15.5V11h9l3 4.5M9 11V7h4l2 4"/></symbol>
@@ -970,6 +997,7 @@ footer button { border: 0; background: none; color: #fff; text-decoration: under
   </section>
 
   <section class="abschnitt" id="reise" aria-labelledby="reise-titel" hidden>
+    <div class="druck-kopf" id="druck-kopf"></div>
     <div class="kopfzeile"><div><h2 id="reise-titel">Meine Reise</h2><p id="reise-zusammenfassung"></p></div><div class="reise-aktionen" id="reise-aktionen"></div></div>
     <div class="geteilt" id="reise-geteilt" hidden></div>
     <div class="reise-raster">
@@ -979,6 +1007,7 @@ footer button { border: 0; background: none; color: #fff; text-decoration: under
     <div class="reise-unten">
       <div class="reise-box" id="reise-zeit"></div>
       <div class="reise-box" id="reise-check"></div>
+      <div class="reise-box" id="reise-pack"></div>
     </div>
   </section>
 
@@ -3153,6 +3182,27 @@ const CHECKLISTE = [
   ['roller', 'Roller fahren', 'Nur mit internationalem Führerschein der passenden Klasse und mit Helm; sonst zahlt die Versicherung oft nicht.', []],
 ];
 const CHECK_IDS = CHECKLISTE.map(c => c[0]);
+// what to pack: always, or when the plan asks for it (f: facts of the plan, see packFakten); the reason is shown
+const BERGE = ['kintamani', 'bedugul', 'munduk', 'jatiluwih'];
+const PACKLISTE = [
+  ['p-papiere', 'Reisepass, dazu Ausdrucke oder Fotos von Flug, Unterkünften und Versicherung', null],
+  ['p-geld', 'Zwei Zahlungskarten (falls eine nicht geht) und etwas Bargeld für die ersten Tage', null],
+  ['p-kleidung', 'Leichte, luftige Kleidung, Badesachen, Sandalen', null],
+  ['p-tempel', 'Für Tempel Schultern und Knie bedeckt; Sarong und Schärpe gibt es oft am Eingang zu leihen', null],
+  ['p-sonne', 'Sonnencreme, Sonnenbrille, Kopfbedeckung', null],
+  ['p-muecken', 'Mückenschutz, auch für tagsüber (Dengue-Mücken stechen am Tag)', null],
+  ['p-apotheke', 'Reiseapotheke: eigene Medikamente, Mittel gegen Durchfall, Pflaster, Desinfektion', null],
+  ['p-technik', 'Handy, Ladegerät, Powerbank', null],
+  ['p-flasche', 'Trinkflasche zum Nachfüllen; Leitungswasser nicht trinken', null],
+  ['p-regen', 'Leichte Regenjacke oder Poncho, schnell trocknende Kleidung', f => f.regen && `${undListe(f.regen)}: Regenzeit`],
+  ['p-berge', 'Warme Jacke oder Pullover und feste Schuhe', f => f.berge.length && `nachts kühl in ${undListe(f.berge)}`],
+  ['p-lampe', 'Stirnlampe für die Wanderung zum Sonnenaufgang auf dem Batur', f => f.gegenden.includes('kintamani') && 'Kintamani'],
+  ['p-tauchen', 'Wenn du tauchst: Tauchschein und Logbuch, eigene Maske, wenn vorhanden', f => f.tauchen.length && `${undListe(f.tauchen)}: bekannt zum Tauchen`],
+  ['p-surfen', 'Lycra-Shirt (Rashguard) gegen Sonne und Riff', f => f.surfen.length && `${undListe(f.surfen)}: Surfgegend`],
+  ['p-kinder', 'Für die Kinder: UV-Shirt, Badeschuhe, Mückenschutz für Kinder', f => f.kinder && 'Kinder reisen mit'],
+  ['p-baby', 'Für das Baby: eine Trage, viele Wege haben Stufen oder sind uneben', f => f.babys && 'ein Baby reist mit'],
+];
+const PACK_IDS = PACKLISTE.map(c => c[0]);
 
 // ---------- keeping the plan ----------
 const ganz = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
@@ -3176,7 +3226,7 @@ function reiseGueltig(x) {
       preis: betragOk(a.preis), ca: a.ca === true, wo: kurzText(a.wo, 40) });
   }
   aus.aufenthalte.sort(nachDatum);
-  if (x.haken && typeof x.haken === 'object') for (const k of CHECK_IDS) if (x.haken[k] === true) aus.haken[k] = true;
+  if (x.haken && typeof x.haken === 'object') for (const k of [...CHECK_IDS, ...PACK_IDS]) if (x.haken[k] === true) aus.haken[k] = true;
   return aus;
 }
 function reiseLaden() {
@@ -3554,7 +3604,7 @@ function reiseKostenZeigen(schritte) {
     const lab = el('label', 'tagesbudget'), inp = el('input');
     inp.type = 'number'; inp.min = '0'; inp.max = '1000'; inp.step = '5'; inp.inputMode = 'numeric'; inp.value = String(reiseplan.tag);
     lab.append(inp, document.createTextNode('€ pro Person und Tag'));
-    tr.firstChild.append(lab, el('small', null, `× ${mehrzahl(tage, 'Tag', 'Tage')} × ${mehrzahl(zahl, 'Person', 'Personen')}`));
+    tr.firstChild.append(lab, el('small', null, `× ${mehrzahl(tage, 'Tag', 'Tage')} × ${mehrzahl(zahl, 'Person', 'Personen')}${KURS && reiseplan.tag ? ` · ${rupiah(reiseplan.tag)} pro Person und Tag` : ''}`));
     inp.addEventListener('change', () => {
       const v = Math.round(Number(inp.value));
       reiseplan.tag = Number.isFinite(v) && v >= 0 && v <= 1000 ? v : 40;
@@ -3569,6 +3619,7 @@ function reiseKostenZeigen(schritte) {
   const h = el('p', 'kosten-hinweis');
   h.append(document.createTextNode('Dazu kommen die Touristenabgabe Bali und, wo nötig, das Visum: die aktuellen Beträge nennen die amtlichen Seiten in der Checkliste. Fahrten sind grobe Richtwerte; die echte Fahrzeit zeigt Google Maps.'));
   box.append(h);
+  kursZeigen(box);
 }
 
 // ---------- season ----------
@@ -3606,6 +3657,74 @@ function reiseCheckZeigen(fokus) {
   s.append(document.createTextNode('Stand Dezember 2026, ohne Gewähr. Regeln und Gebühren ändern sich: vor der Reise die '), link('Reise- und Sicherheitshinweise des Auswärtigen Amts', AA), document.createTextNode(' lesen.'));
   box.append(s);
   if (fokus) $('check-' + fokus).focus();
+}
+
+// ---------- packing list ----------
+function packFakten() {
+  const liste = reiseplan.aufenthalte, f = reiseplan.flug;
+  const gegenden = [...new Set(liste.map(a => a.gegend).filter(Boolean))];
+  const mit = i => gegenden.filter(g => RATGEBER[g] && RATGEBER[g].passt.includes(i)).map(ortKurz);
+  const [start, ende] = reiseZeitraum(), monate = start && ende ? nachtMonate(start, ende) : new Set();
+  const regen = [...monate].filter(m => MONATE_BALI[m][0] === 'regen').map(m => MONAT_LANG[m]);
+  return {
+    gegenden, regen: regen.length ? regen : null, berge: gegenden.filter(g => BERGE.includes(g)).map(ortKurz),
+    tauchen: mit('tauchen'), surfen: mit('surfen'),
+    kinder: (f && f.kinder.length > 0) || liste.some(a => a.kinder.some(k => k >= 2)),
+    babys: (f && f.babys > 0) || liste.some(a => a.kinder.some(k => k < 2)),
+  };
+}
+function reisePackZeigen(fokus) {
+  const box = $('reise-pack'), f = packFakten();
+  const liste = PACKLISTE.map(([id, text, wann]) => [id, text, wann ? wann(f) : true]).filter(x => x[2]);
+  const fertig = liste.filter(([id]) => reiseplan.haken[id]).length;
+  box.replaceChildren(el('h3', null, 'Packliste'), el('p', null, `${fertig} von ${liste.length} eingepackt. ${reiseLeer() ? 'Mit Flug und Unterkünften kommt dazu, was deine Reise braucht.' : 'Passend zu deinen Gegenden und Reisedaten.'}`));
+  const ul = el('ul', 'check');
+  for (const [id, text, grund] of liste) {
+    const li = el('li', reiseplan.haken[id] ? 'erledigt' : null), cb = el('input');
+    cb.type = 'checkbox'; cb.id = 'check-' + id; cb.checked = !!reiseplan.haken[id];
+    cb.addEventListener('change', () => { if (cb.checked) reiseplan.haken[id] = true; else delete reiseplan.haken[id]; reiseSpeichern(); reisePackZeigen(id); });
+    const lab = el('label', null, text); lab.htmlFor = cb.id;
+    const d = el('div'); d.append(lab);
+    if (typeof grund === 'string') d.append(el('small', null, grund));
+    li.append(cb, d); ul.append(li);
+  }
+  box.append(ul);
+  if (fokus) $('check-' + fokus).focus();
+}
+
+// ---------- rupiah: the ECB's reference rate of the day the run fetched it ----------
+const KURS = D.kurs && Number.isFinite(D.kurs.idr) && D.kurs.idr > 1000 && istTag(D.kurs.tag) ? D.kurs : null;
+function rupiah(eur) {
+  const r = eur * KURS.idr, schritt = r >= 1e6 ? 10000 : 1000;
+  return `Rp ${(Math.round(r / schritt) * schritt).toLocaleString('de-DE')}`;
+}
+function kursZeigen(box) {
+  if (!KURS) return;
+  const d = el('div', 'kurs');
+  d.append(el('h4', null, 'Umrechnen in Rupiah'));
+  const u = el('div', 'umrechner');
+  const feld = (wort, wert) => { const l = el('label'), i = el('input'); i.type = 'number'; i.min = '0'; i.inputMode = 'decimal'; i.value = wert; l.append(i, document.createTextNode(wort)); u.append(l); return i; };
+  const eur = feld('€', '10'), gleich = el('span', null, '='), idr = feld('Rp', String(Math.round(10 * KURS.idr)));
+  u.insertBefore(gleich, idr.parentElement);
+  eur.setAttribute('aria-label', 'Betrag in Euro'); idr.setAttribute('aria-label', 'Betrag in Rupiah');
+  eur.addEventListener('input', () => { const v = Number(eur.value); idr.value = Number.isFinite(v) && v >= 0 ? String(Math.round(v * KURS.idr)) : ''; });
+  idr.addEventListener('input', () => { const v = Number(idr.value); eur.value = Number.isFinite(v) && v >= 0 ? (v / KURS.idr).toFixed(2) : ''; });
+  d.append(u);
+  const t = el('table', 'merk');
+  for (const rp of [10000, 50000, 100000, 500000, 1000000]) {
+    const tr = el('tr'); tr.append(el('td', null, `Rp ${rp.toLocaleString('de-DE')}`), el('td', null, `≈ ${(rp / KURS.idr).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`)); t.append(tr);
+  }
+  d.append(t);
+  d.append(el('p', 'kosten-hinweis', `1 € = ${KURS.idr.toLocaleString('de-DE', { maximumFractionDigits: 0 })} Rp, ${KURS.quelle || 'Referenzkurs der EZB'} vom ${datum(KURS.tag).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}. Karten, Automaten und Wechselstuben rechnen mit ihrem eigenen Kurs.`));
+  box.append(d);
+}
+
+// ---------- printing ----------
+function reiseDrucken() {
+  const k = $('druck-kopf'), [start, ende] = reiseZeitraum();
+  k.replaceChildren(el('b', null, `Meine Bali-Reise${start && ende ? ` · ${spanne(start, ende)}` : ''}`),
+    document.createTextNode(`Gedruckt am ${datum(heute()).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })} von FairStay Bali. Preise sind gesehene Preise oder Richtwerte; maßgeblich ist der Anbieter.`));
+  window.print();
 }
 
 // ---------- sharing and the calendar ----------
@@ -3702,6 +3821,7 @@ function reiseAktionenZeigen() {
   const chip = (ic, text, fn) => { const b = el('button', 'chip'); b.type = 'button'; b.append(icon(ic), document.createTextNode(text)); b.addEventListener('click', fn); box.append(b); };
   chip('teilen', 'Teilen', reiseTeilen);
   chip('kal', 'In den Kalender', reiseIcs);
+  chip('drucken', 'Drucken oder PDF', reiseDrucken);
   chip('x', 'Neu anfangen', () => {
     if (!window.confirm('Den ganzen Reiseplan löschen? Die Checkliste bleibt.')) return;
     reiseplan.flug = null; reiseplan.aufenthalte = []; reiseSpeichern(); reiseZeichnen();
@@ -3721,6 +3841,7 @@ function reiseZeichnen() {
   if (!leer) reiseKostenZeigen(schritte);
   reiseZeitZeigen();
   reiseCheckZeigen();
+  reisePackZeigen();
 }
 $('rk-knopf').addEventListener('click', () => $('reise').scrollIntoView({ block: 'start' }));
 
@@ -3731,6 +3852,7 @@ let reiter = 'hotels';
 const REITER = ['hotels', 'fluege', 'reise'];
 function reiterWechseln(neu) {
   reiter = neu;
+  document.body.dataset.reiter = neu;
   for (const r of REITER) {
     $('reiter-' + r).setAttribute('aria-selected', String(neu === r));
     $('form-' + r).hidden = neu !== r;
