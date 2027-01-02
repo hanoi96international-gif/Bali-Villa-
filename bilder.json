@@ -1,0 +1,316 @@
+{
+"version": 4,
+"stand": "2026-12-22",
+"bilder": {
+"canggu": {
+"titel": "Beach Club Canggu",
+"autor": "Schweigeblick",
+"lizenz": "CC BY-SA 4.0",
+"lizenz_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"quelle": "https://commons.wikimedia.org/wiki/File:Beach_Club_Canggu.jpg",
+"artikel": "Canggu",
+"breite": 960,
+"hoehe": 720
+},
+"pererenan": {
+"titel": "Beach Club Canggu",
+"autor": "Schweigeblick",
+"lizenz": "CC BY-SA 4.0",
+"lizenz_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"quelle": "https://commons.wikimedia.org/wiki/File:Beach_Club_Canggu.jpg",
+"artikel": "Canggu",
+"breite": 960,
+"hoehe": 720
+},
+"seminyak": {
+"titel": "Seminyak, Bali",
+"autor": "Flickr user: tboothhk",
+"lizenz": "CC BY 2.0",
+"lizenz_url": "https://creativecommons.org/licenses/by/2.0",
+"quelle": "https://commons.wikimedia.org/wiki/File:Seminyak,_Bali.jpg",
+"artikel": "Seminyak",
+"breite": 960,
+"hoehe": 640
+},
+"legian": {
+"titel": "Legian Beach",
+"autor": "LittleT889",
+"lizenz": "CC0",
+"lizenz_url": "",
+"quelle": "https://commons.wikimedia.org/wiki/File:Legian_Beach.jpg",
+"artikel": "Legian",
+"breite": 960,
+"hoehe": 720
+},
+"kuta": {
+"titel": "Kuta Beach (6924448550)",
+"autor": "Simon_sees from Australia",
+"lizenz": "CC BY 2.0",
+"lizenz_url": "https://creativecommons.org/licenses/by/2.0",
+"quelle": "https://commons.wikimedia.org/wiki/File:Kuta_Beach_(6924448550).jpg",
+"artikel": "Kuta, Bali",
+"breite": 960,
+"hoehe": 640
+},
+"sanur": {
+"titel": "Sanur Beach",
+"autor": "Matt Croxson",
+"lizenz": "Public domain",
+"lizenz_url": "",
+"quelle": "https://commons.wikimedia.org/wiki/File:Sanur_Beach.JPG",
+"artikel": "Sanur, Bali",
+"breite": 960,
+"hoehe": 638
+},
+"denpasar": {
+"titel": "Aerial view of Bajra Sandhi Monument Denpasar Bali Indonesia",
+"autor": "trezy humanoiz from Denpasar, indonesia",
+"lizenz": "CC BY 2.0",
+"lizenz_url": "https://creativecommons.org/licenses/by/2.0",
+"quelle": "https://commons.wikimedia.org/wiki/File:Aerial_view_of_Bajra_Sandhi_Monument_Denpasar_Bali_Indonesia.jpg",
+"artikel": "Denpasar",
+"breite": 960,
+"hoehe": 660
+},
+"jimbaran": {
+"titel": "Jimbaran200507-1",
+"autor": "hochgeladen von っ",
+"lizenz": "CC BY-SA 3.0",
+"lizenz_url": "",
+"quelle": "https://commons.wikimedia.org/wiki/File:Jimbaran200507-1.jpg",
+"artikel": "Jimbaran",
+"breite": 960,
+"hoehe": 682
+},
+"uluwatu": {
+"titel": "Pura Luhur Uluwatu 2017-08-17 (34)",
+"autor": "Paskuu",
+"lizenz": "CC BY-SA 4.0",
+"lizenz_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"quelle": "https://commons.wikimedia.org/wiki/File:Pura_Luhur_Uluwatu_2017-08-17_(34).jpg",
+"artikel": "Uluwatu Temple",
+"breite": 960,
+"hoehe": 640
+},
+"bingin": {
+"titel": "Padang Padang Beach Bali",
+"autor": "TMFalkner",
+"lizenz": "CC BY-SA 4.0",
+"lizenz_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"quelle": "https://commons.wikimedia.org/wiki/File:Padang_Padang_Beach_Bali.jpg",
+"artikel": "Padang Padang Beach",
+"breite": 960,
+"hoehe": 720
+},
+"ungasan": {
+"titel": "Garuda gwk",
+"autor": "hochgeladen von GWK~enwiki",
+"lizenz": "Cc-by-sa-3.0",
+"lizenz_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+"quelle": "https://en.wikipedia.org/wiki/File:Garuda_gwk.JPG",
+"artikel": "Garuda Wisnu Kencana Cultural Park",
+"breite": 960,
+"hoehe": 727
+},
+"nusadua": {
+"titel": "Nusa Dua Bali",
+"autor": "GdML",
+"lizenz": "CC BY-SA 4.0",
+"lizenz_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"quelle": "https://commons.wikimedia.org/wiki/File:Nusa_Dua_Bali.jpg",
+"artikel": "Nusa Dua",
+"breite": 960,
+"hoehe": 640
+},
+"tanjungbenoa": {
+"titel": "Tanjung Benoa",
+"autor": "Anton Leddin",
+"lizenz": "CC BY-SA 4.0",
+"lizenz_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"quelle": "https://commons.wikimedia.org/wiki/File:Tanjung_Benoa.JPG",
+"artikel": "Tanjung Benoa",
+"breite": 960,
+"hoehe": 640
+},
+"ubud": {
+"titel": "Ubud (49818456887)",
+"autor": "Jorge Franganillo",
+"lizenz": "CC BY 2.0",
+"lizenz_url": "https://creativecommons.org/licenses/by/2.0",
+"quelle": "https://commons.wikimedia.org/wiki/File:Ubud_(49818456887).jpg",
+"artikel": "Ubud",
+"breite": 960,
+"hoehe": 640
+},
+"gianyar": {
+"titel": "Bali - Goa Gajah (2022) - img 20",
+"autor": "Chainwit.",
+"lizenz": "CC BY 4.0",
+"lizenz_url": "https://creativecommons.org/licenses/by/4.0",
+"quelle": "https://commons.wikimedia.org/wiki/File:Bali_-_Goa_Gajah_(2022)_-_img_20.jpg",
+"artikel": "Goa Gajah",
+"breite": 960,
+"hoehe": 720
+},
+"kintamani": {
+"titel": "View Of Mt.Batur on April 8th 2026",
+"autor": "WikiSantaClaus",
+"lizenz": "CC BY 4.0",
+"lizenz_url": "https://creativecommons.org/licenses/by/4.0",
+"quelle": "https://commons.wikimedia.org/wiki/File:View_Of_Mt.Batur_on_April_8th_2026.jpg",
+"artikel": "Mount Batur",
+"breite": 960,
+"hoehe": 540
+},
+"bedugul": {
+"titel": "Pura Ulun Danu Bratan, 2022",
+"autor": "LukeTriton",
+"lizenz": "CC BY-SA 4.0",
+"lizenz_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"quelle": "https://commons.wikimedia.org/wiki/File:Pura_Ulun_Danu_Bratan,_2022.jpg",
+"artikel": "Pura Ulun Danu Bratan",
+"breite": 960,
+"hoehe": 720
+},
+"munduk": {
+"titel": "Lake Tamblingan",
+"autor": "Dave",
+"lizenz": "CC BY 2.0",
+"lizenz_url": "https://creativecommons.org/licenses/by/2.0",
+"quelle": "https://commons.wikimedia.org/wiki/File:Lake_Tamblingan.jpg",
+"artikel": "Lake Tamblingan",
+"breite": 960,
+"hoehe": 720
+},
+"jatiluwih": {
+"titel": "Batukaru1",
+"autor": "Arabsalam",
+"lizenz": "CC BY-SA 3.0",
+"lizenz_url": "https://creativecommons.org/licenses/by-sa/3.0",
+"quelle": "https://commons.wikimedia.org/wiki/File:Batukaru1.JPG",
+"artikel": "Subak (irrigation)",
+"breite": 960,
+"hoehe": 720
+},
+"sidemen": {
+"titel": "Gunung Agung, an active volcano in Bali, Indonesia; January 2020",
+"autor": "Tiket2",
+"lizenz": "CC BY 2.0",
+"lizenz_url": "https://creativecommons.org/licenses/by/2.0",
+"quelle": "https://commons.wikimedia.org/wiki/File:Gunung_Agung,_an_active_volcano_in_Bali,_Indonesia;_January_2020.jpg",
+"artikel": "Mount Agung",
+"breite": 960,
+"hoehe": 640
+},
+"padangbai": {
+"titel": "Padangbai harbour 2017-08-14 (2)",
+"autor": "Magul",
+"lizenz": "CC BY-SA 4.0",
+"lizenz_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"quelle": "https://commons.wikimedia.org/wiki/File:Padangbai_harbour_2017-08-14_(2).jpg",
+"artikel": "Padang Bai",
+"breite": 960,
+"hoehe": 720
+},
+"candidasa": {
+"titel": "Candidasa 200507-4",
+"autor": "っ",
+"lizenz": "CC BY-SA 3.0",
+"lizenz_url": "",
+"quelle": "https://commons.wikimedia.org/wiki/File:Candidasa_200507-4.jpg",
+"artikel": "Candidasa",
+"breite": 960,
+"hoehe": 720
+},
+"amed": {
+"titel": "Gunung Agung, an active volcano in Bali, Indonesia; January 2020",
+"autor": "Tiket2",
+"lizenz": "CC BY 2.0",
+"lizenz_url": "https://creativecommons.org/licenses/by/2.0",
+"quelle": "https://commons.wikimedia.org/wiki/File:Gunung_Agung,_an_active_volcano_in_Bali,_Indonesia;_January_2020.jpg",
+"artikel": "Mount Agung",
+"breite": 960,
+"hoehe": 640
+},
+"karangasem": {
+"titel": "Tirta Gangga water palace, Bali, Indonesia",
+"autor": "Bair175",
+"lizenz": "CC BY-SA 3.0",
+"lizenz_url": "https://creativecommons.org/licenses/by-sa/3.0",
+"quelle": "https://commons.wikimedia.org/wiki/File:Tirta_Gangga_water_palace,_Bali,_Indonesia.JPG",
+"artikel": "Tirta Gangga",
+"breite": 960,
+"hoehe": 1280
+},
+"lovina": {
+"titel": "Morning of Lovina Beach 200507-6",
+"autor": "hochgeladen von っ",
+"lizenz": "CC BY-SA 3.0",
+"lizenz_url": "",
+"quelle": "https://commons.wikimedia.org/wiki/File:Morning_of_Lovina_Beach_200507-6.jpg",
+"artikel": "Lovina Beach",
+"breite": 960,
+"hoehe": 720
+},
+"singaraja": {
+"titel": "Singaraja 200507-8",
+"autor": "hochgeladen von っ",
+"lizenz": "CC BY-SA 3.0",
+"lizenz_url": "",
+"quelle": "https://commons.wikimedia.org/wiki/File:Singaraja_200507-8.jpg",
+"artikel": "Singaraja",
+"breite": 960,
+"hoehe": 720
+},
+"pemuteran": {
+"titel": "Pura Taman Kelenting Sari - Menjangan Island",
+"autor": "ŭn-sŭng",
+"lizenz": "CC BY 2.0",
+"lizenz_url": "https://creativecommons.org/licenses/by/2.0",
+"quelle": "https://commons.wikimedia.org/wiki/File:Pura_Taman_Kelenting_Sari_-_Menjangan_Island.jpg",
+"artikel": "Menjangan Island",
+"breite": 960,
+"hoehe": 1280
+},
+"tanahlot": {
+"titel": "TanahLot 2014",
+"autor": "Grayswoodsurrey",
+"lizenz": "CC BY-SA 4.0",
+"lizenz_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"quelle": "https://commons.wikimedia.org/wiki/File:TanahLot_2014.JPG",
+"artikel": "Tanah Lot",
+"breite": 960,
+"hoehe": 640
+},
+"medewi": {
+"titel": "Pura Rambut Siwi entrance",
+"autor": "Baldersdod",
+"lizenz": "CC BY-SA 4.0",
+"lizenz_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"quelle": "https://commons.wikimedia.org/wiki/File:Pura_Rambut_Siwi_entrance.jpg",
+"artikel": "Pura Rambut Siwi",
+"breite": 960,
+"hoehe": 1280
+},
+"nusapenida": {
+"titel": "Broken Bay, Nusa Penida",
+"autor": "Georgi Kovachev",
+"lizenz": "CC BY-SA 4.0",
+"lizenz_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"quelle": "https://commons.wikimedia.org/wiki/File:Broken_Bay,_Nusa_Penida.jpg",
+"artikel": "Nusa Penida",
+"breite": 960,
+"hoehe": 540
+},
+"lembongan": {
+"titel": "Blue Lagoon,Nusa Lembongan-Bali",
+"autor": "AkbarWilliams",
+"lizenz": "CC BY-SA 4.0",
+"lizenz_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"quelle": "https://commons.wikimedia.org/wiki/File:Blue_Lagoon,Nusa_Lembongan-Bali.jpg",
+"artikel": "Nusa Lembongan",
+"breite": 960,
+"hoehe": 540
+}
+}
+}
